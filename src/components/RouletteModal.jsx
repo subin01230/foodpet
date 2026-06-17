@@ -22,6 +22,7 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
   const canvasRef = useRef(null);
   const angleRef = useRef(Math.random() * 2 * Math.PI);
   const rafRef = useRef(0);
+  const spinningRef = useRef(false); // state 업데이트 지연과 무관한 즉시 가드
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState(null);
   const [spinLine, setSpinLine] = useState(SPIN_LINES[0]);
@@ -43,7 +44,10 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
   }, [pool]);
 
   // 언마운트 시 애니메이션 정리
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+  useEffect(() => () => {
+    cancelAnimationFrame(rafRef.current);
+    spinningRef.current = false;
+  }, []);
 
   // 회전 중 응원 멘트 주기적 갱신 (단조롭지 않게)
   useEffect(() => {
@@ -53,10 +57,17 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
     return () => clearInterval(id);
   }, [spinning]);
 
+  // useCallback 의존성을 [pool] 로 줄이고, 가드는 ref 로. setSpinning 의 비동기
+  // 업데이트 사이에 두 번째 spin 이 들어와도 안전하게 동작한다.
   const spin = useCallback(() => {
-    if (spinning || !pool.length) return;
+    if (spinningRef.current || !pool.length) return;
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
+
+    // 이전 회전의 rAF 가 남아있다면 명시적으로 정리 (다시 돌리기 안전망)
+    cancelAnimationFrame(rafRef.current);
+
+    spinningRef.current = true;
     setSpinning(true);
     setResult(null);
 
@@ -66,6 +77,7 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
 
     const step = () => {
       if (velocity < 0.001) {
+        spinningRef.current = false;
         setSpinning(false);
         setResult(pool[winnerIndex(pool.length, angleRef.current)]);
         return;
@@ -76,7 +88,7 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
       rafRef.current = requestAnimationFrame(step);
     };
     rafRef.current = requestAnimationFrame(step);
-  }, [spinning, pool]);
+  }, [pool]);
 
   return (
     <div style={S.modalBg} onClick={() => !spinning && onClose()}>
