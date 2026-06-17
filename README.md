@@ -32,7 +32,8 @@ src/
 ├─ engine/                  # 1) ENGINE — 순수 로직 (테스트 가능)
 │  ├─ petEngine.js          #    영양 누적 → XP/레벨 → 진화 단계, 식습관 판정
 │  ├─ rouletteEngine.js     #    의도 분류 + 감정/부족영양 기반 추천 풀
-│  └─ petEngine.test.js     #    유닛 테스트
+│  ├─ rouletteWheel.js      #    캔버스 회전판 그리기 + 당첨 계산(순수) — health-app 룰렛 추출
+│  └─ *.test.js             #    유닛 테스트 (petEngine / rouletteWheel)
 ├─ data/                    # 데이터 레이어 (#3 실데이터 연동 준비)
 │  ├─ foods.js              #    음식 DB + 주문 mock (INTEGRATION: Supabase)
 │  └─ dataSource.js         #    어댑터: mock 기본 / 환경변수 있으면 Supabase

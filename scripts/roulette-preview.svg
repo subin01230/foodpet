@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="470" viewBox="0 0 340 470" font-family="system-ui, 'Apple SD Gothic Neo', sans-serif">
+  <rect x="20" y="10" width="300" height="450" rx="20" fill="#fff" stroke="#e2e8f0"/>
+  <text x="170" y="46" font-size="17" font-weight="800" fill="#1e293b" text-anchor="middle">오늘은 이거다! 🎉</text>
+  <g transform="translate(20,60)">
+    <path d="M150 150 L150.0 20.0 A130 130 0 0 1 262.6 85.0 Z" fill="#FFE1E2" stroke="rgba(0,0,0,0.06)" stroke-width="2"/><text x="207.0" y="51.3" font-size="13" font-weight="700" fill="#9f1239" text-anchor="end" dominant-baseline="middle" transform="rotate(-60.0 207.0 51.3)">비빔밥</text><path d="M150 150 L262.6 85.0 A130 130 0 0 1 262.6 215.0 Z" fill="#FFF4EF" stroke="rgba(0,0,0,0.06)" stroke-width="2"/><text x="264.0" y="150.0" font-size="13" font-weight="700" fill="#9f1239" text-anchor="end" dominant-baseline="middle" transform="rotate(-0.0 264.0 150.0)">연어 포케</text><path d="M150 150 L262.6 215.0 A130 130 0 0 1 150.0 280.0 Z" fill="#FFE1E2" stroke="rgba(0,0,0,0.06)" stroke-width="2"/><text x="207.0" y="248.7" font-size="13" font-weight="700" fill="#9f1239" text-anchor="end" dominant-baseline="middle" transform="rotate(60.0 207.0 248.7)">콩국수</text><path d="M150 150 L150.0 280.0 A130 130 0 0 1 37.4 215.0 Z" fill="#FFF4EF" stroke="rgba(0,0,0,0.06)" stroke-width="2"/><text x="93.0" y="248.7" font-size="13" font-weight="700" fill="#9f1239" text-anchor="end" dominant-baseline="middle" transform="rotate(120.0 93.0 248.7)">그릭요거트볼</text><path d="M150 150 L37.4 215.0 A130 130 0 0 1 37.4 85.0 Z" fill="#FFE1E2" stroke="rgba(0,0,0,0.06)" stroke-width="2"/><text x="36.0" y="150.0" font-size="13" font-weight="700" fill="#9f1239" text-anchor="end" dominant-baseline="middle" transform="rotate(180.0 36.0 150.0)">닭가슴살 샐러드</text><path d="M150 150 L37.4 85.0 A130 130 0 0 1 150.0 20.0 Z" fill="#FFF4EF" stroke="rgba(0,0,0,0.06)" stroke-width="2"/><text x="93.0" y="51.3" font-size="13" font-weight="700" fill="#9f1239" text-anchor="end" dominant-baseline="middle" transform="rotate(240.0 93.0 51.3)">수제비</text>
+    <circle cx="150" cy="150" r="130" fill="none" stroke="#FF5A5F" stroke-width="4"/>
+    <polygon points="140,58 160,58 150,78" fill="#FF5A5F"/>
+    <circle cx="150" cy="150" r="21" fill="#fff" stroke="#eee"/><text x="150" y="157" font-size="20" text-anchor="middle">🎯</text>
+  </g>
+  <text x="170" y="392" font-size="20" font-weight="800" fill="#1e293b" text-anchor="middle">비빔밥</text>
+  <g transform="translate(0,408)" font-size="12" font-weight="700">
+    <rect x="44" y="0" width="74" height="24" rx="12" fill="#FFF1F1" stroke="#fecaca"/><text x="81" y="16" fill="#FF5A5F" text-anchor="middle">🔥 560kcal</text>
+    <rect x="124" y="0" width="44" height="24" rx="12" fill="#f1f5f9"/><text x="146" y="16" fill="#475569" text-anchor="middle">탄 70g</text>
+    <rect x="174" y="0" width="44" height="24" rx="12" fill="#f1f5f9"/><text x="196" y="16" fill="#475569" text-anchor="middle">단 20g</text>
+    <rect x="224" y="0" width="44" height="24" rx="12" fill="#f1f5f9"/><text x="246" y="16" fill="#475569" text-anchor="middle">지 14g</text>
+  </g>
+  <rect x="44" y="444" width="120" height="2" fill="none"/>
+</svg>
