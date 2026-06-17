@@ -14,10 +14,12 @@ import { S, clamp } from "./styles.js";
      flash        : 'level' | 'evolve' | null (레벨업/진화 연출)
      bubble       : { text } | null
      listening    : 음성 인식 중 여부
+     roaming      : 자유 로밍 on/off
+     voiceEnabled : 말하기(마이크) 버튼 노출 여부
      onTap()      : 탭 제스처 발생
      onStartVoice(): 말풍선의 마이크 버튼 클릭
 ============================================================================ */
-export default function PetCharacter({ stats, flash, bubble, listening, onTap, onStartVoice }) {
+export default function PetCharacter({ stats, flash, bubble, listening, roaming = true, voiceEnabled = true, onTap, onStartVoice }) {
   const areaRef = useRef(null);
   const [pos, setPos] = useState({ x: 50, y: 55 }); // % 기준
   const [facing, setFacing] = useState(1);
@@ -31,7 +33,7 @@ export default function PetCharacter({ stats, flash, bubble, listening, onTap, o
 
   /* ---- 자유 로밍: idle일 때 주기적으로 새 목표로 걷기 ---- */
   useEffect(() => {
-    if (mode === "dragging" || talking) return;
+    if (!roaming || mode === "dragging" || talking) return;
     const id = setInterval(() => {
       if (draggingRef.current) return;
       const nx = 12 + Math.random() * 76;
@@ -42,7 +44,7 @@ export default function PetCharacter({ stats, flash, bubble, listening, onTap, o
       setTimeout(() => setMode((m) => (m === "walking" ? "idle" : m)), 2200);
     }, 3200);
     return () => clearInterval(id);
-  }, [mode, pos.x, talking]);
+  }, [mode, pos.x, talking, roaming]);
 
   const getRelPos = (e) => {
     const r = areaRef.current.getBoundingClientRect();
@@ -125,14 +127,16 @@ export default function PetCharacter({ stats, flash, bubble, listening, onTap, o
       {bubble && (
         <div style={{ ...S.bubble, left: `${clamp(pos.x, 22, 78)}%`, top: `${clamp(pos.y - (stats.stage.size / 4 + 14), 6, 70)}%`, transform: "translateX(-50%)" }}>
           <div style={S.bubbleText}>{bubble.text}</div>
-          <button
-            style={{ ...S.micBtn, background: listening ? "#EF4444" : "#FF5A5F" }}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={onStartVoice}
-          >
-            <MicIcon listening={listening} />
-            {listening ? "듣는 중" : "말하기"}
-          </button>
+          {voiceEnabled && (
+            <button
+              style={{ ...S.micBtn, background: listening ? "#EF4444" : "#FF5A5F" }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={onStartVoice}
+            >
+              <MicIcon listening={listening} />
+              {listening ? "듣는 중" : "말하기"}
+            </button>
+          )}
           <div style={S.bubbleTail} />
         </div>
       )}

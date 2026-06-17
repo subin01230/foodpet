@@ -1,24 +1,23 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import PetCharacter from "./PetCharacter.jsx";
 import RouletteModal from "./RouletteModal.jsx";
 import { MacroBar, Stat } from "./ui.jsx";
 import { S, KEYFRAMES, MACRO_KO, DEF_KO } from "./styles.js";
-import {
-  computeStats, macroRatios, analyzeDeficiency, normalizeNutrition,
-} from "../engine/petEngine.js";
-import {
-  classifyIntent, buildRecommendedPool, EMOTION_REPLY,
-} from "../engine/rouletteEngine.js";
+import { computeStats, macroRatios, analyzeDeficiency, normalizeNutrition } from "../engine/petEngine.js";
 import { dataSource, USING_SUPABASE } from "../data/dataSource.js";
+import { getAIProvider } from "../ai/index.js";
+import { FEATURES } from "../config.js";
 
 const SR =
   typeof window !== "undefined" &&
   (window.SpeechRecognition || window.webkitSpeechRecognition);
+const voiceOn = FEATURES.voice && Boolean(SR);
 
 export default function PetSpace() {
   const [foods, setFoods] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const ai = useMemo(() => getAIProvider(), []);
 
   // 데이터 로드 (mock 또는 Supabase — dataSource 가 추상화)
   useEffect(() => {
@@ -34,7 +33,7 @@ export default function PetSpace() {
 
   const stats = computeStats(orders);
 
-  // 진화/레벨업 감지 → 플래시 + 말풍선
+  // 진화/레벨업 감지 → 플래시 + 말풍선 (growthFx 기능)
   const prevLevel = useRef(stats.level);
   const prevStage = useRef(stats.stage.key);
   const [flash, setFlash] = useState(null);
@@ -46,7 +45,7 @@ export default function PetSpace() {
   const recogRef = useRef(null);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !FEATURES.growthFx) return;
     if (stats.stage.key !== prevStage.current) {
       setFlash("evolve");
       setBubble({ text: `${stats.stage.label}(으)로 진화했어! 🎉` });
@@ -69,33 +68,30 @@ export default function PetSpace() {
     setBubble((b) => (b ? null : { text: idleLine(stats) }));
   };
 
-  /* ---- 의도 분기: 공감 / 룰렛 / 추천 ---- */
-  const handleUtterance = (text) => {
+  /* ---- 발화 처리: AI provider 에게 위임 (규칙/로컬모델 무관) ---- */
+  const handleUtterance = async (text) => {
     setListening(false);
-    const intent = classifyIntent(text);
-    if (intent.type === "roulette") {
-      const pool = buildRecommendedPool(foods, stats, null);
-      setBubble({ text: "좋아, 룰렛 돌려서 정해줄게!" });
-      setRoulettePool(pool);
-    } else if (intent.type === "recommend") {
-      const pool = buildRecommendedPool(foods, stats, null).slice(0, 3);
-      setBubble({ text: `이건 어때? ${pool.map((f) => f.name).join(" · ")}` });
+    const res = await ai.respond({ text, stats, foods });
+
+    if (res.intent === "roulette" && FEATURES.roulette) {
+      setBubble({ text: res.reply });
+      setRoulettePool(res.pool);
+    } else if (res.intent === "roulette") {
+      // 룰렛 기능이 꺼져 있으면 추천 멘트로 대체
+      const names = (res.pool || []).slice(0, 3).map((f) => f.name).join(" · ");
+      setBubble({ text: names ? `이건 어때? ${names}` : res.reply });
     } else {
-      const reply = intent.emotion
-        ? EMOTION_REPLY[intent.emotion]
-        : "응응, 듣고 있어. 그럴 땐 뭐라도 든든하게 먹는 게 좋아.";
-      setBubble({ text: reply });
-      if (intent.emotion) {
-        const one = buildRecommendedPool(foods, stats, intent.emotion)[0];
-        if (one) setTimeout(() => setBubble({ text: `${reply}\n\n예를 들면 «${one.name}» 어때?` }), 1500);
+      setBubble({ text: res.reply });
+      if (res.suggestion) {
+        setTimeout(() => setBubble({ text: `${res.reply}\n\n예를 들면 «${res.suggestion.name}» 어때?` }), 1500);
       }
     }
   };
 
-  /* ---- 음성 인식 ---- */
+  /* ---- 음성 인식 (voice 기능) ---- */
   const startVoice = () => {
-    if (!SR) {
-      setBubble({ text: "이 브라우저는 음성 인식을 지원 안 해. 아래에 입력해줘!" });
+    if (!voiceOn) {
+      setBubble({ text: "지금은 음성 대신 아래에 입력해줘!" });
       return;
     }
     const recog = new SR();
@@ -140,7 +136,9 @@ export default function PetSpace() {
             <span style={S.brandDot} />
             <span style={S.brandName}>마이 푸드펫</span>
           </div>
-          <div style={S.levelChip}>Lv.{stats.level} · {stats.stage.label}</div>
+          {FEATURES.dashboard && (
+            <div style={S.levelChip}>Lv.{stats.level} · {stats.stage.label}</div>
+          )}
         </div>
 
         {/* 펫 전용 공간 */}
@@ -149,67 +147,72 @@ export default function PetSpace() {
           flash={flash}
           bubble={bubble}
           listening={listening}
+          roaming={FEATURES.roaming}
+          voiceEnabled={voiceOn}
           onTap={handleTap}
           onStartVoice={startVoice}
         />
 
-        {/* 영양 대시보드 */}
-        <div style={S.panel}>
-          <div style={S.xpRow}>
-            <span style={S.xpLabel}>다음 레벨까지</span>
-            <div style={S.xpBarOuter}>
-              <div style={{ ...S.xpBarInner, width: `${xpPct}%` }} />
+        {/* 영양 대시보드 (dashboard 기능) */}
+        {FEATURES.dashboard && (
+          <div style={S.panel}>
+            <div style={S.xpRow}>
+              <span style={S.xpLabel}>다음 레벨까지</span>
+              <div style={S.xpBarOuter}>
+                <div style={{ ...S.xpBarInner, width: `${xpPct}%` }} />
+              </div>
+              <span style={S.xpNum}>{stats.xpIntoLevel}/{stats.xpForNext}</span>
             </div>
-            <span style={S.xpNum}>{stats.xpIntoLevel}/{stats.xpForNext}</span>
-          </div>
 
-          <div style={S.macroGrid}>
-            <MacroBar label="탄수" pct={r.carbs} color="#FBBF24" />
-            <MacroBar label="단백" pct={r.protein} color="#F87171" />
-            <MacroBar label="지방" pct={r.fat} color="#818CF8" />
-          </div>
+            <div style={S.macroGrid}>
+              <MacroBar label="탄수" pct={r.carbs} color="#FBBF24" />
+              <MacroBar label="단백" pct={r.protein} color="#F87171" />
+              <MacroBar label="지방" pct={r.fat} color="#818CF8" />
+            </div>
 
-          <div style={S.statsRow}>
-            <Stat k="누적 주문" v={`${stats.orderCount}회`} />
-            <Stat k="총 칼로리" v={`${stats.totals.kcal.toLocaleString()}kcal`} />
-            <Stat k="식습관" v={MACRO_KO[stats.macro]} />
-            <Stat k="균형도" v={`${Math.round(stats.avgBalance * 100)}%`} />
-          </div>
+            <div style={S.statsRow}>
+              <Stat k="누적 주문" v={`${stats.orderCount}회`} />
+              <Stat k="총 칼로리" v={`${stats.totals.kcal.toLocaleString()}kcal`} />
+              <Stat k="식습관" v={MACRO_KO[stats.macro]} />
+              <Stat k="균형도" v={`${Math.round(stats.avgBalance * 100)}%`} />
+            </div>
 
-          {/* 확장 영양 플래그 (#2) — 나트륨/당류/식이섬유 */}
-          <div style={S.flagRow}>
-            {flags.length ? (
-              flags.map((f) => (
-                <span key={f.key} style={S.flagChip}>⚠ {f.label}</span>
-              ))
-            ) : (
-              <span style={S.flagOk}>✓ 나트륨·당류·식이섬유 균형 좋아요</span>
+            {/* 확장 영양 플래그 (healthFlags 기능) */}
+            {FEATURES.healthFlags && (
+              <div style={S.flagRow}>
+                {flags.length ? (
+                  flags.map((f) => <span key={f.key} style={S.flagChip}>⚠ {f.label}</span>)
+                ) : (
+                  <span style={S.flagOk}>✓ 나트륨·당류·식이섬유 균형 좋아요</span>
+                )}
+              </div>
             )}
-          </div>
 
-          <div style={S.hint}>
-            부족: <b style={{ color: "#FF5A5F" }}>{DEF_KO[analyzeDeficiency(stats.totals)]}</b> · 펫을 탭하면 말을 걸어요
+            <div style={S.hint}>
+              부족: <b style={{ color: "#FF5A5F" }}>{DEF_KO[analyzeDeficiency(stats.totals)]}</b> · 펫을 탭하면 말을 걸어요
+            </div>
           </div>
-        </div>
+        )}
 
         {/* 데모 컨트롤 (실서비스에선 숨김) */}
         <div style={S.devBar}>
           <span style={S.devTag}>DEMO</span>
-          <button style={S.devBtn} onClick={simulateOrder}>＋ 주문 추가 (성장)</button>
+          <button style={S.devBtn} onClick={() => simulateOrder()}>＋ 주문 추가 (성장)</button>
           <button style={S.devBtnGhost} onClick={resetOrders}>초기화</button>
           <span style={S.srNote}>
-            {USING_SUPABASE ? "Supabase 연결됨" : "mock 데이터"}{!SR && " · 음성 미지원 → 텍스트로 시연"}
+            {USING_SUPABASE ? "Supabase 연결됨" : "mock 데이터"} · AI: {ai.label}
+            {!voiceOn && " · 음성 OFF → 텍스트로 시연"}
           </span>
         </div>
 
-        {/* 음성 폴백 입력 */}
+        {/* 발화 입력 (음성 폴백 겸용) */}
         <div style={S.fallback}>
           <input
             style={S.input}
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && textInput.trim()) { handleUtterance(textInput); setTextInput(""); } }}
-            placeholder="음성 대신 입력: 예) 오늘 너무 피곤해 / 룰렛 돌려줘"
+            placeholder="입력: 예) 오늘 너무 피곤해 / 룰렛 돌려줘"
           />
           <button style={S.sendBtn} onClick={() => { if (textInput.trim()) { handleUtterance(textInput); setTextInput(""); } }}>전송</button>
         </div>
@@ -220,8 +223,8 @@ export default function PetSpace() {
         </div>
       </div>
 
-      {/* 룰렛 모달 */}
-      {roulettePool && (
+      {/* 룰렛 모달 (roulette 기능) */}
+      {FEATURES.roulette && roulettePool && (
         <RouletteModal
           pool={roulettePool}
           onClose={() => setRoulettePool(null)}
@@ -242,7 +245,7 @@ function idleLine(stats) {
     "오늘은 뭐 먹을지 같이 정할까?",
     DEF_KO[analyzeDeficiency(stats.totals)] === "단백질" ? "요즘 단백질이 좀 부족했어. 채워주자!" : "균형 잘 잡고 있어, 잘하고 있어!",
     "탭해줘서 고마워. 외로웠단 말이야~",
-    "음성 버튼 누르고 기분을 말해줘. 딱 맞는 거 골라줄게!",
+    voiceOn ? "음성 버튼 누르고 기분을 말해줘. 딱 맞는 거 골라줄게!" : "아래에 기분을 입력해줘. 딱 맞는 거 골라줄게!",
   ];
   return lines[Math.floor(Math.random() * lines.length)];
 }

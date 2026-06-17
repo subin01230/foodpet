@@ -1,0 +1,16 @@
+/* ============================================================================
+   AI 두뇌 선택기 — config.AI_PROVIDER 에 따라 provider 를 돌려줍니다.
+   앱은 getAIProvider().respond(...) 만 호출하므로, 어떤 두뇌인지 몰라도 됩니다.
+============================================================================ */
+import { AI_PROVIDER } from "../config.js";
+import { ruleProvider } from "./ruleProvider.js";
+import { localModelProvider } from "./localModelProvider.js";
+
+const PROVIDERS = {
+  rule: ruleProvider,
+  local: localModelProvider,
+};
+
+export function getAIProvider() {
+  return PROVIDERS[AI_PROVIDER] || ruleProvider;
+}

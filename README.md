@@ -24,6 +24,11 @@ npm test         # 엔진 순수 로직 유닛 테스트 (node --test)
 
 ```
 src/
+├─ config.js                # ★ 중앙 기능 스위치 (FEATURES on/off + AI_PROVIDER 선택)
+├─ ai/                      # AI "두뇌" — 같은 인터페이스로 갈아끼우는 어댑터
+│  ├─ index.js              #    getAIProvider(): config 보고 provider 반환
+│  ├─ ruleProvider.js       #    기본: 규칙 기반 (LLM 없이 동작)
+│  └─ localModelProvider.js #    추후: 로컬 소형 모델(Ollama) 연동 자리 (+ 폴백)
 ├─ engine/                  # 1) ENGINE — 순수 로직 (테스트 가능)
 │  ├─ petEngine.js          #    영양 누적 → XP/레벨 → 진화 단계, 식습관 판정
 │  ├─ rouletteEngine.js     #    의도 분류 + 감정/부족영양 기반 추천 풀
@@ -41,6 +46,29 @@ src/
 ├─ App.jsx
 └─ main.jsx
 ```
+
+## 기능을 넣고 빼기 (모듈 토글)
+
+모든 기능은 **`src/config.js` 한 곳**에서 켜고 끕니다. 값을 `false` 로 바꾸면
+해당 기능이 화면/동작에서 깔끔히 사라집니다 (다른 코드 수정 불필요).
+
+```js
+// src/config.js
+export const FEATURES = {
+  voice: true,        // 음성 인식(말하기 버튼)
+  roaming: true,      // 캐릭터 자유 로밍
+  roulette: true,     // 추천 룰렛
+  dashboard: true,    // 영양 대시보드
+  healthFlags: true,  // 확장 영양 플래그(나트륨/당류/식이섬유)
+  growthFx: true,     // 레벨업/진화 연출
+};
+
+export const AI_PROVIDER = "rule"; // 'rule'(기본) | 'local'(로컬 모델, 추후)
+```
+
+**AI 두뇌 교체**: 앱은 `getAIProvider().respond({ text, stats, foods })` 만 호출합니다.
+로컬 모델이 준비되면 `localModelProvider.js` 의 fetch 블록을 채우고 `AI_PROVIDER` 를
+`"local"` 로 바꾸면 끝 — 화면/대화 흐름 코드는 그대로입니다. (실패 시 규칙 기반으로 자동 폴백)
 
 ## 주요 기능
 
