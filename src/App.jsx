@@ -5,8 +5,10 @@ import { KEYFRAMES } from "./components/styles.js";
 import { usePetBrain } from "./hooks/usePetBrain.js";
 
 export default function App() {
-  const [view, setView] = useState("yogiyo");
+  const [view, setView] = useState("yogiyo");   // 보고 있는 화면
+  const [petOut, setPetOut] = useState(true);    // 펫이 요기요 화면에 나와 있는지
   // 펫 두뇌는 한 번만 — 두 화면이 같은 펫(성장/주문/대화 상태)을 공유한다.
+  // (대시보드엔 펫이 항상 있고, 요기요 화면엔 petOut 일 때만 나온다.)
   const pet = usePetBrain();
 
   return (
@@ -17,8 +19,8 @@ export default function App() {
         <button style={tab(view === "dash")} onClick={() => setView("dash")}>📊 펫 대시보드</button>
       </div>
       {view === "yogiyo"
-        ? <YogiyoDemo pet={pet} onReturnHome={() => setView("dash")} />
-        : <PetSpace pet={pet} onSendOut={() => setView("yogiyo")} />}
+        ? <YogiyoDemo pet={pet} petOut={petOut} onSendHome={() => setPetOut(false)} onCallOut={() => setPetOut(true)} />
+        : <PetSpace pet={pet} onSendOut={() => { setPetOut(true); setView("yogiyo"); }} />}
     </div>
   );
 }

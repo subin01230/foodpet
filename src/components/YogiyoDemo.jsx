@@ -23,7 +23,7 @@ const NAV = [
   { i: "📋", n: "주문내역" }, { i: "♡", n: "찜" }, { i: "👤", n: "마이요기요" },
 ];
 
-export default function YogiyoDemo({ pet, onReturnHome }) {
+export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
   const [overHome, setOverHome] = useState(false);
@@ -35,39 +35,48 @@ export default function YogiyoDemo({ pet, onReturnHome }) {
         {/* 더미 배경 (스크롤됨) */}
         <YogiyoScreen />
 
-        {/* 대시보드로 돌려보내기 드롭존 (드래그 중에 나타남) */}
-        <div
-          ref={homeRef}
-          style={{
-            ...P.homeZone,
-            opacity: dragging ? 1 : 0,
-            transform: overHome ? "scale(1.12)" : dragging ? "scale(1)" : "scale(0.85)",
-            ...(overHome ? P.homeZoneActive : {}),
-          }}
-        >
-          <div style={{ fontSize: 26 }}>🏠</div>
-          <div style={{ fontSize: 10, marginTop: 2, lineHeight: 1.3, textAlign: "center" }}>대시보드로<br />돌려보내기</div>
-        </div>
+        {/* 집으로 돌려보내기 드롭존 (펫이 나와 드래그 중일 때만) */}
+        {petOut && (
+          <div
+            ref={homeRef}
+            style={{
+              ...P.homeZone,
+              opacity: dragging ? 1 : 0,
+              transform: overHome ? "scale(1.12)" : dragging ? "scale(1)" : "scale(0.85)",
+              ...(overHome ? P.homeZoneActive : {}),
+            }}
+          >
+            <div style={{ fontSize: 26 }}>🏠</div>
+            <div style={{ fontSize: 10, marginTop: 2, lineHeight: 1.3, textAlign: "center" }}>집으로<br />돌려보내기</div>
+          </div>
+        )}
 
-        {/* 펫 오버레이 (화면 위를 떠다님) */}
-        <PetCharacter
-          stats={pet.stats}
-          flash={pet.flash}
-          bubble={pet.bubble}
-          listening={pet.listening}
-          roaming={FEATURES.roaming}
-          voiceEnabled={voiceOn}
-          onTap={pet.handleTap}
-          onStartVoice={pet.startVoice}
-          onDragStart={() => setDragging(true)}
-          onDragMove={(pt) => setOverHome(pointInEl(pt, homeRef.current))}
-          onDragEnd={(pt) => {
-            const home = pointInEl(pt, homeRef.current);
-            setDragging(false);
-            setOverHome(false);
-            if (home && onReturnHome) onReturnHome();
-          }}
-        />
+        {/* 펫 오버레이 (나와 있을 때만 화면 위를 떠다님) */}
+        {petOut && (
+          <PetCharacter
+            stats={pet.stats}
+            flash={pet.flash}
+            bubble={pet.bubble}
+            listening={pet.listening}
+            roaming={FEATURES.roaming}
+            voiceEnabled={voiceOn}
+            onTap={pet.handleTap}
+            onStartVoice={pet.startVoice}
+            onDragStart={() => setDragging(true)}
+            onDragMove={(pt) => setOverHome(pointInEl(pt, homeRef.current))}
+            onDragEnd={(pt) => {
+              const home = pointInEl(pt, homeRef.current);
+              setDragging(false);
+              setOverHome(false);
+              if (home && onSendHome) onSendHome(); // 펫만 집으로, 화면은 그대로
+            }}
+          />
+        )}
+
+        {/* 펫이 집에 있을 때: 다시 불러내기 버튼 */}
+        {!petOut && (
+          <button style={P.callBtn} onClick={onCallOut}>🐾 펫 불러내기</button>
+        )}
 
         {/* 시연용 컨트롤 바 (반투명, 탭바 위) */}
         <div style={P.demoBar}>
@@ -130,4 +139,10 @@ const P = {
     boxShadow: "0 10px 24px rgba(0,0,0,0.18)",
   },
   homeZoneActive: { background: "#FF5A5F", color: "#fff", border: "2px solid #fff" },
+
+  callBtn: {
+    position: "absolute", left: "50%", bottom: 124, transform: "translateX(-50%)", zIndex: 16,
+    border: "none", background: "#FF5A5F", color: "#fff", fontWeight: 800, fontSize: 14,
+    padding: "12px 22px", borderRadius: 24, cursor: "pointer", boxShadow: "0 10px 24px rgba(255,90,95,0.45)",
+  },
 };
