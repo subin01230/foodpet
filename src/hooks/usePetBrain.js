@@ -92,8 +92,9 @@ export function usePetBrain() {
     setListening(false);
     const res = await ai.respond({ text, stats, foods, context, allergies });
     if (res.intent === "roulette" && FEATURES.roulette) {
-      setBubble({ text: res.reply });
-      setRoulettePool(res.pool);
+      // 룰렛이 뜨면 메인 펫 말풍선은 비우고, 모달 안 펫이 공감 멘트(intro)를 이어받음
+      setBubble(null);
+      setRoulettePool({ pool: res.pool, intro: res.reply });
     } else if (res.intent === "roulette") {
       const names = (res.pool || []).slice(0, 3).map((f) => f.name).join(" · ");
       setBubble({ text: names ? `이건 어때? ${names}` : res.reply });

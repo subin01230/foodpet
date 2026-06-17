@@ -124,10 +124,12 @@ export default function PetSpace({ pet, onSendOut }) {
         ))}
       </div>
 
-      {/* 룰렛 모달 */}
+      {/* 룰렛 모달 — 펫이 룰렛 가장자리에서 공감 */}
       {FEATURES.roulette && pet.roulettePool && (
         <RouletteModal
-          pool={pet.roulettePool}
+          pool={pet.roulettePool.pool}
+          intro={pet.roulettePool.intro}
+          stats={pet.stats}
           onClose={() => pet.setRoulettePool(null)}
           onPick={(food) => {
             pet.simulateOrder(food);

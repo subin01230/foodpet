@@ -1,19 +1,40 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { S } from "./styles.js";
+import PetAvatar from "./PetAvatar.jsx";
 import { drawWheel, winnerIndex } from "../engine/rouletteWheel.js";
 
 /* ============================================================================
-   RouletteModal — 캔버스 회전판 룰렛 (health-app 룰렛 추출·모듈화)
+   RouletteModal — 캔버스 회전판 룰렛 + 펫이 룰렛 가장자리에서 공감
    ----------------------------------------------------------------------------
-   pool: 추천 음식 배열 / onPick(food): 선택 확정 / onClose(): 닫기
+   props:
+     pool       : 추천 음식 배열
+     stats      : 펫 스탯(stage/macro) → 모달 안 펫 아바타가 됨
+     intro      : 처음 띄울 공감 멘트 (없으면 기본 문구)
+     onPick(f)  : 결과 확정 / onClose() : 모달 닫기
    회전판 그리기·당첨 계산은 engine/rouletteWheel.js, 물리 회전은 여기서.
 ============================================================================ */
-export default function RouletteModal({ pool, onPick, onClose }) {
+
+// 회전 단계별 응원 멘트 (랜덤 풀)
+const SPIN_LINES = ["두구두구…!", "뭐가 나올까~", "긴장된다…", "잘 골라줄게!"];
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
   const canvasRef = useRef(null);
-  const angleRef = useRef(Math.random() * 2 * Math.PI); // 시작 각도 랜덤
+  const angleRef = useRef(Math.random() * 2 * Math.PI);
   const rafRef = useRef(0);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState(null);
+  const [spinLine, setSpinLine] = useState(SPIN_LINES[0]);
+
+  // 단계별 펫 멘트
+  const petLine = useMemo(() => {
+    if (result) return `«${result.name}» 어때? 오늘 기분에 딱일 것 같아! 🎯`;
+    if (spinning) return spinLine;
+    return intro || "어디 보자… 뭐가 나올까? 👀";
+  }, [result, spinning, spinLine, intro]);
+
+  // 펫의 mood (idle | talking)
+  const petMood = spinning || result ? "talking" : "idle";
 
   // 초기/풀 변경 시 룰렛판 한 번 그려두기
   useEffect(() => {
@@ -24,6 +45,14 @@ export default function RouletteModal({ pool, onPick, onClose }) {
   // 언마운트 시 애니메이션 정리
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
+  // 회전 중 응원 멘트 주기적 갱신 (단조롭지 않게)
+  useEffect(() => {
+    if (!spinning) return;
+    setSpinLine(rand(SPIN_LINES));
+    const id = setInterval(() => setSpinLine(rand(SPIN_LINES)), 900);
+    return () => clearInterval(id);
+  }, [spinning]);
+
   const spin = useCallback(() => {
     if (spinning || !pool.length) return;
     const ctx = canvasRef.current?.getContext("2d");
@@ -31,7 +60,7 @@ export default function RouletteModal({ pool, onPick, onClose }) {
     setSpinning(true);
     setResult(null);
 
-    // 물리 회전: 초기 각속도에서 마찰력으로 서서히 감속
+    // 물리 회전: 초기 각속도 → 마찰력으로 서서히 감속
     let velocity = 0.3 + Math.random() * 0.2;
     const friction = 0.985;
 
@@ -51,7 +80,7 @@ export default function RouletteModal({ pool, onPick, onClose }) {
 
   return (
     <div style={S.modalBg} onClick={() => !spinning && onClose()}>
-      <div style={S.modal} onClick={(e) => e.stopPropagation()}>
+      <div style={{ ...S.modal, width: 320, position: "relative", overflow: "visible" }} onClick={(e) => e.stopPropagation()}>
         <div style={S.modalTitle}>
           {spinning ? "두구두구…" : result ? "오늘은 이거다! 🎉" : "룰렛을 돌려봐!"}
         </div>
@@ -60,6 +89,19 @@ export default function RouletteModal({ pool, onPick, onClose }) {
           <div style={W.pointer} />
           <div style={W.center}>🎯</div>
           <canvas ref={canvasRef} width={300} height={300} style={W.canvas} />
+
+          {/* 펫 — 룰렛 가장자리(1시 방향)에 살짝 걸쳐 자리잡음 + 공감 말풍선 */}
+          {stats && (
+            <div style={W.petPerch}>
+              <div style={{ ...W.petBubble, animation: spinning ? "bubbleNudge 0.9s ease-in-out infinite" : "none" }}>
+                {petLine}
+                <div style={W.petBubbleTail} />
+              </div>
+              <div style={{ animation: spinning ? "petCheer 0.6s ease-in-out infinite" : "none", transformOrigin: "center bottom" }}>
+                <PetAvatar stage={stats.stage} macro={stats.macro} mood={petMood} size={62} />
+              </div>
+            </div>
+          )}
         </div>
 
         {!result && (
@@ -87,6 +129,12 @@ export default function RouletteModal({ pool, onPick, onClose }) {
           </>
         )}
       </div>
+
+      {/* 룰렛 전용 키프레임 (모달 안에서만 필요) */}
+      <style>{`
+        @keyframes petCheer { 0%,100%{transform:translateY(0) rotate(-4deg)} 50%{transform:translateY(-6px) rotate(4deg)} }
+        @keyframes bubbleNudge { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
+      `}</style>
     </div>
   );
 }
@@ -104,6 +152,25 @@ const W = {
     width: 42, height: 42, borderRadius: 21, background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,0.2)",
     display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20,
   },
+
+  // 펫이 룰렛 가장자리(우상단)에 자리잡음 — 회전판 글씨를 안 가리도록 살짝 바깥쪽으로
+  petPerch: {
+    position: "absolute", top: -22, right: -36, zIndex: 4,
+    display: "flex", alignItems: "flex-end", gap: 4,
+    pointerEvents: "none",
+    filter: "drop-shadow(0 6px 6px rgba(0,0,0,0.18))",
+  },
+  petBubble: {
+    background: "#fff", color: "#334155", fontSize: 11.5, fontWeight: 600, lineHeight: 1.35,
+    padding: "7px 10px", borderRadius: 12, boxShadow: "0 6px 16px rgba(0,0,0,0.12)",
+    maxWidth: 140, position: "relative", marginBottom: 18,
+  },
+  petBubbleTail: {
+    position: "absolute", right: -6, bottom: 10,
+    width: 0, height: 0, borderTop: "6px solid transparent", borderBottom: "6px solid transparent",
+    borderLeft: "8px solid #fff",
+  },
+
   result: { textAlign: "center", marginBottom: 14 },
   resName: { fontSize: 20, fontWeight: 800, color: "#1e293b", marginBottom: 8 },
   badges: { display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginBottom: 6 },
