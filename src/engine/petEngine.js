@@ -156,6 +156,21 @@ export function sumNutrition(orders) {
 }
 
 /* ----------------------------------------------------------------------------
+   알레르기 안전 가드레일 (개인화) — 순수 함수
+---------------------------------------------------------------------------- */
+
+// 음식이 사용자의 알레르기 목록 중 어떤 항목에 걸리는지 (걸리는 키 배열 반환)
+export function foodAllergenHits(food, allergies) {
+  if (!food?.allergens?.length || !allergies?.length) return [];
+  return food.allergens.filter((a) => allergies.includes(a));
+}
+
+// 위험 여부 (하나라도 걸리면 위험)
+export function isUnsafe(food, allergies) {
+  return foodAllergenHits(food, allergies).length > 0;
+}
+
+/* ----------------------------------------------------------------------------
    메인 집계 — 주문 목록 → 캐릭터/대시보드 상태
 ---------------------------------------------------------------------------- */
 export function computeStats(orders) {

@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import PetCharacter from "./PetCharacter.jsx";
 import RouletteModal from "./RouletteModal.jsx";
+import HealthcareModal from "./HealthcareModal.jsx";
+import { ContextChip } from "./ui.jsx";
 import { MacroBar, Stat } from "./ui.jsx";
 import { S, MACRO_KO, DEF_KO } from "./styles.js";
 import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
@@ -13,6 +15,7 @@ import { FEATURES } from "../config.js";
 export default function PetSpace({ pet, onSendOut }) {
   const { stats } = pet;
   const [textInput, setTextInput] = useState("");
+  const [healthOpen, setHealthOpen] = useState(false);
   const ai = getAIProvider();
 
   const xpPct = Math.round((stats.xpIntoLevel / stats.xpForNext) * 100);
@@ -31,6 +34,9 @@ export default function PetSpace({ pet, onSendOut }) {
           <div style={S.levelChip}>Lv.{stats.level} · {stats.stage.label}</div>
         )}
       </div>
+
+      {/* 자동 컨텍스트(시간·날씨) + 알레르기 가드레일 표시 */}
+      <ContextChip context={pet.context} allergies={pet.allergies} allergens={pet.ALLERGENS} />
 
       {/* 코지룸 무대 + 펫 오버레이 */}
       <div style={S.space}>
@@ -92,6 +98,7 @@ export default function PetSpace({ pet, onSendOut }) {
       <div style={S.devBar}>
         <span style={S.devTag}>DEMO</span>
         <button style={S.devBtn} onClick={() => pet.simulateOrder()}>＋ 주문 추가 (성장)</button>
+        <button style={S.devBtnGhost} onClick={() => setHealthOpen(true)}>🏥 헬스케어</button>
         <button style={S.devBtnGhost} onClick={onSendOut}>🍔 요기요로 내보내기</button>
         <button style={S.devBtnGhost} onClick={pet.resetOrders}>초기화</button>
         <span style={S.srNote}>
@@ -127,6 +134,16 @@ export default function PetSpace({ pet, onSendOut }) {
             pet.setRoulettePool(null);
             pet.setBubble({ text: `${food.name} 좋은 선택! 잘 먹고 와 😋` });
           }}
+        />
+      )}
+
+      {/* 헬스케어(알레르기) 모달 */}
+      {healthOpen && (
+        <HealthcareModal
+          allergens={pet.ALLERGENS}
+          selected={pet.allergies}
+          onToggle={pet.toggleAllergy}
+          onClose={() => setHealthOpen(false)}
         />
       )}
     </div>

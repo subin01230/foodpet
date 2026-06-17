@@ -25,7 +25,7 @@ export const KEYFRAMES = `
 
 export const S = {
   root: { display: "flex", justifyContent: "center", padding: 16, background: "#0f172a", minHeight: "100vh", fontFamily: "system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif" },
-  phone: { width: 390, background: "#fff", borderRadius: 28, overflow: "hidden", boxShadow: "0 20px 50px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column" },
+  phone: { width: 390, margin: "0 auto", background: "#fff", borderRadius: 28, overflow: "hidden", boxShadow: "0 20px 50px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column" },
   header: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 18px 12px" },
   brandRow: { display: "flex", alignItems: "center", gap: 8 },
   brandDot: { width: 10, height: 10, borderRadius: 5, background: "#FF5A5F" },
@@ -54,6 +54,9 @@ export const S = {
   macroGrid: { display: "flex", gap: 10, marginBottom: 12 },
   statsRow: { display: "flex", gap: 6, padding: "10px 0", borderTop: "1px solid #f1f5f9", borderBottom: "1px solid #f1f5f9" },
   hint: { fontSize: 11, color: "#94a3b8", padding: "8px 0 0", textAlign: "center" },
+  ctxRow: { display: "flex", gap: 6, alignItems: "center", padding: "0 18px 10px", flexWrap: "wrap" },
+  ctxChip: { fontSize: 11, fontWeight: 600, color: "#475569", background: "#f1f5f9", padding: "5px 10px", borderRadius: 12 },
+  guardChip: { fontSize: 11, fontWeight: 700, color: "#0e7490", background: "#cffafe", border: "1px solid #a5f3fc", padding: "5px 10px", borderRadius: 12 },
   flagRow: { display: "flex", gap: 6, flexWrap: "wrap", padding: "10px 0 2px", justifyContent: "center" },
   flagChip: { fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 14, background: "#FFF1F1", color: "#e11d48", border: "1px solid #fecaca" },
   flagOk: { fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 14, background: "#ECFDF5", color: "#059669", border: "1px solid #a7f3d0" },

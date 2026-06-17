@@ -6,7 +6,7 @@
    단순하게 유지했습니다. (text 입력 → intent 출력 / stats+emotion → 음식 풀)
 ============================================================================ */
 
-import { analyzeDeficiency } from "./petEngine.js";
+import { analyzeDeficiency, isUnsafe } from "./petEngine.js";
 
 // 음성/텍스트 → 감정 어휘
 export const EMOTION_LEXICON = {
@@ -27,25 +27,40 @@ export function classifyIntent(text) {
   return { type: "empathy", emotion: null };
 }
 
-// 감정/부족영양 기반 추천 풀.
-// foods: 음식 DB (data/foods.js 또는 Supabase). stats: computeStats 결과.
-export function buildRecommendedPool(foods, stats, emotion) {
+// 감정/부족영양 + (자동) 날씨·시간 + 알레르기 가드레일 기반 추천 풀.
+// foods: 음식 DB. stats: computeStats 결과.
+// opts: { emotion, context, allergies }
+//   - context: useAutoContext 결과 { weather:{cold,hot,rainy}, time:{meal} }
+//   - allergies: 위험 성분 키 배열 → 해당 음식 전면 제외 (안전 가드레일)
+export function buildRecommendedPool(foods, stats, opts = {}) {
+  const { emotion = null, context = null, allergies = [] } = opts;
   const def = analyzeDeficiency(stats.totals);
   const flags = stats.health?.flags ?? [];
   const sodiumHigh = flags.some((f) => f.key === "sodium");
   const sugarHigh = flags.some((f) => f.key === "sugar");
 
-  let pool = foods.slice();
-  if (emotion) pool = pool.filter((f) => f.mood.includes(emotion) || f.mood.includes("위로"));
-  if (pool.length < 3) pool = foods.slice();
+  // 1) 안전 가드레일: 알레르기 위험 음식 제외 (전부 걸리면 상위에서 경고하도록 빈 배열 허용)
+  const safe = foods.filter((f) => !isUnsafe(f, allergies));
 
-  // 나트륨/당류가 이미 과다하면 해당 항목이 높은 음식은 후순위로 미룸
+  // 2) 감정 필터
+  let pool = safe.slice();
+  if (emotion) pool = pool.filter((f) => f.mood.includes(emotion) || f.mood.includes("위로"));
+  if (pool.length < 3) pool = safe.slice();
+
+  // 3) 점수화 (부족영양 + 식이섬유 + 나트륨/당류 패널티 + 날씨/시간 자동 가중)
+  const cold = Boolean(context?.weather?.cold || context?.weather?.rainy);
+  const hot = Boolean(context?.weather?.hot);
+  const meal = context?.time?.meal; // 'breakfast' | 'lunch' | 'dinner' | 'late'
   pool = pool
     .map((f) => {
       let fit = def === "protein" ? f.protein : def === "carbs" ? f.carbs : def === "fat" ? f.fat : f.protein;
-      fit += (f.fiber || 0) * 0.5; // 식이섬유 풍부할수록 가산
+      fit += (f.fiber || 0) * 0.5;
       if (sodiumHigh) fit -= (f.sodium || 0) / 200;
       if (sugarHigh) fit -= (f.sugar || 0) * 0.4;
+      if (cold && f.warm) fit += 12; // 춥거나 비 → 따뜻한 음식
+      if (hot && !f.warm) fit += 12; // 더움 → 시원한 음식
+      if (meal === "breakfast" && f.mood.includes("아침")) fit += 10;
+      if (meal === "late" && f.kcal <= 450) fit += 8; // 야식은 가벼운 쪽
       return { ...f, fit };
     })
     .sort((a, b) => b.fit - a.fit);

@@ -1,9 +1,16 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { computeStats, normalizeNutrition, analyzeDeficiency } from "../engine/petEngine.js";
+import { computeStats, normalizeNutrition, analyzeDeficiency, isUnsafe } from "../engine/petEngine.js";
 import { dataSource } from "../data/dataSource.js";
+import { ALLERGENS } from "../data/foods.js";
 import { getAIProvider } from "../ai/index.js";
+import { useAutoContext } from "./useAutoContext.js";
 import { FEATURES } from "../config.js";
 import { DEF_KO } from "../components/styles.js";
+
+const ALLERGY_KEY = "pet_allergies";
+const loadAllergies = () => {
+  try { return JSON.parse(localStorage.getItem(ALLERGY_KEY) || "[]"); } catch { return []; }
+};
 
 const SR =
   typeof window !== "undefined" &&
@@ -22,6 +29,17 @@ export function usePetBrain() {
   const [orders, setOrders] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const ai = useMemo(() => getAIProvider(), []);
+
+  // 자동 컨텍스트: 시간·날씨 (사용자는 기분만 입력)
+  const context = useAutoContext();
+
+  // 알레르기 안전 가드레일 (로컬 저장, 개인화)
+  const [allergies, setAllergies] = useState(loadAllergies);
+  useEffect(() => {
+    try { localStorage.setItem(ALLERGY_KEY, JSON.stringify(allergies)); } catch { /* noop */ }
+  }, [allergies]);
+  const toggleAllergy = (key) =>
+    setAllergies((a) => (a.includes(key) ? a.filter((x) => x !== key) : [...a, key]));
 
   // 데이터 로드 (mock 또는 Supabase — dataSource 가 추상화)
   useEffect(() => {
@@ -66,12 +84,13 @@ export function usePetBrain() {
   }, [flash]);
 
   /* ---- 탭 → 말풍선 토글 ---- */
-  const handleTap = () => setBubble((b) => (b ? null : { text: idleLine(stats) }));
+  const handleTap = () => setBubble((b) => (b ? null : { text: idleLine(stats, { context, allergies }) }));
 
-  /* ---- 발화 처리: AI provider 에게 위임 (규칙/로컬모델 무관) ---- */
+  /* ---- 발화 처리: AI provider 에게 위임 (규칙/로컬모델 무관) ----
+     사용자는 기분(text)만 주고, 시간·날씨·알레르기는 자동으로 함께 전달 */
   const handleUtterance = async (text) => {
     setListening(false);
-    const res = await ai.respond({ text, stats, foods });
+    const res = await ai.respond({ text, stats, foods, context, allergies });
     if (res.intent === "roulette" && FEATURES.roulette) {
       setBubble({ text: res.reply });
       setRoulettePool(res.pool);
@@ -109,7 +128,10 @@ export function usePetBrain() {
      food 인자가 있으면 그 음식(룰렛 선택)을, 없으면 랜덤으로 주문에 추가 */
   const simulateOrder = (food) => {
     if (!foods.length) return;
-    const f = food && food.name ? food : foods[Math.floor(Math.random() * foods.length)];
+    // 랜덤 주문도 안전 가드레일 적용 — 알레르기 위험 음식은 자동 제외
+    const safePool = foods.filter((x) => !isUnsafe(x, allergies));
+    const pickFrom = safePool.length ? safePool : foods;
+    const f = food && food.name ? food : pickFrom[Math.floor(Math.random() * pickFrom.length)];
     const n = normalizeNutrition(f);
     setOrders((prev) => [...prev, {
       id: "o" + Date.now(), date: "2026-06-17", name: f.name,
@@ -124,16 +146,29 @@ export function usePetBrain() {
     foods, orders, loaded, stats, flash,
     bubble, setBubble, listening, roulettePool, setRoulettePool,
     handleTap, handleUtterance, startVoice, simulateOrder, resetOrders,
+    context, allergies, toggleAllergy, ALLERGENS,
   };
 }
 
-export function idleLine(stats) {
+// 펫이 자동 파악한 시간·날씨·알레르기를 녹여 한마디 (사용자 입력 없이)
+export function idleLine(stats, { context, allergies } = {}) {
   const lines = [
     `${stats.stage.label}이 된 기분 최고야!`,
     "오늘은 뭐 먹을지 같이 정할까?",
     DEF_KO[analyzeDeficiency(stats.totals)] === "단백질" ? "요즘 단백질이 좀 부족했어. 채워주자!" : "균형 잘 잡고 있어, 잘하고 있어!",
-    "탭해줘서 고마워. 외로웠단 말이야~",
     voiceOn ? "음성 버튼 누르고 기분을 말해줘. 딱 맞는 거 골라줄게!" : "아래에 기분을 입력해줘. 딱 맞는 거 골라줄게!",
   ];
+  const w = context?.weather;
+  const t = context?.time;
+  if (w && !w.loading) {
+    if (w.rainy) lines.push(`${t?.label || "오늘"}엔 비가 오네 ${w.emoji}. 따뜻한 국물 어때?`);
+    else if (w.cold) lines.push(`쌀쌀한 ${t?.label || "날"}이야 ${w.emoji}. 뜨끈한 걸로 챙기자!`);
+    else if (w.hot) lines.push(`더운 날이네 ${w.emoji}. 시원한 메뉴로 골라줄게!`);
+    else lines.push(`${t?.label || "지금"} 날씨 ${w.label} ${w.emoji}. 기분만 말해주면 내가 다 맞춰줄게!`);
+  }
+  if (allergies?.length) {
+    const labels = allergies.map((k) => ALLERGENS[k]).filter(Boolean).join("·");
+    lines.push(`${labels} 알레르기는 내가 지켜보고 있어. 위험한 메뉴는 다 걸러줄게! 🛡️`);
+  }
   return lines[Math.floor(Math.random() * lines.length)];
 }

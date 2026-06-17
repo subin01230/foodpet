@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   macroRatios, balanceScore, levelFromXp, stageFromLevel,
   dominantMacro, analyzeHealth, computeStats, xpForOrder,
+  foodAllergenHits, isUnsafe,
 } from "./petEngine.js";
 import { MOCK_ORDERS } from "../data/foods.js";
 
@@ -62,6 +63,15 @@ test("computeStats 는 MOCK_ORDERS 에서 일관된 형태를 반환", () => {
   assert.ok(s.stage && s.stage.key);
   assert.ok(s.health && Array.isArray(s.health.flags));
   assert.equal(s.totalXp, MOCK_ORDERS.reduce((a, o) => a + xpForOrder(o), 0));
+});
+
+test("foodAllergenHits / isUnsafe 는 알레르기 교집합을 잡는다", () => {
+  const food = { name: "치즈 떡볶이", allergens: ["dairy", "gluten", "soy"] };
+  assert.deepEqual(foodAllergenHits(food, ["gluten"]), ["gluten"]);
+  assert.equal(isUnsafe(food, ["gluten"]), true);
+  assert.equal(isUnsafe(food, ["nuts"]), false);
+  assert.equal(isUnsafe(food, []), false);
+  assert.equal(isUnsafe({ name: "샐러드", allergens: [] }, ["gluten"]), false);
 });
 
 test("computeStats 는 빈 주문에서도 안전", () => {

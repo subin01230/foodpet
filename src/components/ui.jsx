@@ -1,6 +1,24 @@
 import React from "react";
+import { S } from "./styles.js";
 
 /* 작은 UI 조각들 */
+
+// 자동 컨텍스트(시간·날씨) + 알레르기 가드레일 칩
+export function ContextChip({ context, allergies = [], allergens = {} }) {
+  const w = context?.weather;
+  const t = context?.time;
+  const weatherText = !w || w.loading
+    ? "날씨 확인 중…"
+    : `${t?.label ?? ""} · ${w.emoji} ${w.label}${w.temp != null ? ` ${w.temp}°` : ""}`;
+  return (
+    <div style={S.ctxRow}>
+      <span style={S.ctxChip}>🕒 {weatherText}</span>
+      {allergies.length > 0 && (
+        <span style={S.guardChip}>🛡️ {allergies.map((k) => allergens[k]).filter(Boolean).join("·")} 가드</span>
+      )}
+    </div>
+  );
+}
 
 export function MicIcon({ listening }) {
   return (

@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import YogiyoScreen from "./YogiyoScreen.jsx";
 import PetCharacter from "./PetCharacter.jsx";
 import RouletteModal from "./RouletteModal.jsx";
+import HealthcareModal from "./HealthcareModal.jsx";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { FEATURES } from "../config.js";
 
@@ -27,7 +28,11 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
   const [overHome, setOverHome] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
   const homeRef = useRef(null);
+
+  const w = pet.context?.weather;
+  const ctxText = !w || w.loading ? "날씨…" : `${pet.context.time?.label ?? ""} ${w.emoji}${w.temp != null ? ` ${w.temp}°` : ""}`;
 
   return (
     <>
@@ -78,10 +83,16 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
           <button style={P.callBtn} onClick={onCallOut}>🐾 펫 불러내기</button>
         )}
 
+        {/* 펫이 자동 파악한 시간·날씨 칩 (+ 가드레일 표시) */}
+        <div style={P.ctxFloat}>
+          🐾 {ctxText}{pet.allergies.length > 0 && <span> · 🛡️{pet.allergies.length}</span>}
+        </div>
+
         {/* 시연용 컨트롤 바 (반투명, 탭바 위) */}
         <div style={P.demoBar}>
           <span style={P.demoTag}>DEMO</span>
-          <button style={P.demoBtn} onClick={() => pet.simulateOrder()}>＋주문(성장)</button>
+          <button style={P.demoBtn} onClick={() => pet.simulateOrder()}>＋주문</button>
+          <button style={P.chip} onClick={() => setHealthOpen(true)}>🏥</button>
           {["우울해", "룰렛"].map((c) => (
             <button key={c} style={P.chip} onClick={() => pet.handleUtterance(c)}>{c}</button>
           ))}
@@ -104,6 +115,16 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
           ))}
         </div>
       </div>
+
+      {/* 헬스케어(알레르기) 모달 */}
+      {healthOpen && (
+        <HealthcareModal
+          allergens={pet.ALLERGENS}
+          selected={pet.allergies}
+          onToggle={pet.toggleAllergy}
+          onClose={() => setHealthOpen(false)}
+        />
+      )}
 
       {/* 룰렛 모달 */}
       {FEATURES.roulette && pet.roulettePool && (
@@ -140,6 +161,11 @@ const P = {
   },
   homeZoneActive: { background: "#FF5A5F", color: "#fff", border: "2px solid #fff" },
 
+  ctxFloat: {
+    position: "absolute", top: 44, right: 12, zIndex: 16, pointerEvents: "none",
+    fontSize: 11, fontWeight: 700, color: "#fff", background: "rgba(15,23,42,0.55)",
+    backdropFilter: "blur(6px)", padding: "5px 10px", borderRadius: 14,
+  },
   callBtn: {
     position: "absolute", left: "50%", bottom: 124, transform: "translateX(-50%)", zIndex: 16,
     border: "none", background: "#FF5A5F", color: "#fff", fontWeight: 800, fontSize: 14,

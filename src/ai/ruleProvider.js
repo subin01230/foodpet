@@ -6,45 +6,63 @@
    (나중에 localModelProvider 가 같은 인터페이스를 구현해 교체됩니다.)
 
    인터페이스:
-     respond({ text, stats, foods }) => Promise<{
-       intent: 'roulette' | 'recommend' | 'empathy',
-       emotion: string | null,
-       reply: string,            // 펫이 할 말
-       pool?: Food[],            // 추천/룰렛용 음식 목록
-       suggestion?: Food | null, // 공감 시 가볍게 덧붙일 한 가지
+     respond({ text, stats, foods, context, allergies }) => Promise<{
+       intent, emotion, reply, pool?, suggestion?
      }>
+   - context  : 자동 시간·날씨 (useAutoContext)
+   - allergies: 알레르기 키 배열 → 추천/룰렛에서 위험 음식 제외 (안전 가드레일)
 ============================================================================ */
 import { classifyIntent, buildRecommendedPool, EMOTION_REPLY } from "../engine/rouletteEngine.js";
+import { ALLERGENS } from "../data/foods.js";
+
+// 알레르기 가드레일이 켜져 있으면 덧붙일 한마디
+function guardNote(allergies) {
+  if (!allergies?.length) return "";
+  const labels = allergies.map((k) => ALLERGENS[k]).filter(Boolean).join("·");
+  return ` (🛡️ ${labels}는 빼고 골랐어!)`;
+}
+
+// 자동 날씨 한마디
+function weatherNote(context) {
+  const w = context?.weather;
+  if (!w || w.loading) return "";
+  if (w.rainy) return " 비도 오니까 따뜻한 쪽으로~";
+  if (w.cold) return " 날이 추워서 뜨끈한 걸로~";
+  if (w.hot) return " 더우니까 시원한 쪽으로~";
+  return "";
+}
 
 export const ruleProvider = {
   id: "rule",
   label: "규칙 기반 (기본)",
-  async respond({ text, stats, foods }) {
+  async respond({ text, stats, foods, context = null, allergies = [] }) {
     const intent = classifyIntent(text);
+    const opts = { context, allergies };
 
     if (intent.type === "roulette") {
-      return {
-        intent: "roulette",
-        emotion: null,
-        reply: "좋아, 룰렛 돌려서 정해줄게!",
-        pool: buildRecommendedPool(foods, stats, null),
-      };
+      const pool = buildRecommendedPool(foods, stats, opts);
+      if (!pool.length) {
+        return { intent: "recommend", emotion: null, pool: [],
+          reply: "앗, 알레르기를 빼니 안전한 메뉴가 없어… 헬스케어에서 조정해줄래? 🛡️" };
+      }
+      return { intent: "roulette", emotion: null, pool,
+        reply: `좋아, 룰렛 돌려서 정해줄게!${weatherNote(context)}${guardNote(allergies)}` };
     }
 
     if (intent.type === "recommend") {
-      const pool = buildRecommendedPool(foods, stats, null).slice(0, 3);
-      return {
-        intent: "recommend",
-        emotion: null,
-        reply: `이건 어때? ${pool.map((f) => f.name).join(" · ")}`,
-        pool,
-      };
+      const pool = buildRecommendedPool(foods, stats, opts).slice(0, 3);
+      if (!pool.length) {
+        return { intent: "recommend", emotion: null, pool: [],
+          reply: "알레르기 때문에 추천할 안전한 메뉴가 없어… 헬스케어에서 조정해줘! 🛡️" };
+      }
+      return { intent: "recommend", emotion: null, pool,
+        reply: `이건 어때? ${pool.map((f) => f.name).join(" · ")}${weatherNote(context)}${guardNote(allergies)}` };
     }
 
     const reply = intent.emotion
       ? EMOTION_REPLY[intent.emotion]
       : "응응, 듣고 있어. 그럴 땐 뭐라도 든든하게 먹는 게 좋아.";
-    const suggestion = intent.emotion ? buildRecommendedPool(foods, stats, intent.emotion)[0] : null;
+    const suggestion = buildRecommendedPool(foods, stats, { ...opts, emotion: intent.emotion })[0] || null;
     return { intent: "empathy", emotion: intent.emotion, reply, suggestion };
   },
 };
