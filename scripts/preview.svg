@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="906" height="716" viewBox="0 0 906 716" font-family="system-ui, sans-serif">
+  <rect width="906" height="716" rx="24" fill="#0f172a"/>
+  <text x="26" y="32" font-size="15" font-weight="800" fill="#fff">마이 푸드펫 · 캐릭터 외형 스펙 (성장 5단계 × 식습관 4색)</text>
+  <text x="207" y="50" text-anchor="middle" font-size="20" font-weight="700" fill="#e2e8f0">알</text><text x="207" y="72" text-anchor="middle" font-size="12" fill="#64748b">Lv.1+</text><text x="357" y="50" text-anchor="middle" font-size="20" font-weight="700" fill="#e2e8f0">아기</text><text x="357" y="72" text-anchor="middle" font-size="12" fill="#64748b">Lv.2+</text><text x="507" y="50" text-anchor="middle" font-size="20" font-weight="700" fill="#e2e8f0">어린이</text><text x="507" y="72" text-anchor="middle" font-size="12" fill="#64748b">Lv.4+</text><text x="657" y="50" text-anchor="middle" font-size="20" font-weight="700" fill="#e2e8f0">청소년</text><text x="657" y="72" text-anchor="middle" font-size="12" fill="#64748b">Lv.7+</text><text x="807" y="50" text-anchor="middle" font-size="20" font-weight="700" fill="#e2e8f0">어른</text><text x="807" y="72" text-anchor="middle" font-size="12" fill="#64748b">Lv.11+</text><rect x="26" y="143" width="14" height="48" rx="4" fill="#6EE7B7"/><text x="50" y="163" font-size="16" font-weight="700" fill="#e2e8f0">균형형</text><text x="50" y="183" font-size="11" fill="#64748b">#6EE7B7</text><g transform="translate(152, 112) scale(1.1)">
+      <ellipse cx="50" cy="58" rx="30" ry="36" fill="#6EE7B7"/>
+      <path d="M22 56 l8 -7 l7 7 l8 -8 l7 8 l8 -7 l7 7" fill="none" stroke="#34D399" stroke-width="3"/>
+      <ellipse cx="42" cy="52" rx="3.5" ry="4.5" fill="#1f2937"/>
+      <ellipse cx="58" cy="52" rx="3.5" ry="4.5" fill="#1f2937"/></g><g transform="translate(302, 112) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="26.0" ry="28.0" fill="#6EE7B7"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#34D399" opacity="0.5"/>
+    
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <circle cx="36" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(452, 112) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="27.7" ry="29.7" fill="#6EE7B7"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#34D399" opacity="0.5"/>
+    
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <circle cx="36" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(602, 112) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="29.6" ry="31.6" fill="#6EE7B7"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#34D399" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#34D399" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#F9A8D4"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <circle cx="36" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(752, 112) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="31.5" ry="33.5" fill="#6EE7B7"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#34D399" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#34D399" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#F9A8D4"/><path d="M38 30 l4 -8 l8 5 l8 -5 l4 8 z" fill="#F9A8D4" stroke="#34D399" stroke-width="1.5"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <circle cx="36" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><rect x="26" y="293" width="14" height="48" rx="4" fill="#FCA5A5"/><text x="50" y="313" font-size="16" font-weight="700" fill="#e2e8f0">단백질형</text><text x="50" y="333" font-size="11" fill="#64748b">#FCA5A5</text><g transform="translate(152, 262) scale(1.1)">
+      <ellipse cx="50" cy="58" rx="30" ry="36" fill="#FCA5A5"/>
+      <path d="M22 56 l8 -7 l7 7 l8 -8 l7 8 l8 -7 l7 7" fill="none" stroke="#F87171" stroke-width="3"/>
+      <ellipse cx="42" cy="52" rx="3.5" ry="4.5" fill="#1f2937"/>
+      <ellipse cx="58" cy="52" rx="3.5" ry="4.5" fill="#1f2937"/></g><g transform="translate(302, 262) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="26.0" ry="28.0" fill="#FCA5A5"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#F87171" opacity="0.5"/>
+    
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#FCA5A5"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#FCA5A5"/>
+    <circle cx="36" cy="56" r="5" fill="#FECACA" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#FECACA" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(452, 262) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="27.7" ry="29.7" fill="#FCA5A5"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#F87171" opacity="0.5"/>
+    
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#FCA5A5"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#FCA5A5"/>
+    <circle cx="36" cy="56" r="5" fill="#FECACA" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#FECACA" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(602, 262) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="29.6" ry="31.6" fill="#FCA5A5"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#F87171" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#F87171" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#FECACA"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#FCA5A5"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#FCA5A5"/>
+    <circle cx="36" cy="56" r="5" fill="#FECACA" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#FECACA" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(752, 262) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="31.5" ry="33.5" fill="#FCA5A5"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#F87171" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#F87171" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#FECACA"/><path d="M38 30 l4 -8 l8 5 l8 -5 l4 8 z" fill="#FECACA" stroke="#F87171" stroke-width="1.5"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#FCA5A5"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#FCA5A5"/>
+    <circle cx="36" cy="56" r="5" fill="#FECACA" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#FECACA" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><rect x="26" y="443" width="14" height="48" rx="4" fill="#FCD34D"/><text x="50" y="463" font-size="16" font-weight="700" fill="#e2e8f0">탄수형</text><text x="50" y="483" font-size="11" fill="#64748b">#FCD34D</text><g transform="translate(152, 412) scale(1.1)">
+      <ellipse cx="50" cy="58" rx="30" ry="36" fill="#FCD34D"/>
+      <path d="M22 56 l8 -7 l7 7 l8 -8 l7 8 l8 -7 l7 7" fill="none" stroke="#FBBF24" stroke-width="3"/>
+      <ellipse cx="42" cy="52" rx="3.5" ry="4.5" fill="#1f2937"/>
+      <ellipse cx="58" cy="52" rx="3.5" ry="4.5" fill="#1f2937"/></g><g transform="translate(302, 412) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="26.0" ry="28.0" fill="#FCD34D"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#FBBF24" opacity="0.5"/>
+    
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#FCD34D"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#FCD34D"/>
+    <circle cx="36" cy="56" r="5" fill="#FDE68A" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#FDE68A" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(452, 412) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="27.7" ry="29.7" fill="#FCD34D"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#FBBF24" opacity="0.5"/>
+    
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#FCD34D"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#FCD34D"/>
+    <circle cx="36" cy="56" r="5" fill="#FDE68A" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#FDE68A" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(602, 412) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="29.6" ry="31.6" fill="#FCD34D"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#FBBF24" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#FBBF24" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#FDE68A"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#FCD34D"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#FCD34D"/>
+    <circle cx="36" cy="56" r="5" fill="#FDE68A" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#FDE68A" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(752, 412) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="31.5" ry="33.5" fill="#FCD34D"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#FBBF24" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#FBBF24" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#FDE68A"/><path d="M38 30 l4 -8 l8 5 l8 -5 l4 8 z" fill="#FDE68A" stroke="#FBBF24" stroke-width="1.5"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#FCD34D"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#FCD34D"/>
+    <circle cx="36" cy="56" r="5" fill="#FDE68A" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#FDE68A" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><rect x="26" y="593" width="14" height="48" rx="4" fill="#A5B4FC"/><text x="50" y="613" font-size="16" font-weight="700" fill="#e2e8f0">지방형</text><text x="50" y="633" font-size="11" fill="#64748b">#A5B4FC</text><g transform="translate(152, 562) scale(1.1)">
+      <ellipse cx="50" cy="58" rx="30" ry="36" fill="#A5B4FC"/>
+      <path d="M22 56 l8 -7 l7 7 l8 -8 l7 8 l8 -7 l7 7" fill="none" stroke="#818CF8" stroke-width="3"/>
+      <ellipse cx="42" cy="52" rx="3.5" ry="4.5" fill="#1f2937"/>
+      <ellipse cx="58" cy="52" rx="3.5" ry="4.5" fill="#1f2937"/></g><g transform="translate(302, 562) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="26.0" ry="28.0" fill="#A5B4FC"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#818CF8" opacity="0.5"/>
+    
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#A5B4FC"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#A5B4FC"/>
+    <circle cx="36" cy="56" r="5" fill="#C7D2FE" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#C7D2FE" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(452, 562) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="27.7" ry="29.7" fill="#A5B4FC"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#818CF8" opacity="0.5"/>
+    
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#A5B4FC"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#A5B4FC"/>
+    <circle cx="36" cy="56" r="5" fill="#C7D2FE" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#C7D2FE" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(602, 562) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="29.6" ry="31.6" fill="#A5B4FC"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#818CF8" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#818CF8" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#C7D2FE"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#A5B4FC"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#A5B4FC"/>
+    <circle cx="36" cy="56" r="5" fill="#C7D2FE" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#C7D2FE" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g transform="translate(752, 562) scale(1.1)">
+    <ellipse cx="50" cy="56" rx="31.5" ry="33.5" fill="#A5B4FC"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#818CF8" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#818CF8" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#C7D2FE"/><path d="M38 30 l4 -8 l8 5 l8 -5 l4 8 z" fill="#C7D2FE" stroke="#818CF8" stroke-width="1.5"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#A5B4FC"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#A5B4FC"/>
+    <circle cx="36" cy="56" r="5" fill="#C7D2FE" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#C7D2FE" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+</svg>
