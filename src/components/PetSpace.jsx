@@ -5,13 +5,12 @@ import { MacroBar, Stat } from "./ui.jsx";
 import { S, MACRO_KO, DEF_KO } from "./styles.js";
 import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
 import { USING_SUPABASE } from "../data/dataSource.js";
-import { usePetBrain, voiceOn } from "../hooks/usePetBrain.js";
+import { voiceOn } from "../hooks/usePetBrain.js";
 import { getAIProvider } from "../ai/index.js";
 import { FEATURES } from "../config.js";
 
 /* 펫 대시보드 화면 — 코지룸 배경 위에 펫 + 영양 대시보드 */
-export default function PetSpace() {
-  const pet = usePetBrain();
+export default function PetSpace({ pet, onSendOut }) {
   const { stats } = pet;
   const [textInput, setTextInput] = useState("");
   const ai = getAIProvider();
@@ -93,6 +92,7 @@ export default function PetSpace() {
       <div style={S.devBar}>
         <span style={S.devTag}>DEMO</span>
         <button style={S.devBtn} onClick={() => pet.simulateOrder()}>＋ 주문 추가 (성장)</button>
+        <button style={S.devBtnGhost} onClick={onSendOut}>🍔 요기요로 내보내기</button>
         <button style={S.devBtnGhost} onClick={pet.resetOrders}>초기화</button>
         <span style={S.srNote}>
           {USING_SUPABASE ? "Supabase 연결됨" : "mock 데이터"} · AI: {ai.label}

@@ -1,9 +1,16 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import YogiyoScreen from "./YogiyoScreen.jsx";
 import PetCharacter from "./PetCharacter.jsx";
 import RouletteModal from "./RouletteModal.jsx";
-import { usePetBrain, voiceOn } from "../hooks/usePetBrain.js";
+import { voiceOn } from "../hooks/usePetBrain.js";
 import { FEATURES } from "../config.js";
+
+// 포인터 화면좌표가 특정 엘리먼트 영역 안에 있는지
+function pointInEl(pt, el) {
+  if (!pt || !el) return false;
+  const r = el.getBoundingClientRect();
+  return pt.x >= r.left && pt.x <= r.right && pt.y >= r.top && pt.y <= r.bottom;
+}
 
 /* ============================================================================
    YogiyoDemo — 요기요 더미 화면 위에 펫이 떠다니는 데모
@@ -16,15 +23,31 @@ const NAV = [
   { i: "📋", n: "주문내역" }, { i: "♡", n: "찜" }, { i: "👤", n: "마이요기요" },
 ];
 
-export default function YogiyoDemo() {
-  const pet = usePetBrain();
+export default function YogiyoDemo({ pet, onReturnHome }) {
   const [text, setText] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [overHome, setOverHome] = useState(false);
+  const homeRef = useRef(null);
 
   return (
     <>
       <div style={P.phone}>
         {/* 더미 배경 (스크롤됨) */}
         <YogiyoScreen />
+
+        {/* 대시보드로 돌려보내기 드롭존 (드래그 중에 나타남) */}
+        <div
+          ref={homeRef}
+          style={{
+            ...P.homeZone,
+            opacity: dragging ? 1 : 0,
+            transform: overHome ? "scale(1.12)" : dragging ? "scale(1)" : "scale(0.85)",
+            ...(overHome ? P.homeZoneActive : {}),
+          }}
+        >
+          <div style={{ fontSize: 26 }}>🏠</div>
+          <div style={{ fontSize: 10, marginTop: 2, lineHeight: 1.3, textAlign: "center" }}>대시보드로<br />돌려보내기</div>
+        </div>
 
         {/* 펫 오버레이 (화면 위를 떠다님) */}
         <PetCharacter
@@ -36,6 +59,14 @@ export default function YogiyoDemo() {
           voiceEnabled={voiceOn}
           onTap={pet.handleTap}
           onStartVoice={pet.startVoice}
+          onDragStart={() => setDragging(true)}
+          onDragMove={(pt) => setOverHome(pointInEl(pt, homeRef.current))}
+          onDragEnd={(pt) => {
+            const home = pointInEl(pt, homeRef.current);
+            setDragging(false);
+            setOverHome(false);
+            if (home && onReturnHome) onReturnHome();
+          }}
         />
 
         {/* 시연용 컨트롤 바 (반투명, 탭바 위) */}
@@ -90,4 +121,13 @@ const P = {
   input: { flex: 1, minWidth: 60, border: "none", borderRadius: 8, padding: "7px 10px", fontSize: 12, outline: "none" },
   nav: { position: "absolute", left: 0, right: 0, bottom: 0, height: 64, zIndex: 20, background: "#fff", borderTop: "1px solid #f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-around", paddingBottom: 4 },
   navItem: { textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 },
+
+  homeZone: {
+    position: "absolute", top: 14, left: 14, zIndex: 30, width: 96, height: 96, borderRadius: 22,
+    border: "2px dashed rgba(255,90,95,0.85)", background: "rgba(255,241,241,0.94)", color: "#FF5A5F",
+    display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+    fontWeight: 800, pointerEvents: "none", transition: "opacity 0.2s, transform 0.2s, background 0.2s",
+    boxShadow: "0 10px 24px rgba(0,0,0,0.18)",
+  },
+  homeZoneActive: { background: "#FF5A5F", color: "#fff", border: "2px solid #fff" },
 };

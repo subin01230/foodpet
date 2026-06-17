@@ -22,8 +22,11 @@ import { S, clamp } from "./styles.js";
      voiceEnabled : 말하기(마이크) 버튼 노출 여부
      onTap()      : 탭 제스처 발생
      onStartVoice(): 말풍선의 마이크 버튼 클릭
+     onDragStart(): 드래그(롱프레스) 시작 — 드롭존 표시용
+     onDragMove({x,y}) : 드래그 중 포인터 화면좌표 — 드롭존 호버 판정용
+     onDragEnd({x,y}|null) : 드래그 종료 — 드롭 위치 판정용
 ============================================================================ */
-export default function PetCharacter({ stats, flash, bubble, listening, roaming = true, voiceEnabled = true, onTap, onStartVoice }) {
+export default function PetCharacter({ stats, flash, bubble, listening, roaming = true, voiceEnabled = true, onTap, onStartVoice, onDragStart, onDragMove, onDragEnd }) {
   const areaRef = useRef(null);
   const [pos, setPos] = useState({ x: 50, y: 60 }); // % 기준 (부모 영역 대비)
   const [facing, setFacing] = useState(1);
@@ -64,6 +67,7 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
       draggingRef.current = true;
       setMode("dragging");
       navigator.vibrate && navigator.vibrate(15);
+      onDragStart && onDragStart();
     }, 420);
   };
 
@@ -75,18 +79,20 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
     if (draggingRef.current) {
       setFacing(p.x > pos.x ? 1 : -1);
       setPos({ x: clamp(p.x, 6, 94), y: clamp(p.y, 8, 92) });
+      onDragMove && onDragMove({ x: e.clientX, y: e.clientY });
     } else if (downInfo.current.moved && Date.now() - downInfo.current.t < 420) {
       clearTimeout(pressTimer.current); // 드래그 전 움직임 → 롱프레스 취소
     }
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (e) => {
     clearTimeout(pressTimer.current);
     const info = downInfo.current;
     downInfo.current = null;
     if (draggingRef.current) {
       draggingRef.current = false;
       setMode("idle");
+      onDragEnd && onDragEnd(e ? { x: e.clientX, y: e.clientY } : null);
       return;
     }
     if (info && !info.moved && Date.now() - info.t < 400) onTap(); // 탭

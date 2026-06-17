@@ -70,6 +70,12 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
     ${["🏠", "％", "📋", "♡", "👤"].map((e, i) => `<text x="${39 + i * 78}" y="752" font-size="18" text-anchor="middle">${e}</text>`).join("")}
     ${nav}
 
+    <!-- 대시보드로 돌려보내기 드롭존 (드래그 중 표시) -->
+    <rect x="14" y="44" width="96" height="96" rx="22" fill="rgba(255,241,241,0.94)" stroke="#FF5A5F" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="62" y="92" font-size="26" text-anchor="middle">🏠</text>
+    <text x="62" y="112" font-size="10" font-weight="800" fill="#FF5A5F" text-anchor="middle">대시보드로</text>
+    <text x="62" y="125" font-size="10" font-weight="800" fill="#FF5A5F" text-anchor="middle">돌려보내기</text>
+
     <!-- 펫 오버레이 + 말풍선 -->
     <g transform="translate(225,395)"><rect x="-78" y="0" width="180" height="56" rx="14" fill="#fff" stroke="#eee"/><text x="12" y="32" font-size="12" fill="#334155" text-anchor="middle">탭하면 반응 · 길게 눌러 이동</text><path d="M4 56 l8 0 l-4 8 z" fill="#fff"/></g>
     <ellipse cx="${petX}" cy="${petY + 70}" rx="46" ry="11" fill="rgba(0,0,0,0.18)"/>
