@@ -127,9 +127,9 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
         <PetAvatar stage={stats.stage} macro={stats.macro} mood={avatarMood} />
       </div>
 
-      {/* 말풍선 + 음성 버튼 */}
+      {/* 말풍선 + 음성 버튼 — 펫 크기만큼 픽셀로 위에 띄워 펫을 가리지 않게 */}
       {bubble && (
-        <div style={{ ...S.bubble, left: `${clamp(pos.x, 24, 76)}%`, top: `${clamp(pos.y - 13, 3, 80)}%`, transform: "translateX(-50%)", pointerEvents: "auto" }}>
+        <div style={{ ...S.bubble, left: `${clamp(pos.x, 24, 76)}%`, top: `${clamp(pos.y, 8, 94)}%`, transform: `translate(-50%, calc(-100% - ${Math.round(stats.stage.size / 2 + 16)}px))`, pointerEvents: "auto" }}>
           <div style={S.bubbleText}>{bubble.text}</div>
           {voiceEnabled && (
             <button
