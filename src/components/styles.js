@@ -38,6 +38,7 @@ export const S = {
   flash: { position: "absolute", inset: 0, animation: "flashFade 1.4s ease-out forwards", pointerEvents: "none", zIndex: 5 },
 
   pet: { position: "absolute", zIndex: 3, willChange: "left, top" },
+  petOverlay: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 4, overflow: "hidden" },
 
   bubble: { position: "absolute", zIndex: 6, background: "#fff", borderRadius: 16, padding: "10px 12px", boxShadow: "0 8px 24px rgba(0,0,0,0.16)", width: 200, maxWidth: 230 },
   bubbleText: { fontSize: 13, lineHeight: 1.45, color: "#334155", whiteSpace: "pre-line", marginBottom: 8 },

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="780" viewBox="0 0 390 780" font-family="system-ui, 'Apple SD Gothic Neo', sans-serif">
+  <defs><clipPath id="phone"><rect width="390" height="780" rx="28"/></clipPath></defs>
+  <g clip-path="url(#phone)">
+    <rect width="390" height="780" fill="#fff"/>
+
+    <!-- 보라 헤더 -->
+    <rect width="390" height="210" fill="#6D28D9"/>
+    <text x="20" y="34" font-size="14" font-weight="700" fill="#fff">23:07</text>
+    <text x="330" y="34" font-size="12" fill="#fff">LTE 🔋</text>
+    <rect x="20" y="52" width="130" height="38" rx="19" fill="rgba(0,0,0,0.35)"/>
+    <text x="36" y="77" font-size="16" font-weight="800" fill="#fff">제봉로 92 ▾</text>
+    <circle cx="356" cy="71" r="20" fill="rgba(0,0,0,0.35)"/><text x="356" y="78" font-size="20" text-anchor="middle" fill="#fff">≡</text>
+    <text x="22" y="128" font-size="21" font-weight="800" fill="#fff">한 번만 주문해도</text>
+    <text x="22" y="156" font-size="21" font-weight="800" fill="#fff">1,000 포인트 더 적립</text>
+    <text x="22" y="182" font-size="13" fill="#e9d5ff">지금 주문하러 가기 ›</text>
+    <g transform="rotate(-4 320 150)"><rect x="280" y="120" width="86" height="56" rx="10" fill="#fff"/><text x="323" y="142" font-size="11" font-weight="700" fill="#7C3AED" text-anchor="middle">+Point</text><text x="323" y="164" font-size="20" font-weight="800" fill="#7C3AED" text-anchor="middle">1,000</text></g>
+
+    <!-- 흰 시트 -->
+    <rect x="0" y="196" width="390" height="584" rx="24" fill="#fff"/>
+    <rect x="16" y="224" width="358" height="50" rx="14" fill="#fff" stroke="#e2e8f0"/>
+    <text x="30" y="255" font-size="15" fill="#334155"><tspan fill="#FF5A5F" font-weight="800">3</tspan>  닭똥집</text>
+    <text x="350" y="255" font-size="16" text-anchor="middle">🔍</text>
+
+    <!-- 혜택 칩 -->
+    <rect x="16" y="290" width="112" height="58" rx="14" fill="#fff" stroke="#f1f5f9"/><text x="30" y="326" font-size="13" font-weight="700" fill="#1e293b">🅿️ 요기더적립</text>
+    <rect x="139" y="290" width="112" height="58" rx="14" fill="#fff" stroke="#f1f5f9"/><text x="153" y="326" font-size="13" font-weight="700" fill="#1e293b">🥡 포장</text>
+    <rect x="262" y="290" width="112" height="58" rx="14" fill="#fff" stroke="#f1f5f9"/><text x="276" y="326" font-size="12" font-weight="700" fill="#1e293b">💵 지원금</text>
+
+    <!-- 메가 카드 + 카테고리 -->
+    <rect x="16" y="372" width="100" height="118" rx="14" fill="#5B21B6"/><text x="28" y="404" font-size="12" font-weight="700" fill="#fff">이번 주 한정!</text><text x="28" y="428" font-size="16" font-weight="800" fill="#fff">메가적립</text><text x="40" y="470" font-size="22">⚽🎆</text>
+    <text x="150" y="430" font-size="30" text-anchor="middle">🍽️</text><text x="210" y="430" font-size="30" text-anchor="middle">🍗</text><text x="270" y="430" font-size="30" text-anchor="middle">🍔</text><text x="330" y="430" font-size="30" text-anchor="middle">🍕</text>
+    <text x="150" y="455" font-size="12" text-anchor="middle" fill="#334155">전체</text>
+    <text x="210" y="455" font-size="12" text-anchor="middle" fill="#334155">치킨</text>
+    <text x="270" y="455" font-size="12" text-anchor="middle" fill="#334155">버거</text>
+    <text x="330" y="455" font-size="12" text-anchor="middle" fill="#334155">피자</text>
+
+    <!-- 편의점 행 -->
+    <g transform="translate(0,520)">
+      <circle cx="55" cy="20" r="24" fill="#f1f5f9"/><text x="55" y="28" font-size="22" text-anchor="middle">🧺</text><circle cx="125" cy="20" r="24" fill="#f1f5f9"/><text x="125" y="28" font-size="22" text-anchor="middle">🎟️</text><circle cx="195" cy="20" r="24" fill="#f1f5f9"/><text x="195" y="28" font-size="22" text-anchor="middle">🏪</text><circle cx="265" cy="20" r="24" fill="#f1f5f9"/><text x="265" y="28" font-size="22" text-anchor="middle">🟣</text><circle cx="335" cy="20" r="24" fill="#f1f5f9"/><text x="335" y="28" font-size="22" text-anchor="middle">7️⃣</text>
+    </g>
+
+    <!-- 타임특가 -->
+    <rect x="16" y="582" width="358" height="52" rx="14" fill="#F8F5FF" stroke="#ede9fe"/><text x="30" y="613" font-size="13" font-weight="600" fill="#334155">🔥 최대 1만원 할인, 지금 단 15분</text><text x="356" y="614" font-size="16" font-weight="800" fill="#FF5A5F" text-anchor="end">14:55 ›</text>
+
+    <!-- 시연 컨트롤 바 (반투명) -->
+    <rect x="8" y="700" width="374" height="36" rx="14" fill="rgba(15,23,42,0.82)"/>
+    <rect x="16" y="709" width="40" height="18" rx="5" fill="#FF5A5F"/><text x="36" y="722" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">DEMO</text>
+    <text x="66" y="722" font-size="11" font-weight="700" fill="#fff">＋주문(성장)</text>
+    <text x="158" y="722" font-size="11" fill="#cbd5e1">우울해 · 룰렛 · 펫에게 말 걸기…</text>
+
+    <!-- 하단 탭바 -->
+    <rect x="0" y="730" width="390" height="50" fill="#fff" stroke="#f1f5f9"/>
+    <text x="39" y="752" font-size="18" text-anchor="middle">🏠</text><text x="117" y="752" font-size="18" text-anchor="middle">％</text><text x="195" y="752" font-size="18" text-anchor="middle">📋</text><text x="273" y="752" font-size="18" text-anchor="middle">♡</text><text x="351" y="752" font-size="18" text-anchor="middle">👤</text>
+    <text x="39" y="752" font-size="11" text-anchor="middle" fill="#FF5A5F">🏠 홈</text><text x="117" y="752" font-size="11" text-anchor="middle" fill="#94a3b8">％ 혜택</text><text x="195" y="752" font-size="11" text-anchor="middle" fill="#94a3b8">📋 내역</text><text x="273" y="752" font-size="11" text-anchor="middle" fill="#94a3b8">♡ 찜</text><text x="351" y="752" font-size="11" text-anchor="middle" fill="#94a3b8">👤 MY</text>
+
+    <!-- 펫 오버레이 + 말풍선 -->
+    <g transform="translate(225,395)"><rect x="-78" y="0" width="180" height="56" rx="14" fill="#fff" stroke="#eee"/><text x="12" y="32" font-size="12" fill="#334155" text-anchor="middle">탭하면 반응 · 길게 눌러 이동</text><path d="M4 56 l8 0 l-4 8 z" fill="#fff"/></g>
+    <ellipse cx="120" cy="540" rx="46" ry="11" fill="rgba(0,0,0,0.18)"/>
+    <g transform="translate(45, 395) scale(1.5)">
+    <ellipse cx="50" cy="56" rx="31.5" ry="33.5" fill="#6EE7B7"/>
+    <ellipse cx="50" cy="70" rx="22" ry="14" fill="#34D399" opacity="0.5"/>
+    <line x1="50" y1="30" x2="50" y2="18" stroke="#34D399" stroke-width="3"/><circle cx="50" cy="15" r="4" fill="#F9A8D4"/><path d="M38 30 l4 -8 l8 5 l8 -5 l4 8 z" fill="#F9A8D4" stroke="#34D399" stroke-width="1.5"/>
+    <ellipse cx="24" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <ellipse cx="76" cy="58" rx="6" ry="9" fill="#6EE7B7"/>
+    <circle cx="36" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <circle cx="64" cy="56" r="5" fill="#F9A8D4" opacity="0.8"/>
+    <ellipse cx="43" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <ellipse cx="57" cy="42" rx="3.6" ry="4.8" fill="#1f2937"/>
+    <circle cx="44.2" cy="40.5" r="1.2" fill="#fff"/>
+    <circle cx="58.2" cy="40.5" r="1.2" fill="#fff"/>
+    <path d="M45 59 q5 5 10 0" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+  </g>
+  <rect width="390" height="780" rx="28" fill="none" stroke="#1f2937" stroke-width="2"/>
+</svg>

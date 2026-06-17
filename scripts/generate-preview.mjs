@@ -6,7 +6,7 @@ import { MACRO_COLOR, MACRO_KO } from "../src/components/styles.js";
 import { STAGES } from "../src/engine/petEngine.js";
 
 // PetAvatar.jsx 의 그리기 로직을 문자열로 재현 (viewBox 0 0 100 100)
-function avatarMarkup(stageKey, c) {
+export function avatarMarkup(stageKey, c) {
   if (stageKey === "egg") {
     return `
       <ellipse cx="50" cy="58" rx="30" ry="36" fill="${c.body}"/>
@@ -72,5 +72,8 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
   ${cells}
 </svg>`;
 
-writeFileSync(new URL("./preview.svg", import.meta.url), svg);
-console.log("preview.svg 생성 완료:", W + "x" + H);
+// 직접 실행할 때만 파일 생성 (다른 스크립트가 avatarMarkup 만 import 할 때는 생략)
+if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+  writeFileSync(new URL("./preview.svg", import.meta.url), svg);
+  console.log("preview.svg 생성 완료:", W + "x" + H);
+}
