@@ -1,0 +1,178 @@
+/* ============================================================================
+   petEngine — 영양 누적 → 성장 → 진화 로직 (순수 함수, 테스트 가능)
+   ----------------------------------------------------------------------------
+   PetSystem 프로토타입의 ENGINE 섹션을 분리한 모듈.
+   영양 항목을 기존 탄·단·지(macro) 3종에서 나트륨·당류·식이섬유까지 확장해
+   "식습관 판정"을 정교화했습니다. (결정사항 #2)
+
+   영양 데이터 스키마(한 끼 또는 누적):
+     { carbs, protein, fat, kcal, sodium, sugar, fiber }
+       carbs/protein/fat/fiber/sugar : g
+       sodium : mg
+       kcal   : kcal
+============================================================================ */
+
+// 권장 매크로 비율(대략) — 균형 점수 계산용
+export const TARGET_RATIO = { carbs: 0.5, protein: 0.25, fat: 0.25 };
+
+// 한 끼(주문 1건) 기준 미세영양 권장/주의 임계치 — 식습관 판정용
+export const MICRO_TARGET = {
+  sodium: { good: 800, high: 1000, unit: "mg" }, // 과다 주의
+  sugar: { good: 15, high: 25, unit: "g" }, // 과다 주의
+  fiber: { good: 7, low: 5, unit: "g" }, // 부족 주의
+};
+
+const ZERO = { carbs: 0, protein: 0, fat: 0, kcal: 0, sodium: 0, sugar: 0, fiber: 0 };
+
+// 누락된 영양 필드를 0으로 채워 안전하게 다룸
+export function normalizeNutrition(n = {}) {
+  return { ...ZERO, ...n };
+}
+
+export function macroRatios(n) {
+  const total = n.carbs * 4 + n.protein * 4 + n.fat * 9; // kcal 환산
+  if (total <= 0) return { carbs: 0, protein: 0, fat: 0 };
+  return {
+    carbs: (n.carbs * 4) / total,
+    protein: (n.protein * 4) / total,
+    fat: (n.fat * 9) / total,
+  };
+}
+
+// 0~1, 1에 가까울수록 균형 잡힌 한 끼 (매크로 기준)
+export function balanceScore(n) {
+  const r = macroRatios(n);
+  const diff =
+    Math.abs(r.carbs - TARGET_RATIO.carbs) +
+    Math.abs(r.protein - TARGET_RATIO.protein) +
+    Math.abs(r.fat - TARGET_RATIO.fat);
+  return Math.max(0, 1 - diff); // diff 0 → 1점
+}
+
+export function xpForOrder(o) {
+  const n = normalizeNutrition(o);
+  const base = 30;
+  const balanceBonus = Math.round(balanceScore(n) * 25); // 0~25
+  const healthyBonus = n.kcal >= 300 && n.kcal <= 700 ? 8 : 0;
+  const fiberBonus = n.fiber >= MICRO_TARGET.fiber.good ? 5 : 0; // 식이섬유 챙기면 +5
+  return base + balanceBonus + healthyBonus + fiberBonus; // 대략 38~68
+}
+
+// 레벨 n → (n-1)에서 n 으로 갈 때 필요한 XP
+export function xpPerLevel(n) {
+  return 50 + 35 * (n - 1);
+}
+
+export function levelFromXp(totalXp) {
+  let level = 1;
+  let acc = 0;
+  // 안전장치: 비정상 입력에도 무한루프가 되지 않도록 상한을 둠
+  while (level < 999) {
+    const need = xpPerLevel(level + 1);
+    if (totalXp >= acc + need) {
+      acc += need;
+      level += 1;
+    } else {
+      return { level, xpIntoLevel: totalXp - acc, xpForNext: need };
+    }
+  }
+  return { level, xpIntoLevel: 0, xpForNext: xpPerLevel(level + 1) };
+}
+
+export const STAGES = [
+  { key: "egg", label: "알", minLevel: 1, size: 64 },
+  { key: "baby", label: "아기", minLevel: 2, size: 78 },
+  { key: "child", label: "어린이", minLevel: 4, size: 92 },
+  { key: "teen", label: "청소년", minLevel: 7, size: 108 },
+  { key: "adult", label: "어른", minLevel: 11, size: 124 },
+];
+
+export function stageFromLevel(level) {
+  let s = STAGES[0];
+  for (const st of STAGES) if (level >= st.minLevel) s = st;
+  return s;
+}
+
+// 누적 식습관의 우세 매크로 → 캐릭터 색/성격에 반영
+export function dominantMacro(totals) {
+  const r = macroRatios(totals);
+  const over = {
+    carbs: r.carbs - TARGET_RATIO.carbs,
+    protein: r.protein - TARGET_RATIO.protein,
+    fat: r.fat - TARGET_RATIO.fat,
+  };
+  const maxKey = Object.keys(over).reduce((a, b) => (over[a] > over[b] ? a : b));
+  if (over[maxKey] < 0.08) return "balanced";
+  return maxKey; // 'carbs' | 'protein' | 'fat'
+}
+
+// 부족 매크로 판정 (룰렛 추천 풀 구성용)
+export function analyzeDeficiency(totals) {
+  const r = macroRatios(totals);
+  if (r.protein < 0.2) return "protein";
+  if (r.carbs < 0.4) return "carbs";
+  if (r.fat < 0.18) return "fat";
+  return "balanced";
+}
+
+/* ----------------------------------------------------------------------------
+   확장 영양 분석 (#2) — 나트륨·당류·식이섬유 기반 식습관 플래그
+---------------------------------------------------------------------------- */
+
+// 주문 1건 평균을 한 끼 임계치와 비교해 건강 플래그를 산출
+export function analyzeHealth(orders) {
+  const count = orders.length || 1;
+  const totals = sumNutrition(orders);
+  const avg = {
+    sodium: totals.sodium / count,
+    sugar: totals.sugar / count,
+    fiber: totals.fiber / count,
+  };
+
+  const flags = [];
+  if (avg.sodium > MICRO_TARGET.sodium.high)
+    flags.push({ key: "sodium", level: "high", label: "나트륨 과다", value: avg.sodium });
+  if (avg.sugar > MICRO_TARGET.sugar.high)
+    flags.push({ key: "sugar", level: "high", label: "당류 과다", value: avg.sugar });
+  if (avg.fiber < MICRO_TARGET.fiber.low)
+    flags.push({ key: "fiber", level: "low", label: "식이섬유 부족", value: avg.fiber });
+
+  return { avg, flags };
+}
+
+export function sumNutrition(orders) {
+  return orders.reduce((a, o) => {
+    const n = normalizeNutrition(o);
+    return {
+      carbs: a.carbs + n.carbs,
+      protein: a.protein + n.protein,
+      fat: a.fat + n.fat,
+      kcal: a.kcal + n.kcal,
+      sodium: a.sodium + n.sodium,
+      sugar: a.sugar + n.sugar,
+      fiber: a.fiber + n.fiber,
+    };
+  }, { ...ZERO });
+}
+
+/* ----------------------------------------------------------------------------
+   메인 집계 — 주문 목록 → 캐릭터/대시보드 상태
+---------------------------------------------------------------------------- */
+export function computeStats(orders) {
+  const totals = sumNutrition(orders);
+  const totalXp = orders.reduce((a, o) => a + xpForOrder(o), 0);
+  const lv = levelFromXp(totalXp);
+  const health = analyzeHealth(orders);
+  return {
+    totals,
+    orderCount: orders.length,
+    totalXp,
+    ...lv,
+    stage: stageFromLevel(lv.level),
+    macro: dominantMacro(totals),
+    avgBalance: orders.length
+      ? orders.reduce((a, o) => a + balanceScore(normalizeNutrition(o)), 0) / orders.length
+      : 0,
+    health, // { avg:{sodium,sugar,fiber}, flags:[...] }
+  };
+}

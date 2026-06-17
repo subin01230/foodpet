@@ -1,0 +1,21 @@
+{
+  "name": "foodpet",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "요기요 X 오라클 2026 해커톤 — 내가 주문한 음식으로 키우는 다마고치 푸드펫",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

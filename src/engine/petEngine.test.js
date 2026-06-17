@@ -1,0 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  macroRatios, balanceScore, levelFromXp, stageFromLevel,
+  dominantMacro, analyzeHealth, computeStats, xpForOrder,
+} from "./petEngine.js";
+import { MOCK_ORDERS } from "../data/foods.js";
+
+test("macroRatios 는 합이 1 (영양이 있을 때)", () => {
+  const r = macroRatios({ carbs: 50, protein: 25, fat: 25 });
+  assert.ok(Math.abs(r.carbs + r.protein + r.fat - 1) < 1e-9);
+});
+
+test("macroRatios 는 빈 영양에서 0 을 반환", () => {
+  assert.deepEqual(macroRatios({ carbs: 0, protein: 0, fat: 0 }), { carbs: 0, protein: 0, fat: 0 });
+});
+
+test("balanceScore 는 균형 잡힌 끼니에서 더 높다", () => {
+  const balanced = balanceScore({ carbs: 62, protein: 31, fat: 14 }); // ~50/25/25 kcal 비율
+  const skewed = balanceScore({ carbs: 120, protein: 5, fat: 2 });
+  assert.ok(balanced > skewed);
+});
+
+test("levelFromXp 는 XP 가 늘수록 레벨이 단조 증가", () => {
+  let prev = 0;
+  for (const xp of [0, 50, 200, 500, 1000, 3000]) {
+    const { level } = levelFromXp(xp);
+    assert.ok(level >= prev);
+    prev = level;
+  }
+});
+
+test("stageFromLevel 매핑", () => {
+  assert.equal(stageFromLevel(1).key, "egg");
+  assert.equal(stageFromLevel(2).key, "baby");
+  assert.equal(stageFromLevel(4).key, "child");
+  assert.equal(stageFromLevel(7).key, "teen");
+  assert.equal(stageFromLevel(11).key, "adult");
+});
+
+test("dominantMacro 는 과한 영양소를 집어낸다", () => {
+  assert.equal(dominantMacro({ carbs: 200, protein: 10, fat: 5 }), "carbs");
+  // kcal 비율(탄4·단4·지9) 기준으로 대략 50/25/25 → balanced
+  assert.equal(dominantMacro({ carbs: 62, protein: 31, fat: 14 }), "balanced");
+});
+
+test("analyzeHealth 는 나트륨 과다를 플래그한다", () => {
+  const { flags } = analyzeHealth([{ sodium: 2000, sugar: 5, fiber: 10 }]);
+  assert.ok(flags.some((f) => f.key === "sodium" && f.level === "high"));
+});
+
+test("analyzeHealth 는 식이섬유 부족을 플래그한다", () => {
+  const { flags } = analyzeHealth([{ sodium: 200, sugar: 5, fiber: 2 }]);
+  assert.ok(flags.some((f) => f.key === "fiber" && f.level === "low"));
+});
+
+test("computeStats 는 MOCK_ORDERS 에서 일관된 형태를 반환", () => {
+  const s = computeStats(MOCK_ORDERS);
+  assert.equal(s.orderCount, MOCK_ORDERS.length);
+  assert.ok(s.totalXp > 0);
+  assert.ok(s.level >= 1);
+  assert.ok(s.stage && s.stage.key);
+  assert.ok(s.health && Array.isArray(s.health.flags));
+  assert.equal(s.totalXp, MOCK_ORDERS.reduce((a, o) => a + xpForOrder(o), 0));
+});
+
+test("computeStats 는 빈 주문에서도 안전", () => {
+  const s = computeStats([]);
+  assert.equal(s.orderCount, 0);
+  assert.equal(s.level, 1);
+  assert.equal(s.avgBalance, 0);
+});
