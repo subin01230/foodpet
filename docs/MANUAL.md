@@ -55,13 +55,18 @@ npm run dev      # 개발 서버 → http://localhost:5173
 상단에 **두 개의 탭**이 있습니다.
 
 ### 🍔 요기요 화면
-실제 요기요 앱과 비슷한 더미 배경 위에 **펫이 자유롭게 떠다닙니다.**
-- 화면을 손으로 만지면 (펫이 아닌 곳) → 요기요 화면이 그대로 스크롤
+요기요 홈을 본뜬 **광주광역시 가게 리스트**(동명동 기준) 위에 **펫이 자유롭게 떠다닙니다.**
+각 가게 카드에는 ⭐별점·🛵배달시간·배달비·최소주문·대표메뉴가 실제 앱처럼 표시됩니다.
+> ⚠️ 가게/메뉴/평점은 전부 **가상**입니다(요기요 데이터를 쓰지 않음). 현실감을 위해 광주의
+> 실제 동네 이름만 빌렸어요. 데이터는 `src/data/gwangjuShops.js` 한 곳에 있습니다(10장).
+
+- 화면을 손으로 만지면 (펫이 아닌 곳) → 가게 리스트가 그대로 스크롤
 - 펫을 **탭** → 펫이 말풍선으로 한마디
 - 펫을 **길게 눌러 드래그** → 위치 이동
 - 드래그하는 순간 **왼쪽 위에 🏠 "집으로 돌려보내기" 영역**이 나타나고, 거기에 놓으면 펫만 사라지고(집으로) 요기요 화면은 계속 그대로
 - 펫이 집에 가 있으면 **🐾 펫 불러내기** 버튼이 떠서 다시 꺼낼 수 있음
 - 우상단에 펫이 자동으로 파악한 **🕒 시간·날씨 칩** 표시
+- **추천·룰렛을 돌리면** 펫이 고른 가게가 리스트에서 **🐾 펫 추천**으로 강조되고, 룰렛 결과 카드에 `📍동네 · 가게 · ⭐별점 · 🛵배달시간`이 함께 떠요 — 펫이 지역 가맹점을 실시간으로 보고 고른다는 걸 보여줍니다.
 
 ### 📊 펫 대시보드
 펫의 코지룸 + 영양 분석 화면입니다.
@@ -140,9 +145,10 @@ src/
 │  ├─ rouletteWheel.js      #   캔버스 룰렛 그리기 + 당첨 계산(순수)
 │  └─ *.test.js             #   유닛 테스트
 │
-├─ data/                    # 데이터 레이어 — 추후 지역 식당 연결 자리
-│  ├─ foods.js              #   음식 카탈로그 + 알레르기 라벨 + 주문 mock
-│  └─ dataSource.js         #   어댑터: mock 기본 / Supabase 환경변수 있으면 그쪽
+├─ data/                    # 데이터 레이어 — 지역 식당 연결 자리
+│  ├─ gwangjuShops.js       #   ★ 시연 데이터: 광주 가상 가맹점 + 메뉴 (현재 기본)
+│  ├─ foods.js              #   일반 음식 카탈로그 템플릿 + 알레르기 라벨 (보존)
+│  └─ dataSource.js         #   어댑터: 광주 가게 mock 기본 / Supabase 환경변수 있으면 그쪽
 │
 ├─ hooks/
 │  ├─ usePetBrain.js        #   펫의 "두뇌" 한 곳에 모음 (재사용 훅)
@@ -152,7 +158,7 @@ src/
 │  ├─ PetAvatar.jsx         # ② AVATAR — 외형 (팀 아트 교체 자리)
 │  ├─ PetCharacter.jsx      # ③ PET — 로밍/탭/드래그/음성 오버레이
 │  ├─ PetSpace.jsx          # ④ SPACE — 코지룸 + 대시보드 (조율자)
-│  ├─ YogiyoScreen.jsx      #   요기요 더미 배경
+│  ├─ YogiyoScreen.jsx      #   요기요 홈 목업 = 광주 가게 리스트 (gwangjuShops 사용)
 │  ├─ YogiyoDemo.jsx        #   요기요 + 펫 오버레이 + 드롭존
 │  ├─ RouletteModal.jsx     #   회전판 룰렛 + 펫 응원
 │  ├─ HealthcareModal.jsx   #   알레르기 입력
@@ -216,25 +222,40 @@ export const AI_PROVIDER = "rule"; // 'rule'(기본) | 'local'(로컬 모델, �
 
 ## 10. 데이터 교체 — 지역 식당 메뉴 연결
 
-현재 음식 카탈로그는 `data/foods.js` 의 mock 입니다. **나중에 "해당 지역 식당 메뉴"로 교체할 자리**예요.
+현재 시연 데이터는 **광주광역시 가상 가맹점** `data/gwangjuShops.js` 입니다(`dataSource` 가 이걸 공급).
 스키마만 같으면 추천 엔진/룰렛/가드레일은 코드 변경 없이 동작합니다.
+
+> ⚠️ **법적 안내:** `gwangjuShops.js` 의 상호·메뉴·평점·배달정보는 **전부 가상**입니다. 실제
+> 요기요 가맹점 데이터를 크롤링/복제하지 않았고, 현실감을 위해 광주의 실제 **동네(상권)**
+> 이름만 빌렸습니다. 실제 데이터로 바꾸려면 정식 제휴/API를 통해서만 하세요.
+
+### 광주 시연 데이터 구조 (`data/gwangjuShops.js`)
+- `GWANGJU_SHOPS` : 가게 배열. 각 가게는 `{ id, name, area(동네), cat, rating, reviews, eta, fee, minOrder, badges, thumb, tint, menu[] }`.
+- `menu[]` 의 각 항목이 곧 **음식 한 건**(아래 스키마)이며, 거기에 가게 메타(`shop`·`area`·`rating`·`eta`·`price`)가 자동으로 얹혀(`deriveFoods`) 추천 결과가 "어느 동네 어느 가게"인지까지 들고 다닙니다.
+- `GWANGJU_FOODS` : 모든 가게 메뉴를 평탄화한 음식 카탈로그(펫 추천 엔진이 사용).
+- 가게/메뉴를 추가하려면 `GWANGJU_SHOPS` 에 객체만 더 넣으면 끝 — 화면·추천·룰렛이 자동 반영됩니다.
+
+> 일반(지역 무관) 음식 템플릿은 `data/foods.js` 에 그대로 보존돼 있어, 다른 지역으로 갈아끼울 때 참고용으로 씁니다.
 
 ### 음식 한 건의 스키마
 ```js
 {
   id: 1,
-  name: "비빔밥",
+  name: "손칼국수",
   cat: "한식",
   // 영양(한 끼)
-  carbs: 70, protein: 20, fat: 14, kcal: 560,
-  sodium: 900, sugar: 9, fiber: 10,
+  carbs: 78, protein: 18, fat: 10, kcal: 520,
+  sodium: 1600, sugar: 5, fiber: 4,
   // 컨텍스트 태그
   warm: true,                          // 따뜻한 음식
   meals: ["lunch", "dinner"],          // breakfast/lunch/dinner/late
-  weather: ["any"],                    // hot/cold/rain/any
-  mood: ["기쁨", "균형"],              // 감정 매칭용
+  weather: ["cold", "rain"],           // hot/cold/rain/any
+  mood: ["위로", "추움"],              // 감정 매칭용
   // 안전 가드레일
-  allergens: ["egg", "soy", "sesame"], // ALLERGENS 키 배열
+  allergens: ["gluten", "shellfish"],  // ALLERGENS 키 배열
+  price: 9000,                         // 표시용(원)
+  // ↓ deriveFoods 가 가게 메타를 자동 부여
+  // shop, shopId, area, rating, eta
 }
 ```
 

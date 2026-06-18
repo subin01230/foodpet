@@ -7,19 +7,25 @@
 
    ⚠️ 키/시크릿은 코드에 하드코딩하지 않습니다. .env(=.gitignore) 로만 주입.
 ============================================================================ */
-import { MOCK_FOODS, MOCK_ORDERS } from "./foods.js";
+import { GWANGJU_FOODS, GWANGJU_ORDERS, GWANGJU_SHOPS } from "./gwangjuShops.js";
 
 const SUPABASE_URL = import.meta.env?.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY;
 export const USING_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
-/* ---- mock 어댑터 (기본) ---- */
+/* ---- mock 어댑터 (기본) ----
+   시연 데이터: 광주광역시 "가상" 가맹점(gwangjuShops.js).
+   getShops()는 스토어프론트 UI용, getFoods()는 펫 추천 엔진용.
+   (이전 일반 카탈로그는 foods.js 에 그대로 보존되어 있습니다.) */
 const mockSource = {
   async getFoods() {
-    return MOCK_FOODS.slice();
+    return GWANGJU_FOODS.slice();
   },
   async getOrders() {
-    return MOCK_ORDERS.slice();
+    return GWANGJU_ORDERS.slice();
+  },
+  async getShops() {
+    return GWANGJU_SHOPS.slice();
   },
 };
 
@@ -40,6 +46,10 @@ const supabaseSource = {
   async getOrders() {
     console.warn("[dataSource] Supabase 어댑터 미구현 — mock 으로 폴백합니다.");
     return mockSource.getOrders();
+  },
+  async getShops() {
+    console.warn("[dataSource] Supabase 어댑터 미구현 — mock 으로 폴백합니다.");
+    return mockSource.getShops();
   },
 };
 

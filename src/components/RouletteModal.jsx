@@ -126,6 +126,13 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
           <>
             <div style={W.result}>
               <div style={W.resName}>{result.name}</div>
+              {result.shop && (
+                <div style={W.shopLine}>
+                  📍 {result.area} · {result.shop}
+                  {result.rating != null && <span style={W.shopMeta}> · ⭐{result.rating}</span>}
+                  {result.eta && <span style={W.shopMeta}> · 🛵 {result.eta}분</span>}
+                </div>
+              )}
               <div style={W.badges}>
                 <span style={W.kcal}>🔥 {result.kcal}kcal</span>
                 <span style={W.badge}>탄 {result.carbs}g</span>
@@ -184,7 +191,9 @@ const W = {
   },
 
   result: { textAlign: "center", marginBottom: 14 },
-  resName: { fontSize: 20, fontWeight: 800, color: "#1e293b", marginBottom: 8 },
+  resName: { fontSize: 20, fontWeight: 800, color: "#1e293b", marginBottom: 4 },
+  shopLine: { fontSize: 12, fontWeight: 600, color: "#475569", marginBottom: 8 },
+  shopMeta: { color: "#f59e0b" },
   badges: { display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginBottom: 6 },
   kcal: { fontSize: 12, fontWeight: 700, color: "#FF5A5F", background: "#FFF1F1", border: "1px solid #fecaca", padding: "4px 9px", borderRadius: 12 },
   badge: { fontSize: 12, fontWeight: 600, color: "#475569", background: "#f1f5f9", padding: "4px 9px", borderRadius: 12 },

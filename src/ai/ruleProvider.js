@@ -15,6 +15,11 @@
 import { classifyIntent, buildRecommendedPool, EMOTION_REPLY } from "../engine/rouletteEngine.js";
 import { ALLERGENS } from "../data/foods.js";
 
+// 추천 메뉴 라벨 — "메뉴(동네 가게)" 형태로 지역 가맹점을 실시간으로 노출
+function menuLabel(f) {
+  return f.shop ? `${f.name}(${f.area} ${f.shop})` : f.name;
+}
+
 // 알레르기 가드레일이 켜져 있으면 덧붙일 한마디
 function guardNote(allergies) {
   if (!allergies?.length) return "";
@@ -46,7 +51,7 @@ export const ruleProvider = {
           reply: "앗, 알레르기를 빼니 안전한 메뉴가 없어… 헬스케어에서 조정해줄래? 🛡️" };
       }
       return { intent: "roulette", emotion: null, pool,
-        reply: `좋아, 룰렛 돌려서 정해줄게!${weatherNote(context)}${guardNote(allergies)}` };
+        reply: `좋아, 광주 동명동 근처 가게로 룰렛 돌려서 정해줄게!${weatherNote(context)}${guardNote(allergies)}` };
     }
 
     if (intent.type === "recommend") {
@@ -56,7 +61,7 @@ export const ruleProvider = {
           reply: "알레르기 때문에 추천할 안전한 메뉴가 없어… 헬스케어에서 조정해줘! 🛡️" };
       }
       return { intent: "recommend", emotion: null, pool,
-        reply: `이건 어때? ${pool.map((f) => f.name).join(" · ")}${weatherNote(context)}${guardNote(allergies)}` };
+        reply: `지금 광주 가게들 둘러봤어! ${pool.map((f) => menuLabel(f)).join(" · ")}${weatherNote(context)}${guardNote(allergies)}` };
     }
 
     const reply = intent.emotion

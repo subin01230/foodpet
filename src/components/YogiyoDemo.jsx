@@ -37,8 +37,8 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
   return (
     <>
       <div style={P.phone}>
-        {/* 더미 배경 (스크롤됨) */}
-        <YogiyoScreen />
+        {/* 광주 가게 리스트 (스크롤됨) — 펫이 룰렛으로 보고 있는 가게는 강조 */}
+        <YogiyoScreen highlightShopIds={pet.roulettePool ? pet.roulettePool.pool.map((f) => f.shopId) : []} />
 
         {/* 집으로 돌려보내기 드롭존 (펫이 나와 드래그 중일 때만) */}
         {petOut && (
