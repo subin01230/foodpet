@@ -63,7 +63,14 @@ export function usePetBrain() {
   const [bubble, setBubble] = useState(null);
   const [listening, setListening] = useState(false);
   const [roulettePool, setRoulettePool] = useState(null);
+  const [mood, setMood] = useState(null); // 감정 1탭 입력(DE-2) — 추천 감정 축
   const recogRef = useRef(null);
+
+  // 감정 이모지 탭 → 기분 저장 + 즉시 공감(다음 추천/룰렛이 이 감정을 반영)
+  const selectMood = (emotion, reply) => {
+    setMood(emotion);
+    if (reply) setBubble({ text: reply });
+  };
 
   useEffect(() => {
     if (!loaded || !FEATURES.growthFx) return;
@@ -107,7 +114,7 @@ export function usePetBrain() {
      사용자는 기분(text)만 주고, 시간·날씨·알레르기는 자동으로 함께 전달 */
   const handleUtterance = async (text) => {
     setListening(false);
-    const res = await ai.respond({ text, stats, foods, context, allergies });
+    const res = await ai.respond({ text, stats, foods, context, allergies, mood });
     if (res.intent === "roulette" && FEATURES.roulette) {
       // 룰렛이 뜨면 메인 펫 말풍선은 비우고, 모달 안 펫이 공감 멘트(intro)를 이어받음
       setBubble(null);
@@ -165,6 +172,7 @@ export function usePetBrain() {
     bubble, setBubble, listening, roulettePool, setRoulettePool,
     handleTap, handleUtterance, startVoice, simulateOrder, resetOrders,
     context, allergies, toggleAllergy, ALLERGENS,
+    mood, selectMood,
   };
 }
 

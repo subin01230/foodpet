@@ -5,6 +5,7 @@ import RouletteModal from "./RouletteModal.jsx";
 import HealthcareModal from "./HealthcareModal.jsx";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { FEATURES } from "../config.js";
+import MoodPicker from "../features/moodInput/MoodPicker.jsx";
 
 // 포인터 화면좌표가 특정 엘리먼트 영역 안에 있는지
 function pointInEl(pt, el) {
@@ -85,9 +86,8 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
           <span style={P.demoTag}>DEMO</span>
           <button style={P.demoBtn} onClick={() => pet.simulateOrder()}>＋주문</button>
           <button style={P.chip} onClick={() => setHealthOpen(true)}>🏥</button>
-          {["우울해", "룰렛"].map((c) => (
-            <button key={c} style={P.chip} onClick={() => pet.handleUtterance(c)}>{c}</button>
-          ))}
+          <MoodPicker mood={pet.mood} onPick={pet.selectMood} />
+          <button style={P.chip} onClick={() => pet.handleUtterance("룰렛")}>룰렛</button>
           <input
             style={P.input}
             value={text}

@@ -40,34 +40,35 @@ function weatherNote(context) {
 export const ruleProvider = {
   id: "rule",
   label: "규칙 기반 (기본)",
-  async respond({ text, stats, foods, context = null, allergies = [] }) {
+  async respond({ text, stats, foods, context = null, allergies = [], mood = null }) {
     const intent = classifyIntent(text);
-    const opts = { context, allergies };
+    const emotion = mood || intent.emotion; // 선택한 기분(1탭) 우선, 없으면 텍스트에서 추출
+    const opts = { context, allergies, emotion };
 
     if (intent.type === "roulette") {
       const pool = buildRecommendedPool(foods, stats, opts);
       if (!pool.length) {
-        return { intent: "recommend", emotion: null, pool: [],
+        return { intent: "recommend", emotion, pool: [],
           reply: "앗, 알레르기를 빼니 안전한 메뉴가 없어… 헬스케어에서 조정해줄래? 🛡️" };
       }
-      return { intent: "roulette", emotion: null, pool,
+      return { intent: "roulette", emotion, pool,
         reply: `좋아, 광주 동명동 근처 가게로 룰렛 돌려서 정해줄게!${weatherNote(context)}${guardNote(allergies)}` };
     }
 
     if (intent.type === "recommend") {
       const pool = buildRecommendedPool(foods, stats, opts).slice(0, 3);
       if (!pool.length) {
-        return { intent: "recommend", emotion: null, pool: [],
+        return { intent: "recommend", emotion, pool: [],
           reply: "알레르기 때문에 추천할 안전한 메뉴가 없어… 헬스케어에서 조정해줘! 🛡️" };
       }
-      return { intent: "recommend", emotion: null, pool,
+      return { intent: "recommend", emotion, pool,
         reply: `지금 광주 가게들 둘러봤어! ${pool.map((f) => menuLabel(f)).join(" · ")}${weatherNote(context)}${guardNote(allergies)}` };
     }
 
-    const reply = intent.emotion
-      ? EMOTION_REPLY[intent.emotion]
+    const reply = (emotion && EMOTION_REPLY[emotion])
+      ? EMOTION_REPLY[emotion]
       : "응응, 듣고 있어. 그럴 땐 뭐라도 든든하게 먹는 게 좋아.";
-    const suggestion = buildRecommendedPool(foods, stats, { ...opts, emotion: intent.emotion })[0] || null;
-    return { intent: "empathy", emotion: intent.emotion, reply, suggestion };
+    const suggestion = buildRecommendedPool(foods, stats, opts)[0] || null;
+    return { intent: "empathy", emotion, reply, suggestion };
   },
 };
