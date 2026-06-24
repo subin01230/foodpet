@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { standardWeight, healthyWeightRange, bmr, dailyCalories, ACTIVITY } from "./healthMetrics.js";
+
+test("표준 체중 = BMI 22 × 키²", () => {
+  assert.equal(standardWeight(170), 63.6); // 22*1.7^2 = 63.58 → 63.6
+  assert.equal(standardWeight(160), 56.3); // 22*1.6^2 = 56.32 → 56.3
+});
+
+test("건강 체중 범위 = BMI 18.5~24.9", () => {
+  const r = healthyWeightRange(170);
+  assert.equal(r.min, 53.5); // 18.5*2.89
+  assert.equal(r.max, 72.0); // 24.9*2.89 = 71.96 → 72.0
+});
+
+test("기초대사량 — Mifflin-St Jeor (성별 분기)", () => {
+  // 남: 10*65 + 6.25*170 - 5*25 + 5 = 1592.5 → 1593
+  assert.equal(bmr({ gender: "male", age: 25, heightCm: 170, weightKg: 65 }), 1593);
+  // 여: 동일 입력 -161 분기 → 1426.5 → 1427
+  assert.equal(bmr({ gender: "female", age: 25, heightCm: 170, weightKg: 65 }), 1427);
+});
+
+test("체중 미입력 시 표준체중으로 BMR 추정", () => {
+  assert.equal(bmr({ gender: "male", age: 30, heightCm: 175 }), bmr({ gender: "male", age: 30, heightCm: 175, weightKg: standardWeight(175) }));
+});
+
+test("권장 칼로리 = BMR × 활동계수", () => {
+  assert.equal(dailyCalories(1600, ACTIVITY.light), 2200); // 1600*1.375
+  assert.equal(dailyCalories(1600, ACTIVITY.low), 1920);
+});

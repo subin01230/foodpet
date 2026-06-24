@@ -17,6 +17,7 @@ import DecorShopButton from "../features/roomDecor/DecorShopButton.jsx";
 import { useRoomDecor } from "../features/roomDecor/useRoomDecor.js";
 import { useDecoInteraction } from "../features/decoInteract/useDecoInteraction.js";
 import CaptureButton from "../features/capture/CaptureButton.jsx";
+import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
 
 /* 펫 대시보드 화면 — 코지룸 배경 위에 펫 + 영양 대시보드 */
 export default function PetSpace({ pet, onSendOut }) {
@@ -107,6 +108,9 @@ export default function PetSpace({ pet, onSendOut }) {
           </div>
         </div>
       )}
+
+      {/* 내 건강 기준 (사용자가 원할 때만 켜는 참고 패널) */}
+      <UserProfilePanel />
 
       {/* 데모 컨트롤 */}
       <div style={S.devBar}>

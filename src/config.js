@@ -22,6 +22,7 @@ export const FEATURES = {
   proactiveTalk: true, // 1~5분 랜덤으로 펫이 먼저 말 걸기 (두 화면 공통)
   mealGreeting: true,  // 앱 진입 시 설정 끼니 시간대면 "지금은 N시! 점심먹을 시간이에요~"
   decoInteract: true, // 로밍 중 데코 곁에 멈추면 하드코딩 상호작용 (대시보드)
+  userProfile: true,  // 내 건강 기준(나이·성별·키 → 표준체중/BMR/권장칼로리), 런타임 on/off
   capture: true,      // P-1: 펫 전용 공간(S.space) 스크린샷 → 공유 팝업 (html2canvas 지연 로드)
   rewards: false,     // P-2: 레벨업 mock 쿠폰/포인트 (스캐폴드 예정)
   costumes: false,    // P-4: 주문 기반 코스튬 언락 (스캐폴드 예정)

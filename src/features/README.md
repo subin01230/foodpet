@@ -22,19 +22,21 @@
 | `proactiveTalk` | `proactiveTalk/` | ✅ 구현 | `pet`(context·bubble 등) | `App` 1줄(두 화면 공통) |
 | `mealGreeting` | `mealGreeting/` | ✅ 구현 | `pet`(setBubble) | `App` 1줄(진입 시 1회) |
 | `decoInteract` | `decoInteract/` | ✅ 구현 | `pet` + `decor`(useRoomDecor) | `PetSpace` 훅 + `PetCharacter onSettle` |
+| `userProfile` | `userProfile/` | ✅ 구현 | 없음(독립 — 자체 localStorage) | `PetSpace` 대시보드 1줄 (런타임 on/off) |
 | `capture` | `capture/` | ✅ 구현 | `S.space` ref(=targetRef) | `PetSpace` devBar 1줄 + 무대 ref |
 | `rewards` | `rewards/` | 🔜 스캐폴드 | — | (예정) 레벨업 이벤트 |
 | `costumes` | `costumes/` | 🔜 스캐폴드 | — | (예정) PetCharacter 외형 |
 
-## 의존성 맵 (2026-06-23 감사)
-대부분 *config 플래그 + 코어 상태 읽기*만 하는 독립 모듈이다. **주의할 결합은 2가지뿐.**
+## 의존성 맵 (2026-06-24 감사)
+**감사 결론**: 기능 8개 전체에서 실제 결합 엣지는 **딱 2개** — `decoInteract→roomDecor`(기능 간), `capture→html2canvas`(외부 npm, 지연 로드). 나머지는 모두 *config 플래그 + 코어 상태 읽기 전용*. 코드 실측이 본 맵과 일치(아키텍처 드리프트 없음). `userProfile` 은 pet 상태조차 안 쓰는 완전 독립.
 
 ```
 config.js (flag) ◄── 모든 feature            (자명·무해)
 
 roomScene ─┐
 badges ────┤  코어 상태를 props로 "읽기만" → feature 간 결합 없음
-roomDecor ─┘
+roomDecor ─┤
+userProfile┘  (userProfile 은 pet 상태도 안 씀 — 자체 입력·localStorage + 런타임 on/off)
 
 decoInteract ──(import decorCatalog + decor 상태)──► roomDecor    ★ 유일한 feature↔feature 의존
 proactiveTalk ─┐
@@ -63,6 +65,28 @@ capture ──(지연 동적 import)──► html2canvas (npm)   ★ 유일한 
 ### 제거 안전성
 | 기능 | 독립 제거 |
 |---|---|
-| roomScene · badges · roomDecor · proactiveTalk · mealGreeting | ✅ 폴더+마운트 줄 삭제로 깔끔 |
+| roomScene · badges · roomDecor · proactiveTalk · mealGreeting · userProfile | ✅ 폴더+마운트 줄 삭제로 깔끔 |
 | capture | ✅ 폴더+마운트 줄 삭제 (+ 다른 기능 미사용 시 `npm rm html2canvas`) |
 | decoInteract | ⚠ `roomDecor` 의존 — 단독 삭제는 가능, `roomDecor` 삭제 시 동반 제거 필요 |
+
+## 건강 수치 산정 근거 (`userProfile`)
+`features/userProfile/healthMetrics.js` — **의학 진단이 아닌 일반 참고치**. 입력: 성별·나이·키·체중.
+
+- **표준 체중** = BMI 22 × 키(m)² · **건강 체중 범위** = BMI 18.5~24.9 × 키(m)²
+- **기초대사량(BMR)** = **Mifflin-St Jeor 식**(미국 영양학회가 체성분 없을 때 권장하는 추정식):
+  - 남: `10×체중(kg) + 6.25×키(cm) − 5×나이 + 5`
+  - 여: `10×체중(kg) + 6.25×키(cm) − 5×나이 − 161`
+  - **체중 입력값을 사용**(미입력=0이면 표준체중으로 대체). 체중 1kg당 BMR ≈ ±10kcal.
+- **권장 칼로리** = BMR × **1.375**(가벼운 활동, `ACTIVITY.light`)
+- 한계: Mifflin 식 자체 ±10% 오차, 성인(약 19~78세) 기준이라 아동·고령은 부정확 → 참고용.
+- 대안 비교: Harris-Benedict(구식·과대추정), Katch-McArdle(체지방률 필요) → 입력이 적은 본 패널엔 Mifflin이 적합.
+
+### 근거 문헌 (출처)
+1. **원본 논문 (1990)** — Mifflin-St Jeor 식이 도출된 최초 연구(19~78세 표본).
+   - Mifflin MD, St Jeor ST, et al. *"A new predictive equation for resting energy expenditure in healthy individuals."* The American Journal of Clinical Nutrition, 1990.
+   - PubMed: https://pubmed.ncbi.nlm.nih.gov/2305711/ · DOI: https://doi.org/10.1093/ajcn/51.2.241
+2. **미국 영양학회(AND) 체계적 문헌고찰 (2005)** — Harris-Benedict 대비 Mifflin-St Jeor의 오차가 가장 적음을 입증, 표준으로 자리잡게 한 논문.
+   - Frankenfield D, et al. *"Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review."* Journal of the American Dietetic Association, 2005.
+   - PubMed: https://pubmed.ncbi.nlm.nih.gov/15883556/
+3. **AND 근거중심 분석 라이브러리(EAL)** — Mifflin-St Jeor를 임상 진료 지침으로 공식 채택한 미국 영양학회 데이터베이스.
+   - Academy of Nutrition and Dietetics, Evidence Analysis Library: https://www.andeal.org/ (상세 지침 열람은 학회 로그인 필요할 수 있음)

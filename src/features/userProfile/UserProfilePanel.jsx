@@ -1,0 +1,115 @@
+import React from "react";
+import { FEATURES } from "../../config.js";
+import { useUserProfile } from "./useUserProfile.js";
+import { standardWeight, healthyWeightRange, bmr, dailyCalories } from "./healthMetrics.js";
+
+/* ============================================================================
+   UserProfilePanel (Track P / 내 건강 기준) — 나이·성별·키 → 평균 수치 (런타임 on/off)
+   ----------------------------------------------------------------------------
+   사용자가 "켜기"를 눌러야 입력·수치가 보인다(원할 때만). 자기 플래그·자기 스타일 소유.
+   pet 상태에 의존하지 않는 독립 패널(입력·계산만).
+============================================================================ */
+const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
+
+export default function UserProfilePanel() {
+  const prof = useUserProfile();
+  if (!FEATURES.userProfile) return null;
+
+  const { enabled, gender, age, height, weight, set } = prof;
+
+  if (!enabled) {
+    return (
+      <div style={s.collapsed}>
+        <span style={s.collapsedLabel}>👤 내 건강 기준</span>
+        <button style={s.toggleOn} onClick={() => set({ enabled: true })}>켜기</button>
+      </div>
+    );
+  }
+
+  const stdW = standardWeight(height);
+  const range = healthyWeightRange(height);
+  const bmrVal = bmr({ gender, age, heightCm: height, weightKg: weight }); // 실제 체중 반영
+  const cals = dailyCalories(bmrVal);
+
+  return (
+    <div style={s.box}>
+      <div style={s.head}>
+        <span style={s.title}>👤 내 건강 기준</span>
+        <button style={s.toggleOff} onClick={() => set({ enabled: false })}>끄기</button>
+      </div>
+
+      {/* 입력 1행: 성별 · 나이 */}
+      <div style={{ ...s.inputs, marginBottom: 8 }}>
+        <div style={{ ...s.field, flex: 1.4 }}>
+          <span style={s.flabel}>성별</span>
+          <div style={s.segwrap}>
+            <button style={{ ...s.seg, ...(gender === "male" ? s.segOn : {}) }} onClick={() => set({ gender: "male" })}>남</button>
+            <button style={{ ...s.seg, ...(gender === "female" ? s.segOn : {}) }} onClick={() => set({ gender: "female" })}>여</button>
+          </div>
+        </div>
+        <div style={s.field}>
+          <span style={s.flabel}>나이</span>
+          <input type="number" style={s.num} value={age} min={1} max={120}
+            onChange={(e) => set({ age: clampN(e.target.value, 1, 120) })} />
+        </div>
+      </div>
+      {/* 입력 2행: 키 · 체중 */}
+      <div style={s.inputs}>
+        <div style={s.field}>
+          <span style={s.flabel}>키(cm)</span>
+          <input type="number" style={s.num} value={height} min={100} max={220}
+            onChange={(e) => set({ height: clampN(e.target.value, 100, 220) })} />
+        </div>
+        <div style={s.field}>
+          <span style={s.flabel}>체중(kg)</span>
+          <input type="number" style={s.num} value={weight} min={20} max={300}
+            onChange={(e) => set({ weight: clampN(e.target.value, 20, 300) })} />
+        </div>
+      </div>
+
+      {/* 평균 수치 */}
+      <div style={s.metrics}>
+        <Metric k="표준 체중" v={`${stdW}kg`} sub={`건강범위 ${range.min}~${range.max}kg`} />
+        <Metric k="기초대사량" v={`${bmrVal.toLocaleString()}kcal`} sub="가만히 있어도 쓰는 열량" />
+        <Metric k="권장 칼로리" v={`${cals.toLocaleString()}kcal`} sub="하루(가벼운 활동)" />
+      </div>
+      <div style={s.note}>※ 키·나이·성별 기반 일반 참고치(의학 진단 아님)</div>
+    </div>
+  );
+}
+
+function Metric({ k, v, sub }) {
+  return (
+    <div style={s.metric}>
+      <div style={s.mk}>{k}</div>
+      <div style={s.mv}>{v}</div>
+      <div style={s.msub}>{sub}</div>
+    </div>
+  );
+}
+
+const s = {
+  collapsed: { display: "flex", alignItems: "center", justifyContent: "space-between", margin: "0 18px 6px", padding: "10px 14px", background: "#f8fafc", border: "1px solid #eef2f7", borderRadius: 14 },
+  collapsedLabel: { fontSize: 13, fontWeight: 700, color: "#475569" },
+  toggleOn: { fontSize: 12, fontWeight: 700, border: "none", background: "#FF5A5F", color: "#fff", padding: "6px 14px", borderRadius: 16, cursor: "pointer" },
+
+  box: { margin: "0 18px 8px", padding: "12px 14px", background: "#f8fafc", border: "1px solid #eef2f7", borderRadius: 16 },
+  head: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  title: { fontSize: 13, fontWeight: 800, color: "#1e293b" },
+  toggleOff: { fontSize: 11, fontWeight: 600, border: "1px solid #e2e8f0", background: "#fff", color: "#94a3b8", padding: "5px 11px", borderRadius: 14, cursor: "pointer" },
+
+  inputs: { display: "flex", gap: 8, marginBottom: 12 },
+  field: { flex: 1, display: "flex", flexDirection: "column", gap: 5 },
+  flabel: { fontSize: 10, color: "#94a3b8", fontWeight: 600 },
+  segwrap: { display: "flex", gap: 4 },
+  seg: { flex: 1, fontSize: 13, fontWeight: 700, border: "1px solid #e2e8f0", background: "#fff", color: "#64748b", padding: "7px 0", borderRadius: 9, cursor: "pointer" },
+  segOn: { background: "#FF5A5F", color: "#fff", border: "1px solid #FF5A5F" },
+  num: { width: "100%", boxSizing: "border-box", border: "1px solid #e2e8f0", borderRadius: 9, padding: "7px 9px", fontSize: 13, fontWeight: 600, color: "#1e293b", outline: "none" },
+
+  metrics: { display: "flex", gap: 6 },
+  metric: { flex: 1, textAlign: "center", background: "#fff", border: "1px solid #f1f5f9", borderRadius: 12, padding: "9px 4px" },
+  mk: { fontSize: 10, color: "#94a3b8", marginBottom: 3 },
+  mv: { fontSize: 14, fontWeight: 800, color: "#FF5A5F", marginBottom: 2 },
+  msub: { fontSize: 9, color: "#cbd5e1", lineHeight: 1.2 },
+  note: { fontSize: 9.5, color: "#cbd5e1", textAlign: "center", marginTop: 8 },
+};
