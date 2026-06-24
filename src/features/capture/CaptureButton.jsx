@@ -1,0 +1,89 @@
+import React, { useState } from "react";
+import { FEATURES } from "../../config.js";
+
+/* ============================================================================
+   CaptureButton (Track P / P-1) — 펫 전용 공간만 스크린샷 → 공유 팝업
+   ----------------------------------------------------------------------------
+   - 캡쳐 대상: targetRef(= PetSpace 의 S.space 무대). 대시보드 UI(헤더·통계·버튼)는
+     이 영역 밖이라 자동 제외됨 → "UI 없는 펫 전용 공간"만 찍힌다.
+   - html2canvas 는 **지연 동적 import**(클릭 시에만 로드) → 메인 번들 영향 없음.
+   - 공유: Web Share API(파일 지원 시 OS 공유창) → 미지원이면 미리보기+저장 팝업.
+   - 자기 플래그·자기 스타일 소유. FEATURES.capture=false → null.
+============================================================================ */
+export default function CaptureButton({ targetRef }) {
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState(null); // 폴백 팝업용 { url }
+  if (!FEATURES.capture) return null;
+
+  const capture = async () => {
+    const el = targetRef && targetRef.current;
+    if (!el || busy) return;
+    setBusy(true);
+    try {
+      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await html2canvas(el, { backgroundColor: null, scale: 2, useCORS: true, logging: false });
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+      if (!blob) throw new Error("toBlob 실패");
+      const file = new File([blob], "foodpet-room.png", { type: "image/png" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "마이 푸드펫", text: "내 푸드펫 방 구경할래? 🐾" });
+      } else {
+        setPreview({ url: URL.createObjectURL(blob) }); // 데스크탑 등 미지원 → 폴백 팝업
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return; // 사용자가 공유 취소 → 조용히
+      // 캡쳐 실패 시에도 최소한 알 수 있게(드묾)
+      // eslint-disable-next-line no-console
+      console.warn("[capture]", e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <button style={btn} onClick={capture} disabled={busy}>
+        {busy ? "📸 찍는 중…" : "📸 방 공유"}
+      </button>
+      {preview && (
+        <SharePopup
+          url={preview.url}
+          onClose={() => {
+            URL.revokeObjectURL(preview.url);
+            setPreview(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+// 폴백 공유 팝업 — 미리보기 + 저장/공유
+function SharePopup({ url, onClose }) {
+  return (
+    <div style={s.bg} onClick={onClose}>
+      <div style={s.box} onClick={(e) => e.stopPropagation()}>
+        <div style={s.title}>📸 내 푸드펫 방</div>
+        <img src={url} alt="펫 방 스크린샷" style={s.img} />
+        <div style={s.hint}>이미지를 길게 눌러 저장·공유하거나 아래로 받으세요.</div>
+        <div style={s.actions}>
+          <a href={url} download="foodpet-room.png" style={s.download}>⬇ 저장</a>
+          <button style={s.close} onClick={onClose}>닫기</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const btn = { fontSize: 12, fontWeight: 600, border: "1px solid #e2e8f0", background: "#fff", color: "#64748b", padding: "7px 12px", borderRadius: 8, cursor: "pointer", whiteSpace: "nowrap" };
+const s = {
+  bg: { position: "fixed", inset: 0, background: "rgba(15,23,42,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60 },
+  box: { background: "#fff", borderRadius: 20, padding: 18, width: 320, maxWidth: "92vw", boxShadow: "0 20px 60px rgba(0,0,0,0.45)" },
+  title: { fontSize: 16, fontWeight: 800, color: "#1e293b", textAlign: "center", marginBottom: 12 },
+  img: { width: "100%", borderRadius: 14, display: "block", border: "1px solid #f1f5f9" },
+  hint: { fontSize: 11, color: "#94a3b8", textAlign: "center", padding: "10px 0 12px" },
+  actions: { display: "flex", gap: 8 },
+  download: { flex: 1, textAlign: "center", textDecoration: "none", background: "#FF5A5F", color: "#fff", fontWeight: 700, fontSize: 14, padding: "11px 0", borderRadius: 12 },
+  close: { border: "1px solid #e2e8f0", background: "#fff", color: "#64748b", fontWeight: 600, fontSize: 14, padding: "11px 16px", borderRadius: 12, cursor: "pointer" },
+};
