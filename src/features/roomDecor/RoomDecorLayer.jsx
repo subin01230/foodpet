@@ -75,6 +75,8 @@ function DraggableDecor({ item, pos, onMove }) {
         pointerEvents: "auto",
         touchAction: "none",
         userSelect: "none",
+        WebkitUserSelect: "none",
+        WebkitTouchCallout: "none",
         cursor: drag ? "grabbing" : "grab",
         transition: drag ? "none" : "left 0.15s ease, top 0.15s ease",
         filter: drag ? "drop-shadow(0 8px 8px rgba(0,0,0,0.3))" : "drop-shadow(0 3px 3px rgba(0,0,0,0.18))",

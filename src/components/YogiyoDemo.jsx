@@ -137,12 +137,12 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
 }
 
 const P = {
-  phone: { width: 390, height: 780, position: "relative", borderRadius: 28, overflow: "hidden", background: "#fff", boxShadow: "0 20px 50px rgba(0,0,0,0.4)", margin: "0 auto" },
+  phone: { width: 390, height: 780, position: "relative", borderRadius: 28, overflow: "hidden", background: "#fff", boxShadow: "0 20px 50px rgba(0,0,0,0.4)", margin: "0 auto", WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" },
   demoBar: { position: "absolute", left: 8, right: 8, bottom: 70, zIndex: 15, display: "flex", alignItems: "center", gap: 6, background: "rgba(15,23,42,0.82)", backdropFilter: "blur(8px)", borderRadius: 14, padding: "8px 10px" },
   demoTag: { fontSize: 9, fontWeight: 800, color: "#fff", background: "#FF5A5F", padding: "3px 6px", borderRadius: 5 },
   demoBtn: { fontSize: 11, fontWeight: 700, border: "none", background: "#fff", color: "#0f172a", padding: "6px 9px", borderRadius: 8, cursor: "pointer", whiteSpace: "nowrap" },
   chip: { fontSize: 11, fontWeight: 600, border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)", color: "#fff", padding: "6px 9px", borderRadius: 8, cursor: "pointer", whiteSpace: "nowrap" },
-  input: { flex: 1, minWidth: 60, border: "none", borderRadius: 8, padding: "7px 10px", fontSize: 12, outline: "none" },
+  input: { flex: 1, minWidth: 60, border: "none", borderRadius: 8, padding: "7px 10px", fontSize: 12, outline: "none", WebkitUserSelect: "text", userSelect: "text" },
   nav: { position: "absolute", left: 0, right: 0, bottom: 0, height: 64, zIndex: 20, background: "#fff", borderTop: "1px solid #f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-around", paddingBottom: 4 },
   navItem: { textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 },
 

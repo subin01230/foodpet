@@ -151,6 +151,9 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
           filter: mode === "dragging" ? "drop-shadow(0 12px 12px rgba(0,0,0,0.3))" : "drop-shadow(0 6px 6px rgba(0,0,0,0.22))",
           pointerEvents: "auto",
           touchAction: "none",
+          WebkitUserSelect: "none",
+          userSelect: "none",
+          WebkitTouchCallout: "none",
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

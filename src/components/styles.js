@@ -27,14 +27,14 @@ export const KEYFRAMES = `
 
 export const S = {
   root: { display: "flex", justifyContent: "center", padding: 16, background: "#0f172a", minHeight: "100vh", fontFamily: "system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif" },
-  phone: { width: 390, margin: "0 auto", background: "#fff", borderRadius: 28, overflow: "hidden", boxShadow: "0 20px 50px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column" },
+  phone: { width: 390, margin: "0 auto", background: "#fff", borderRadius: 28, overflow: "hidden", boxShadow: "0 20px 50px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column", WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" },
   header: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 18px 12px" },
   brandRow: { display: "flex", alignItems: "center", gap: 8 },
   brandDot: { width: 10, height: 10, borderRadius: 5, background: "#FF5A5F" },
   brandName: { fontWeight: 800, fontSize: 17, color: "#1e293b", letterSpacing: -0.3 },
   levelChip: { fontSize: 12, fontWeight: 700, color: "#FF5A5F", background: "#FFF1F1", padding: "5px 11px", borderRadius: 20 },
 
-  space: { position: "relative", height: 300, margin: "0 14px", borderRadius: 20, background: "linear-gradient(180deg,#FCEFF0 0%,#FFF7ED 100%)", overflow: "hidden", touchAction: "none", userSelect: "none" },
+  space: { position: "relative", height: 300, margin: "0 14px", borderRadius: 20, background: "linear-gradient(180deg,#FCEFF0 0%,#FFF7ED 100%)", overflow: "hidden", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" },
   floor: { position: "absolute", bottom: 0, left: 0, right: 0, height: 70, background: "linear-gradient(180deg,rgba(252,211,77,0.0),rgba(251,146,60,0.18))" },
   windowDeco: { position: "absolute", top: 24, right: 28, width: 60, height: 70, borderRadius: 10, background: "rgba(147,197,253,0.35)", border: "4px solid rgba(255,255,255,0.7)" },
   flash: { position: "absolute", inset: 0, animation: "flashFade 1.4s ease-out forwards", pointerEvents: "none", zIndex: 5 },
@@ -74,7 +74,7 @@ export const S = {
   srNote: { fontSize: 10, color: "#f59e0b" },
 
   fallback: { display: "flex", gap: 8, padding: "10px 16px 6px" },
-  input: { flex: 1, border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 12px", fontSize: 13, outline: "none" },
+  input: { flex: 1, border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 12px", fontSize: 13, outline: "none", WebkitUserSelect: "text", userSelect: "text" },
   sendBtn: { border: "none", background: "#FF5A5F", color: "#fff", fontWeight: 700, fontSize: 13, padding: "0 16px", borderRadius: 10, cursor: "pointer" },
   chips: { display: "flex", gap: 6, padding: "4px 16px 16px", flexWrap: "wrap" },
   chip: { fontSize: 11, border: "1px solid #fecaca", background: "#fff5f5", color: "#e11d48", padding: "6px 10px", borderRadius: 16, cursor: "pointer" },
