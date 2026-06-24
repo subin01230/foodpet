@@ -93,6 +93,15 @@ export function stageFromLevel(level) {
   return s;
 }
 
+// 성격 유형(식습관 색)은 '어린이' 단계부터 발현 — 1·2단계(알·아기)는 유형 중립.
+// 외형/말투 모두 이 게이트를 따른다.
+export const TYPE_REVEAL_STAGE = "child";
+export function isTypeRevealed(stageKey) {
+  const cur = STAGES.findIndex((s) => s.key === stageKey);
+  const min = STAGES.findIndex((s) => s.key === TYPE_REVEAL_STAGE);
+  return cur >= min;
+}
+
 // 누적 식습관의 우세 매크로 → 캐릭터 색/성격에 반영
 export function dominantMacro(totals) {
   const r = macroRatios(totals);
@@ -178,13 +187,16 @@ export function computeStats(orders) {
   const totalXp = orders.reduce((a, o) => a + xpForOrder(o), 0);
   const lv = levelFromXp(totalXp);
   const health = analyzeHealth(orders);
+  const stage = stageFromLevel(lv.level);
+  const macro = dominantMacro(totals);
   return {
     totals,
     orderCount: orders.length,
     totalXp,
     ...lv,
-    stage: stageFromLevel(lv.level),
-    macro: dominantMacro(totals),
+    stage,
+    macro, // 누적 식습관 우세(분석용, 단계 무관)
+    personality: isTypeRevealed(stage.key) ? macro : "neutral", // 성격 유형 — 3단계부터 발현, 그 전엔 중립
     avgBalance: orders.length
       ? orders.reduce((a, o) => a + balanceScore(normalizeNutrition(o)), 0) / orders.length
       : 0,
