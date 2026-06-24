@@ -93,6 +93,7 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
   return (
     <div style={S.modalBg} onClick={() => !spinning && onClose()}>
       <div style={{ ...S.modal, width: 320, position: "relative", overflow: "visible" }} onClick={(e) => e.stopPropagation()}>
+        <button style={W.close} onClick={onClose} aria-label="닫기" title="닫기">✕</button>
         <div style={S.modalTitle}>
           {spinning ? "두구두구…" : result ? "오늘은 이거다! 🎉" : "룰렛을 돌려봐!"}
         </div>
@@ -110,7 +111,7 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
                 <div style={W.petBubbleTail} />
               </div>
               <div style={{ animation: spinning ? "petCheer 0.6s ease-in-out infinite" : "none", transformOrigin: "center bottom" }}>
-                <PetAvatar stage={stats.stage} macro={stats.macro} mood={petMood} size={62} />
+                <PetAvatar stage={stats.stage} macro={stats.personality} mood={petMood} size={62} />
               </div>
             </div>
           )}
@@ -161,6 +162,7 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
 const W = {
   wrap: { position: "relative", width: 240, height: 240, margin: "4px auto 16px" },
   canvas: { width: 240, height: 240, display: "block" },
+  close: { position: "absolute", top: 10, left: 10, zIndex: 5, width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, border: "none", borderRadius: "50%", background: "#f1f5f9", color: "#64748b", fontSize: 15, fontWeight: 700, lineHeight: 1, cursor: "pointer" },
   pointer: {
     position: "absolute", top: -2, left: "50%", transform: "translateX(-50%)", zIndex: 2,
     width: 0, height: 0, borderLeft: "10px solid transparent", borderRight: "10px solid transparent",

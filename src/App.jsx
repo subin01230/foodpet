@@ -3,6 +3,8 @@ import YogiyoDemo from "./components/YogiyoDemo.jsx";
 import PetSpace from "./components/PetSpace.jsx";
 import { KEYFRAMES } from "./components/styles.js";
 import { usePetBrain } from "./hooks/usePetBrain.js";
+import { useProactiveTalk } from "./features/proactiveTalk/useProactiveTalk.js";
+import { useMealGreeting } from "./features/mealGreeting/useMealGreeting.js";
 
 export default function App() {
   const [view, setView] = useState("yogiyo");   // 보고 있는 화면
@@ -10,6 +12,8 @@ export default function App() {
   // 펫 두뇌는 한 번만 — 두 화면이 같은 펫(성장/주문/대화 상태)을 공유한다.
   // (대시보드엔 펫이 항상 있고, 요기요 화면엔 petOut 일 때만 나온다.)
   const pet = usePetBrain();
+  useProactiveTalk(pet); // 1~5분 랜덤 능동 발화 (두 화면 공통)
+  useMealGreeting(pet);  // 앱 진입 시 끼니 시간대면 식사 인사
 
   return (
     <div style={root}>

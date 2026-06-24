@@ -1,14 +1,16 @@
 /* 공유 스타일 토큰 · 키프레임 · 색상 매핑 */
 
-// 우세 매크로 → 캐릭터 색 (AVATAR 가 사용)
+// 우세 매크로(성격 유형) → 캐릭터 색 (AVATAR 가 사용)
+// neutral = 1·2단계(알·아기) 유형 미발현 상태 — 따뜻한 중립 크림색
 export const MACRO_COLOR = {
+  neutral: { body: "#FCE3D2", shade: "#F6CDB4", cheek: "#F9C9D6" },
   balanced: { body: "#6EE7B7", shade: "#34D399", cheek: "#F9A8D4" },
   protein: { body: "#FCA5A5", shade: "#F87171", cheek: "#FECACA" },
   carbs: { body: "#FCD34D", shade: "#FBBF24", cheek: "#FDE68A" },
   fat: { body: "#A5B4FC", shade: "#818CF8", cheek: "#C7D2FE" },
 };
 
-export const MACRO_KO = { balanced: "균형형", protein: "단백질형", carbs: "탄수형", fat: "지방형" };
+export const MACRO_KO = { neutral: "아직 형성 중", balanced: "균형형", protein: "단백질형", carbs: "탄수형", fat: "지방형" };
 export const DEF_KO = { protein: "단백질", carbs: "탄수화물", fat: "지방", balanced: "없음 (균형 좋아요!)" };
 
 export function clamp(v, a, b) {
@@ -41,9 +43,13 @@ export const S = {
   petOverlay: { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 4, overflow: "hidden" },
 
   bubble: { position: "absolute", zIndex: 6, background: "#fff", borderRadius: 16, padding: "10px 12px", boxShadow: "0 8px 24px rgba(0,0,0,0.16)", width: 200, maxWidth: 230 },
-  bubbleText: { fontSize: 13, lineHeight: 1.45, color: "#334155", whiteSpace: "pre-line", marginBottom: 8 },
-  micBtn: { display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", border: "none", color: "#fff", fontWeight: 700, fontSize: 13, padding: "8px 0", borderRadius: 10, cursor: "pointer" },
+  bubbleText: { fontSize: 13, lineHeight: 1.45, color: "#334155", whiteSpace: "pre-line", marginBottom: 0 },
+  // 마이크: 아이콘만, 말풍선 우측 하단
+  micRow: { display: "flex", justifyContent: "flex-end", marginTop: 6 },
+  micMini: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, padding: 0, border: "none", borderRadius: "50%", color: "#fff", cursor: "pointer", boxShadow: "0 2px 6px rgba(0,0,0,0.2)" },
+  // 꼬리: 위(펫이 아래)·아래(펫이 위) 두 방향. left 는 런타임에 펫 위치로 덮어씀.
   bubbleTail: { position: "absolute", bottom: -7, left: "50%", transform: "translateX(-50%)", width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderTop: "8px solid #fff" },
+  bubbleTailUp: { position: "absolute", top: -7, left: "50%", transform: "translateX(-50%)", width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderBottom: "8px solid #fff" },
 
   panel: { padding: "14px 18px 6px" },
   xpRow: { display: "flex", alignItems: "center", gap: 8, marginBottom: 12 },

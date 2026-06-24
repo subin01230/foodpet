@@ -58,6 +58,7 @@ export function usePetBrain() {
   // 진화/레벨업 감지 → 플래시 + 말풍선 (growthFx 기능)
   const prevLevel = useRef(stats.level);
   const prevStage = useRef(stats.stage.key);
+  const syncedOnce = useRef(false); // 초기 데이터 로드 동기화 여부
   const [flash, setFlash] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [listening, setListening] = useState(false);
@@ -66,6 +67,14 @@ export function usePetBrain() {
 
   useEffect(() => {
     if (!loaded || !FEATURES.growthFx) return;
+    // 앱 진입 직후(빈 주문 → 로드) 엔 기준선만 맞추고 연출 생략 — 진짜 성장만 축하.
+    // (매 진입마다 "진화했어" 가 뜨던 아티팩트 제거 + 진입 인사가 가려지지 않게)
+    if (!syncedOnce.current) {
+      prevLevel.current = stats.level;
+      prevStage.current = stats.stage.key;
+      syncedOnce.current = true;
+      return;
+    }
     if (stats.stage.key !== prevStage.current) {
       setFlash("evolve");
       setBubble({ text: `${stats.stage.label}(으)로 진화했어! 🎉` });
@@ -76,6 +85,14 @@ export function usePetBrain() {
     prevLevel.current = stats.level;
     prevStage.current = stats.stage.key;
   }, [stats.level, stats.stage.key, loaded]);
+
+  // 말풍선 자동 사라짐(중앙 처리) — 출처(탭·대화·idle·성장·능동발화·데코)와 무관하게
+  // 일정 시간 후 비운다. 음성 인식 중엔 유지. 새 말풍선이 뜨면 타이머도 새로 시작.
+  useEffect(() => {
+    if (!bubble || listening) return;
+    const t = setTimeout(() => setBubble(null), 5000);
+    return () => clearTimeout(t);
+  }, [bubble, listening]);
 
   useEffect(() => {
     if (!flash) return;

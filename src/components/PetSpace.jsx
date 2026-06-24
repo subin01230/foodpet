@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import PetCharacter from "./PetCharacter.jsx";
 import RouletteModal from "./RouletteModal.jsx";
 import HealthcareModal from "./HealthcareModal.jsx";
@@ -10,6 +10,13 @@ import { USING_SUPABASE } from "../data/dataSource.js";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { getAIProvider } from "../ai/index.js";
 import { FEATURES } from "../config.js";
+import RoomScene from "../features/roomScene/RoomScene.jsx";
+import BadgeShelf from "../features/badges/BadgeShelf.jsx";
+import RoomDecorLayer from "../features/roomDecor/RoomDecorLayer.jsx";
+import DecorShopButton from "../features/roomDecor/DecorShopButton.jsx";
+import { useRoomDecor } from "../features/roomDecor/useRoomDecor.js";
+import { useDecoInteraction } from "../features/decoInteract/useDecoInteraction.js";
+import CaptureButton from "../features/capture/CaptureButton.jsx";
 
 /* 펫 대시보드 화면 — 코지룸 배경 위에 펫 + 영양 대시보드 */
 export default function PetSpace({ pet, onSendOut }) {
@@ -17,6 +24,9 @@ export default function PetSpace({ pet, onSendOut }) {
   const [textInput, setTextInput] = useState("");
   const [healthOpen, setHealthOpen] = useState(false);
   const ai = getAIProvider();
+  const decor = useRoomDecor(stats.orderCount); // 주문 포인트 → 룸 꾸미기
+  const spaceRef = useRef(null); // 캡쳐 대상: 펫 전용 무대(UI 없는 영역)
+  const decoInteract = useDecoInteraction({ pet, decor }); // 로밍 중 데코 상호작용
 
   const xpPct = Math.round((stats.xpIntoLevel / stats.xpForNext) * 100);
   const r = macroRatios(stats.totals);
@@ -38,10 +48,11 @@ export default function PetSpace({ pet, onSendOut }) {
       {/* 자동 컨텍스트(시간·날씨) + 알레르기 가드레일 표시 */}
       <ContextChip context={pet.context} allergies={pet.allergies} allergens={pet.ALLERGENS} />
 
-      {/* 코지룸 무대 + 펫 오버레이 */}
-      <div style={S.space}>
+      {/* 코지룸 무대 + 펫 오버레이 (캡쳐 대상) */}
+      <div style={S.space} ref={spaceRef}>
         <div style={S.floor} />
-        <div style={S.windowDeco} />
+        <RoomScene context={pet.context} fallbackStyle={S.windowDeco} />
+        <RoomDecorLayer owned={decor.owned} positions={decor.positions} onMove={decor.move} />
         <PetCharacter
           stats={stats}
           flash={pet.flash}
@@ -51,6 +62,7 @@ export default function PetSpace({ pet, onSendOut }) {
           voiceEnabled={voiceOn}
           onTap={pet.handleTap}
           onStartVoice={pet.startVoice}
+          onSettle={decoInteract.onPetSettle}
         />
       </div>
 
@@ -74,9 +86,11 @@ export default function PetSpace({ pet, onSendOut }) {
           <div style={S.statsRow}>
             <Stat k="누적 주문" v={`${stats.orderCount}회`} />
             <Stat k="총 칼로리" v={`${stats.totals.kcal.toLocaleString()}kcal`} />
-            <Stat k="식습관" v={MACRO_KO[stats.macro]} />
+            <Stat k="식습관" v={MACRO_KO[stats.personality]} />
             <Stat k="균형도" v={`${Math.round(stats.avgBalance * 100)}%`} />
           </div>
+
+          <BadgeShelf stats={stats} />
 
           {FEATURES.healthFlags && (
             <div style={S.flagRow}>
@@ -99,6 +113,8 @@ export default function PetSpace({ pet, onSendOut }) {
         <span style={S.devTag}>DEMO</span>
         <button style={S.devBtn} onClick={() => pet.simulateOrder()}>＋ 주문 추가 (성장)</button>
         <button style={S.devBtnGhost} onClick={() => setHealthOpen(true)}>🏥 헬스케어</button>
+        <DecorShopButton decor={decor} />
+        <CaptureButton targetRef={spaceRef} />
         <button style={S.devBtnGhost} onClick={onSendOut}>🍔 요기요로 내보내기</button>
         <button style={S.devBtnGhost} onClick={pet.resetOrders}>초기화</button>
         <span style={S.srNote}>

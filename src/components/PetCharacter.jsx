@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import PetAvatar from "./PetAvatar.jsx";
 import { MicIcon } from "./ui.jsx";
 import { S, clamp } from "./styles.js";
@@ -26,17 +26,47 @@ import { S, clamp } from "./styles.js";
      onDragMove({x,y}) : 드래그 중 포인터 화면좌표 — 드롭존 호버 판정용
      onDragEnd({x,y}|null) : 드래그 종료 — 드롭 위치 판정용
 ============================================================================ */
-export default function PetCharacter({ stats, flash, bubble, listening, roaming = true, voiceEnabled = true, onTap, onStartVoice, onDragStart, onDragMove, onDragEnd }) {
+export default function PetCharacter({ stats, flash, bubble, listening, roaming = true, voiceEnabled = true, onTap, onStartVoice, onDragStart, onDragMove, onDragEnd, onSettle }) {
   const areaRef = useRef(null);
+  const onSettleRef = useRef(onSettle);
+  onSettleRef.current = onSettle; // 최신 콜백 유지(로밍 effect 의존성 churn 방지)
   const [pos, setPos] = useState({ x: 50, y: 60 }); // % 기준 (부모 영역 대비)
   const [facing, setFacing] = useState(1);
   const [mode, setMode] = useState("idle"); // idle | walking | dragging
+  const bubbleRef = useRef(null);
+  const [bub, setBub] = useState(null); // 측정 후 산출한 말풍선 배치 { left, top, side, tailLeft }
 
   const pressTimer = useRef(null);
   const downInfo = useRef(null);
   const draggingRef = useRef(false);
 
   const talking = Boolean(bubble);
+
+  /* ---- 말풍선 적응형 배치: 펫 위치 + 말풍선 "실측 크기"로 프레임 안에 둠 ----
+     위가 기본, 위로 넘치면 아래, 둘 다 빠듯하면 공간 큰 쪽. 가로는 프레임 안으로 클램프.
+     visibility:hidden 상태에서도 offset 크기는 측정되므로 깜빡임 없이 1프레임 내 확정. */
+  useLayoutEffect(() => {
+    if (!bubble) { setBub(null); return; }
+    const el = bubbleRef.current, area = areaRef.current;
+    if (!el || !area) return;
+    const aw = area.clientWidth, ah = area.clientHeight;
+    const bw = el.offsetWidth, bh = el.offsetHeight;
+    const gap = Math.round(stats.stage.size / 2 + 14);
+    const petCX = (pos.x / 100) * aw;
+    const petCY = (pos.y / 100) * ah;
+
+    const fitsTop = petCY - gap - bh >= 2;
+    const fitsBottom = petCY + gap + bh <= ah - 2;
+    const side = fitsTop ? "top" : fitsBottom ? "bottom" : petCY > ah / 2 ? "top" : "bottom";
+    let top = side === "top" ? petCY - gap - bh : petCY + gap;
+    top = Math.max(2, Math.min(top, ah - bh - 2)); // 세로 최종 클램프
+
+    let left = petCX - bw / 2;
+    left = Math.max(2, Math.min(left, aw - bw - 2)); // 가로 클램프
+    const tailLeft = Math.max(12, Math.min(petCX - left, bw - 12)); // 꼬리는 펫을 가리킴
+
+    setBub({ left, top, side, tailLeft });
+  }, [bubble, pos.x, pos.y, stats.stage.size]);
 
   /* ---- 자유 로밍: idle일 때 주기적으로 새 목표로 걷기 ---- */
   useEffect(() => {
@@ -48,7 +78,10 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
       setFacing(nx > pos.x ? 1 : -1);
       setMode("walking");
       setPos({ x: nx, y: ny });
-      setTimeout(() => setMode((m) => (m === "walking" ? "idle" : m)), 2200);
+      setTimeout(() => {
+        setMode((m) => (m === "walking" ? "idle" : m));
+        if (onSettleRef.current) onSettleRef.current({ x: nx, y: ny }); // 도착 → 데코 상호작용 판정
+      }, 2200);
     }, 3200);
     return () => clearInterval(id);
   }, [mode, pos.x, talking, roaming]);
@@ -124,24 +157,42 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <PetAvatar stage={stats.stage} macro={stats.macro} mood={avatarMood} />
+        <PetAvatar stage={stats.stage} macro={stats.personality} mood={avatarMood} />
       </div>
 
-      {/* 말풍선 + 음성 버튼 — 펫 크기만큼 픽셀로 위에 띄워 펫을 가리지 않게 */}
+      {/* 말풍선 — 실측 크기 기반 적응형 배치(위/아래/좌우 클램프). 마이크는 아이콘만 우측 하단 */}
       {bubble && (
-        <div style={{ ...S.bubble, left: `${clamp(pos.x, 24, 76)}%`, top: `${clamp(pos.y, 8, 94)}%`, transform: `translate(-50%, calc(-100% - ${Math.round(stats.stage.size / 2 + 16)}px))`, pointerEvents: "auto" }}>
+        <div
+          ref={bubbleRef}
+          style={{
+            ...S.bubble,
+            left: bub ? bub.left : 0,
+            top: bub ? bub.top : 0,
+            transform: "none",
+            visibility: bub ? "visible" : "hidden", // 측정 전엔 숨겨 깜빡임 방지
+            pointerEvents: "auto",
+          }}
+        >
           <div style={S.bubbleText}>{bubble.text}</div>
           {voiceEnabled && (
-            <button
-              style={{ ...S.micBtn, background: listening ? "#EF4444" : "#FF5A5F" }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={onStartVoice}
-            >
-              <MicIcon listening={listening} />
-              {listening ? "듣는 중" : "말하기"}
-            </button>
+            <div style={S.micRow}>
+              <button
+                style={{ ...S.micMini, background: listening ? "#EF4444" : "#FF5A5F" }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={onStartVoice}
+                title={listening ? "듣는 중" : "말하기"}
+                aria-label={listening ? "듣는 중" : "말하기"}
+              >
+                <MicIcon listening={listening} />
+              </button>
+            </div>
           )}
-          <div style={S.bubbleTail} />
+          <div
+            style={{
+              ...(bub && bub.side === "bottom" ? S.bubbleTailUp : S.bubbleTail),
+              left: bub ? bub.tailLeft : "50%",
+            }}
+          />
         </div>
       )}
     </div>
