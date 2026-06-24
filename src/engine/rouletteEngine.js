@@ -10,6 +10,7 @@
 ============================================================================ */
 
 import { analyzeDeficiency, isUnsafe } from "./petEngine.js";
+import { emotionAxisScore } from "./emotionPrior.js";
 
 // 음성/텍스트 → 감정 어휘
 export const EMOTION_LEXICON = {
@@ -35,45 +36,54 @@ export function classifyIntent(text) {
    "0이면 절대 안 뽑힘"이 되지 않도록 모든 음식에 작은 베이스 점수를 부여해
    매번 색다른 메뉴도 가끔 끼어들 수 있게 한다.
 ---------------------------------------------------------------------------- */
-function contextScore(food, { emotion, context, stats }) {
-  let s = 1; // 베이스 (모든 음식에 작은 기회)
+/* 후보 점수 = 축별 기여도(base/weather/time/emotion/nutrition) + 합계 + 감정 근거.
+   기여도 분해(기준 §5)는 설명가능성 + 추후 Gemini 재정렬 페이로드(§8)에 쓰인다.
+   날씨·시간·영양 가중치는 기존과 동일. 감정 축만 'mood 태그(하위호환) + sensory 술어(근거)'로 격상. */
+export function scoreCandidate(food, { emotion, context, stats } = {}) {
   const def = analyzeDeficiency(stats?.totals);
   const flags = stats?.health?.flags ?? [];
   const sodiumHigh = flags.some((f) => f.key === "sodium");
   const sugarHigh = flags.some((f) => f.key === "sugar");
+  const c = { base: 1, weather: 0, time: 0, emotion: 0, nutrition: 0 };
+  let emotionWhy = null;
 
-  // 1) 기분
-  if (emotion && food.mood?.includes(emotion)) s += 8;
-  else if (emotion && food.mood?.includes("위로")) s += 3;
+  // 1) 감정 — mood 태그 보너스(하위호환) + sensory 술어(근거 기반, emotionPrior)
+  if (emotion) {
+    if (food.mood?.includes(emotion)) c.emotion += 8;
+    else if (food.mood?.includes("위로")) c.emotion += 3;
+    const ax = emotionAxisScore(food, emotion);
+    c.emotion += ax.score;
+    emotionWhy = ax.why;
+  }
 
   // 2) 날씨
   const w = context?.weather;
   if (w && !w.loading) {
     const tags = food.weather || ["any"];
-    if (w.rainy && tags.includes("rain")) s += 7;
-    if (w.cold && tags.includes("cold")) s += 7;
-    if (w.hot && tags.includes("hot")) s += 7;
-    if (tags.includes("any")) s += 1;
-    // 모순(더운 날 펄펄 끓는 거 / 추운 날 차가운 거)에 약한 패널티
-    if (w.hot && food.warm) s -= 3;
-    if (w.cold && !food.warm) s -= 2;
+    if (w.rainy && tags.includes("rain")) c.weather += 7;
+    if (w.cold && tags.includes("cold")) c.weather += 7;
+    if (w.hot && tags.includes("hot")) c.weather += 7;
+    if (tags.includes("any")) c.weather += 1;
+    if (w.hot && food.warm) c.weather -= 3;
+    if (w.cold && !food.warm) c.weather -= 2;
   }
 
   // 3) 시간(끼니대)
   const meal = context?.time?.meal;
-  if (meal && food.meals?.includes(meal)) s += 6;
-  if (meal === "late" && food.kcal > 700) s -= 7;       // 야식엔 너무 무거운 건 후순위 (가볍게)
-  if (meal === "breakfast" && food.kcal > 600) s -= 6;  // 아침엔 너무 무거운 건 후순위
+  if (meal && food.meals?.includes(meal)) c.time += 6;
+  if (meal === "late" && food.kcal > 700) c.time -= 7;
+  if (meal === "breakfast" && food.kcal > 600) c.time -= 6;
 
-  // 4) 영양 보정 (부족 채우기 + 식이섬유 + 나트륨/당류 패널티)
-  if (def === "protein") s += (food.protein || 0) * 0.08;
-  else if (def === "carbs") s += (food.carbs || 0) * 0.04;
-  else if (def === "fat") s += (food.fat || 0) * 0.06;
-  s += (food.fiber || 0) * 0.2;
-  if (sodiumHigh) s -= (food.sodium || 0) / 600;
-  if (sugarHigh) s -= (food.sugar || 0) * 0.15;
+  // 4) 영양 보정
+  if (def === "protein") c.nutrition += (food.protein || 0) * 0.08;
+  else if (def === "carbs") c.nutrition += (food.carbs || 0) * 0.04;
+  else if (def === "fat") c.nutrition += (food.fat || 0) * 0.06;
+  c.nutrition += (food.fiber || 0) * 0.2;
+  if (sodiumHigh) c.nutrition -= (food.sodium || 0) / 600;
+  if (sugarHigh) c.nutrition -= (food.sugar || 0) * 0.15;
 
-  return Math.max(0.05, s); // 0 미만 방지 (가중 샘플링 안정성)
+  const total = Math.max(0.05, c.base + c.weather + c.time + c.emotion + c.nutrition);
+  return { total, contributions: c, emotionWhy };
 }
 
 /* ----------------------------------------------------------------------------
@@ -113,13 +123,16 @@ export function buildRecommendedPool(foods, stats, opts = {}) {
   const safe = foods.filter((f) => !isUnsafe(f, allergies));
   if (!safe.length) return [];
 
-  // 2) 컨텍스트 점수 계산
-  const scored = safe.map((f) => ({ ...f, _w: contextScore(f, { emotion, context, stats }) }));
+  // 2) 후보 점수 계산 (축 기여도 포함 — 설명가능성·추후 Gemini 재정렬용)
+  const scored = safe.map((f) => {
+    const r = scoreCandidate(f, { emotion, context, stats });
+    return { ...f, _w: r.total, _contrib: r.contributions, _emotionWhy: r.emotionWhy };
+  });
 
   // 3) 가중 랜덤 샘플링 (매번 다른 추천)
   const picked = weightedSampleWithoutReplacement(scored, size, rng);
 
-  // _w 는 디버그용 — 결과에서 제거
+  // _w(가중치)는 디버그용 — 결과에서 제거. _contrib/_emotionWhy 는 설명용으로 유지.
   return picked.map(({ _w, ...rest }) => rest);
 }
 
