@@ -36,7 +36,12 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
     <>
       <div style={P.phone}>
         {/* 광주 가게 리스트 (스크롤됨) — 펫이 룰렛으로 보고 있는 가게는 강조 */}
-        <YogiyoScreen highlightShopIds={pet.roulettePool ? pet.roulettePool.pool.map((f) => f.shopId) : []} />
+        <YogiyoScreen
+          highlightShopIds={pet.roulettePool ? pet.roulettePool.pool.map((f) => f.shopId) : (pet.shopReco ? [pet.shopReco.shopId] : [])}
+          recoShopId={pet.shopReco?.shopId}
+          recoMenu={pet.shopReco?.menuName}
+          onShopTap={pet.recommendInShop}
+        />
 
         {/* 집으로 돌려보내기 드롭존 (펫이 나와 드래그 중일 때만) */}
         {petOut && (
@@ -60,7 +65,7 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
             stats={pet.stats}
             flash={pet.flash}
             bubble={pet.bubble}
-            listening={pet.listening}
+            listening={pet.listening || pet.voiceChat}
             roaming={FEATURES.roaming}
             voiceEnabled={voiceOn}
             onTap={pet.handleTap}
@@ -123,6 +128,7 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
         <RouletteModal
           pool={pet.roulettePool.pool}
           intro={pet.roulettePool.intro}
+          reason={pet.roulettePool.reason}
           stats={pet.stats}
           onClose={() => pet.setRoulettePool(null)}
           onPick={(food) => {

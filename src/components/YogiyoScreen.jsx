@@ -20,7 +20,7 @@ const SORTS = ["추천순", "⭐ 별점높은순", "🛵 빠른배달", "💸 �
 const won = (n) => n.toLocaleString("ko-KR");
 const feeText = (fee) => (fee === 0 ? "무료배달" : `배달 ${won(fee)}원`);
 
-export default function YogiyoScreen({ highlightShopIds = [] }) {
+export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null, recoMenu = null, onShopTap }) {
   const [cat, setCat] = useState("전체");
   const hi = new Set(highlightShopIds);
 
@@ -72,8 +72,15 @@ export default function YogiyoScreen({ highlightShopIds = [] }) {
         <div style={{ paddingBottom: 150 }}>
           {GWANGJU_SHOPS.map((s) => {
             const on = hi.has(s.id);
+            const recoItem = s.id === recoShopId && recoMenu ? s.menu.find((m) => m.name === recoMenu) : null;
+            const others = s.menu.filter((m) => m !== recoItem).slice(0, recoItem ? 1 : 2);
             return (
-              <div key={s.id} style={{ ...Y.card, ...(on ? Y.cardOn : {}) }}>
+              <div
+                key={s.id}
+                style={{ ...Y.card, ...(on ? Y.cardOn : {}), cursor: "pointer" }}
+                onClick={() => onShopTap && onShopTap(s)}
+                title="펫에게 이 가게 메뉴 추천받기"
+              >
                 <div style={{ ...Y.thumb, background: s.tint }}>{s.thumb}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={Y.cardTop}>
@@ -90,7 +97,10 @@ export default function YogiyoScreen({ highlightShopIds = [] }) {
                   </div>
                   <div style={Y.metaDim2}>📍 {s.area} · 최소주문 {won(s.minOrder)}원</div>
                   <div style={Y.menuRow}>
-                    {s.menu.slice(0, 2).map((m) => (
+                    {recoItem && (
+                      <span style={Y.recoChip}>🐾 {recoItem.name} <b>{won(recoItem.price)}</b></span>
+                    )}
+                    {others.map((m) => (
                       <span key={m.name} style={Y.menuChip}>{m.name} <b>{won(m.price)}</b></span>
                     ))}
                     {s.menu.length > 2 && <span style={Y.moreChip}>+{s.menu.length - 2}</span>}
@@ -149,6 +159,7 @@ const Y = {
 
   menuRow: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 },
   menuChip: { fontSize: 11.5, color: "#334155", background: "#f1f5f9", borderRadius: 8, padding: "4px 8px", whiteSpace: "nowrap" },
+  recoChip: { fontSize: 11.5, fontWeight: 700, color: "#fff", background: "#FF5A5F", borderRadius: 8, padding: "4px 8px", whiteSpace: "nowrap" },
   moreChip: { fontSize: 11.5, color: "#94a3b8", background: "#f1f5f9", borderRadius: 8, padding: "4px 8px" },
 
   badgeRow: { display: "flex", gap: 5, flexWrap: "wrap" },
