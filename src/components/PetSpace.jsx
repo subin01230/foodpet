@@ -18,6 +18,7 @@ import { useRoomDecor } from "../features/roomDecor/useRoomDecor.js";
 import { useDecoInteraction } from "../features/decoInteract/useDecoInteraction.js";
 import CaptureButton from "../features/capture/CaptureButton.jsx";
 import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
+import CouponWallet from "../features/coupons/CouponWallet.jsx";
 
 /* 펫 대시보드 화면 — 코지룸 배경 위에 펫 + 영양 대시보드 */
 export default function PetSpace({ pet, onSendOut }) {
@@ -58,7 +59,7 @@ export default function PetSpace({ pet, onSendOut }) {
           stats={stats}
           flash={pet.flash}
           bubble={pet.bubble}
-          listening={pet.listening}
+          listening={pet.listening || pet.voiceChat}
           roaming={FEATURES.roaming}
           voiceEnabled={voiceOn}
           onTap={pet.handleTap}
@@ -71,11 +72,11 @@ export default function PetSpace({ pet, onSendOut }) {
       {FEATURES.dashboard && (
         <div style={S.panel}>
           <div style={S.xpRow}>
-            <span style={S.xpLabel}>다음 레벨까지</span>
+            <span style={S.xpLabel}>다음 레벨까지(주문액)</span>
             <div style={S.xpBarOuter}>
               <div style={{ ...S.xpBarInner, width: `${xpPct}%` }} />
             </div>
-            <span style={S.xpNum}>{stats.xpIntoLevel}/{stats.xpForNext}</span>
+            <span style={S.xpNum}>{stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}원</span>
           </div>
 
           <div style={S.macroGrid}>
@@ -92,6 +93,8 @@ export default function PetSpace({ pet, onSendOut }) {
           </div>
 
           <BadgeShelf stats={stats} />
+
+          {FEATURES.rewards && <CouponWallet coupons={pet.coupons} />}
 
           {FEATURES.healthFlags && (
             <div style={S.flagRow}>
@@ -149,6 +152,7 @@ export default function PetSpace({ pet, onSendOut }) {
         <RouletteModal
           pool={pet.roulettePool.pool}
           intro={pet.roulettePool.intro}
+          reason={pet.roulettePool.reason}
           stats={pet.stats}
           onClose={() => pet.setRoulettePool(null)}
           onPick={(food) => {

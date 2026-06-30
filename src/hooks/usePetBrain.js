@@ -6,16 +6,72 @@ import { getAIProvider } from "../ai/index.js";
 import { useAutoContext } from "./useAutoContext.js";
 import { FEATURES } from "../config.js";
 import { DEF_KO } from "../components/styles.js";
+import { rollCoupon } from "../features/coupons/couponEngine.js";
 
 const ALLERGY_KEY = "pet_allergies";
 const loadAllergies = () => {
   try { return JSON.parse(localStorage.getItem(ALLERGY_KEY) || "[]"); } catch { return []; }
 };
 
+const COUPON_KEY = "pet_coupons";
+const loadCoupons = () => {
+  try { return JSON.parse(localStorage.getItem(COUPON_KEY) || "[]"); } catch { return []; }
+};
+
 const SR =
   typeof window !== "undefined" &&
   (window.SpeechRecognition || window.webkitSpeechRecognition);
 export const voiceOn = FEATURES.voice && Boolean(SR);
+
+// TTS(펫이 음성으로 답) 지원 여부 — speechSynthesis 미지원 브라우저는 자동 비활성
+const TTS = typeof window !== "undefined" && window.speechSynthesis;
+export const ttsOn = FEATURES.voiceReply && Boolean(TTS);
+
+// 추천/룰렛 응답(Gemini 재정렬, 보통 ~1~3초·가끔 ~9초) 대기 중 빈 시간을 메우는 펫 한마디.
+// 감정별로 분기 — 느린 슬픔·불안엔 '공감'이, 분노·스트레스엔 '해소 응원'이 대기를 메운다.
+// 각 감정 3~4개: 첫 멘트 뒤 대기가 길어지면 2.8초마다 다음으로 교체(순서 자연스럽게 이어지게 배열).
+// 키는 MoodPicker 의 6감정(emotionPrior.EMOTIONS)과 동일. mood 미선택/기타는 _ 중립.
+const THINKING_LINES = {
+  슬픔: [
+    "속상했구나… 따뜻한 걸로 찾아볼게 💛",
+    "마음 다독여줄 메뉴, 천천히 고르는 중이야…",
+    "괜찮아, 오늘은 내가 위로해줄게.",
+    "조금만 기다려줘, 포근한 걸로 준비할게 🍲",
+  ],
+  불안: [
+    "걱정 마, 편안한 걸로 찾는 중이야",
+    "익숙하고 순한 거 골라줄게, 잠깐만…",
+    "천천히 봐줄게, 안심해도 돼~",
+    "조급해하지 마, 부드러운 걸로 준비할게 🍵",
+  ],
+  분노: [
+    "화났구나! 시원하게 풀 거 찾는 중 🧊",
+    "열 식혀줄 메뉴 고르는 중이야, 잠깐만!",
+    "오늘은 화끈한 걸로 확 풀어버리자 🔥",
+  ],
+  스트레스: [
+    "오늘 진짜 고생했어… 확 풀릴 거 찾는 중!",
+    "스트레스 날려줄 메뉴 고르는 중이야 💥",
+    "딱 당기는 걸로 골라줄게, 잠깐만!",
+  ],
+  행복: [
+    "기분 좋은 날엔 뭐가 좋을까~ 🎉",
+    "신나게 골라볼게, 두근두근!",
+    "좋은 날이니까 특별한 걸로 찾는 중 ✨",
+  ],
+  평온: [
+    "음~ 담백하고 편안한 거 보는 중이야",
+    "여유롭게 골라볼게, 잠깐만~",
+    "오늘 같은 날엔 균형 잡힌 게 좋겠다 🍵",
+  ],
+  _: [
+    "음~ 뭐가 좋을까? 🤔",
+    "어디 보자~ 👀",
+    "잠깐만, 좋은 거 고르는 중!",
+    "거의 다 됐어, 조금만~",
+  ],
+};
+const fillerLines = (mood) => THINKING_LINES[mood] || THINKING_LINES._;
 
 /* ============================================================================
    usePetBrain — 펫의 "두뇌"(상태/성장/대화) 한 곳에 모은 훅
@@ -41,6 +97,12 @@ export function usePetBrain() {
   const toggleAllergy = (key) =>
     setAllergies((a) => (a.includes(key) ? a.filter((x) => x !== key) : [...a, key]));
 
+  // 레벨업 보상 쿠폰 지갑 (로컬 저장)
+  const [coupons, setCoupons] = useState(loadCoupons);
+  useEffect(() => {
+    try { localStorage.setItem(COUPON_KEY, JSON.stringify(coupons)); } catch { /* noop */ }
+  }, [coupons]);
+
   // 데이터 로드 (mock 또는 Supabase — dataSource 가 추상화)
   useEffect(() => {
     let alive = true;
@@ -63,8 +125,11 @@ export function usePetBrain() {
   const [bubble, setBubble] = useState(null);
   const [listening, setListening] = useState(false);
   const [roulettePool, setRoulettePool] = useState(null);
+  const [shopReco, setShopReco] = useState(null); // 가게 안 추천 { shopId, menuName }
   const [mood, setMood] = useState(null); // 감정 1탭 입력(DE-2) — 추천 감정 축
   const recogRef = useRef(null);
+  const [voiceChat, setVoiceChat] = useState(false); // 핸즈프리 연속 대화 on/off
+  const voiceChatRef = useRef(false);                 // 루프 중단 판정용(즉시 반영)
 
   // 감정 이모지 탭 → 기분 저장 + 즉시 공감(다음 추천/룰렛이 이 감정을 반영)
   const selectMood = (emotion, reply) => {
@@ -82,12 +147,30 @@ export function usePetBrain() {
       syncedOnce.current = true;
       return;
     }
+    const gained = stats.level - prevLevel.current; // 큰 주문 1건에 2레벨↑도 가능
+
+    // 레벨업마다 랜덤 쿠폰 발행 — 진화(stage 변경)와 동시에 일어나도 누락 없도록
+    // 연출 분기와 독립적으로 먼저 처리한다(레벨 2·4·7·11 은 진화와 겹침).
+    let minted = [];
+    if (FEATURES.rewards && gained > 0) {
+      minted = Array.from({ length: gained }, (_, i) => {
+        const c = rollCoupon();
+        return { ...c, id: `cp${Date.now()}-${i}`, level: prevLevel.current + 1 + i, issuedAt: new Date().toISOString().slice(0, 10) };
+      });
+      setCoupons((prev) => [...minted, ...prev]);
+    }
+
     if (stats.stage.key !== prevStage.current) {
       setFlash("evolve");
-      setBubble({ text: `${stats.stage.label}(으)로 진화했어! 🎉` });
-    } else if (stats.level !== prevLevel.current) {
+      const coupon = minted.length ? ` ${minted[0].label} 쿠폰도 받았어!` : "";
+      setBubble({ text: `${stats.stage.label}(으)로 진화했어! 🎉${coupon}` });
+    } else if (gained > 0) {
       setFlash("level");
-      setBubble({ text: `레벨 ${stats.level} 달성! 잘 챙겨먹고 있어 😊` });
+      setBubble({
+        text: minted.length
+          ? `레벨 ${stats.level} 달성! 🎉 ${minted[0].label} 쿠폰을 받았어!`
+          : `레벨 ${stats.level} 달성! 잘 챙겨먹고 있어 😊`,
+      });
     }
     prevLevel.current = stats.level;
     prevStage.current = stats.stage.key;
@@ -96,10 +179,11 @@ export function usePetBrain() {
   // 말풍선 자동 사라짐(중앙 처리) — 출처(탭·대화·idle·성장·능동발화·데코)와 무관하게
   // 일정 시간 후 비운다. 음성 인식 중엔 유지. 새 말풍선이 뜨면 타이머도 새로 시작.
   useEffect(() => {
-    if (!bubble || listening) return;
+    // 핸즈프리 대화 중엔 말풍선을 유지한다 — 말풍선 안에 '대화 종료' 마이크 버튼이 있어서.
+    if (!bubble || listening || voiceChat) return;
     const t = setTimeout(() => setBubble(null), 5000);
     return () => clearTimeout(t);
-  }, [bubble, listening]);
+  }, [bubble, listening, voiceChat]);
 
   useEffect(() => {
     if (!flash) return;
@@ -114,39 +198,149 @@ export function usePetBrain() {
      사용자는 기분(text)만 주고, 시간·날씨·알레르기는 자동으로 함께 전달 */
   const handleUtterance = async (text) => {
     setListening(false);
+    setShopReco(null); // 전역 추천이 들어오면 가게 안 추천 하이라이트는 해제
+    // Gemini 재정렬은 ~1.3초(룰렛/추천) 걸린다 → 그 빈 시간을 펫 한마디로 메워 지루함 방지.
+    // 응답이 빠르면(규칙 폴백 등) 필러가 안 뜨도록 350ms 지연 후 표시하고, 응답 오면 취소.
+    // 대기 필러: 350ms 뒤 첫 멘트, 대기가 길어지면(가끔 ~9초) 2.8초마다 다음 멘트로 교체.
+    // 보통(≤3초) 1~2줄, 긴 경우 3~4줄이 이어진다. 응답이 오면 clearTimeout 으로 중단.
+    const lines = fillerLines(mood); // 선택한 감정에 맞춘 대기 멘트(슬픔·불안=공감 등)
+    let fillerTimer = null;
+    let lastIdx = -1;
+    const showFiller = () => {
+      let i = Math.floor(Math.random() * lines.length);
+      if (lines.length > 1 && i === lastIdx) i = (i + 1) % lines.length; // 직전과 다른 줄
+      lastIdx = i;
+      setBubble({ text: lines[i] });
+      if (voiceChatRef.current) speak(lines[i]); // 음성 대화 중이면 오디오 빈 시간도 메움
+      fillerTimer = setTimeout(showFiller, 2800);
+    };
+    fillerTimer = setTimeout(showFiller, 350); // 응답이 빠르면(폴백) 안 뜸
     const res = await ai.respond({ text, stats, foods, context, allergies, mood });
+    clearTimeout(fillerTimer);
+    let spoken; // 음성으로 읽어줄 본문(핸즈프리 대화용) — 호출부가 TTS 로 사용
     if (res.intent === "roulette" && FEATURES.roulette) {
       // 룰렛이 뜨면 메인 펫 말풍선은 비우고, 모달 안 펫이 공감 멘트(intro)를 이어받음
+      // rerankReason = Gemini 가 이 순서로 정한 "왜"(감정 반영). 모달에 근거로 노출.
       setBubble(null);
-      setRoulettePool({ pool: res.pool, intro: res.reply });
+      setRoulettePool({ pool: res.pool, intro: res.reply, reason: res.rerankReason || null });
+      spoken = res.rerankReason || res.reply;
     } else if (res.intent === "roulette") {
       const names = (res.pool || []).slice(0, 3).map((f) => f.name).join(" · ");
-      setBubble({ text: names ? `이건 어때? ${names}` : res.reply });
+      spoken = names ? `이건 어때? ${names}` : res.reply;
+      setBubble({ text: spoken });
     } else {
-      setBubble({ text: res.reply });
+      // 추천(recommend) 등: Gemini 재정렬 근거가 있으면 "왜 이 순서인지" 한 줄 덧붙여 노출
+      const display = res.rerankReason ? `${res.reply}\n\n🤖 ${res.rerankReason}` : res.reply;
+      setBubble({ text: display });
+      spoken = res.reply; // 음성은 본문만(🤖 라벨·예시 제외)
       if (res.suggestion) {
-        setTimeout(() => setBubble({ text: `${res.reply}\n\n예를 들면 «${res.suggestion.name}» 어때?` }), 1500);
+        setTimeout(() => setBubble({ text: `${display}\n\n예를 들면 «${res.suggestion.name}» 어때?` }), 1500);
       }
     }
+    return spoken;
   };
 
-  /* ---- 음성 인식 (voice 기능) ---- */
-  const startVoice = () => {
-    if (!voiceOn) {
-      setBubble({ text: "지금은 음성 대신 아래에 입력해줘!" });
+  /* ---- 가게 안 추천: 그 가게 메뉴만으로 현재 감정/상황에 맞춰 한 메뉴를 골라줌 ----
+     스토어프론트 카드 탭 → 펫이 "이 집에선 OO 어때?" (엔진은 동일, 후보 풀만 가게로 한정) */
+  const recommendInShop = async (shop) => {
+    if (!shop?.id) return;
+    const shopFoods = foods.filter((f) => f.shopId === shop.id);
+    if (!shopFoods.length) return;
+    const res = await ai.respond({ text: "메뉴 추천", stats, foods: shopFoods, context, allergies, mood });
+    const top = (res.pool || [])[0];
+    if (!top) {
+      setBubble({ text: `${shop.name}엔 안전한 메뉴가 없네… 헬스케어에서 알레르기 확인해줄래? 🛡️` });
+      setShopReco(null);
       return;
     }
-    const recog = new SR();
-    recog.lang = "ko-KR";
-    recog.interimResults = false;
-    recog.maxAlternatives = 1;
-    recogRef.current = recog;
-    setListening(true);
-    setBubble({ text: "듣고 있어… 말해줘 🎙️" });
-    recog.onresult = (ev) => handleUtterance(ev.results[0][0].transcript);
-    recog.onerror = () => { setListening(false); setBubble({ text: "잘 안 들렸어. 다시 한 번?" }); };
-    recog.onend = () => setListening(false);
-    recog.start();
+    const why = res.rerankReason || top._emotionWhy || "";
+    const text = `${shop.name} 메뉴 중엔 «${top.name}» 어때?${why ? " " + why : ""} 🐾`;
+    setRoulettePool(null);
+    setBubble({ text });
+    setShopReco({ shopId: shop.id, menuName: top.name });
+    if (voiceChatRef.current) speak(text);
+  };
+
+  /* ---- 음성 대화 (voice 기능) — 핸즈프리 연속 + TTS ----
+     마이크 버튼 = 토글. 켜면 [듣기 → AI 응답 → 펫이 음성으로 답 → 다시 듣기] 루프를
+     사용자가 다시 누를 때까지 반복한다. 한 마디 인식은 listenOnce 가 담당. */
+
+  // 펫 답변을 한국어 음성으로 읽어줌(이모지·라벨 제거). 끝나면 resolve.
+  const speak = (text) =>
+    new Promise((resolve) => {
+      const clean = (text || "")
+        .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!ttsOn || !clean) { resolve(); return; }
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = "ko-KR";
+        u.rate = 1.05;
+        u.pitch = 1.1;
+        const ko = window.speechSynthesis.getVoices().find((v) => /ko/i.test(v.lang));
+        if (ko) u.voice = ko;
+        u.onend = () => resolve();
+        u.onerror = () => resolve();
+        window.speechSynthesis.speak(u);
+      } catch { resolve(); }
+    });
+
+  // 한 마디만 인식 → 텍스트(또는 null). 핸즈프리 루프가 반복 호출.
+  const listenOnce = () =>
+    new Promise((resolve) => {
+      if (!voiceOn) { resolve(null); return; }
+      let settled = false;
+      const finish = (val) => { if (!settled) { settled = true; resolve(val); } };
+      const recog = new SR();
+      recog.lang = "ko-KR";
+      recog.interimResults = false;
+      recog.maxAlternatives = 1;
+      recogRef.current = recog;
+      setListening(true);
+      recog.onresult = (ev) => { try { recog.stop(); } catch { /* noop */ } finish(ev.results[0][0].transcript); };
+      recog.onerror = () => finish(null);
+      recog.onend = () => { setListening(false); finish(null); };
+      try { recog.start(); } catch { setListening(false); finish(null); }
+    });
+
+  // 한 턴: 듣기 → 응답 → 음성 답변 → (켜져 있으면) 다음 턴
+  const runVoiceTurn = async () => {
+    if (!voiceChatRef.current) return;
+    const heard = await listenOnce();
+    if (!voiceChatRef.current) return;
+    if (heard && heard.trim()) {
+      const spoken = await handleUtterance(heard.trim());
+      if (!voiceChatRef.current) return;
+      await speak(spoken);
+    }
+    if (voiceChatRef.current) setTimeout(runVoiceTurn, 250);
+  };
+
+  const stopVoice = () => {
+    voiceChatRef.current = false;
+    setVoiceChat(false);
+    try { recogRef.current?.stop(); } catch { /* noop */ }
+    try { if (ttsOn) window.speechSynthesis.cancel(); } catch { /* noop */ }
+    setListening(false);
+    setBubble({ text: "대화 끝! 또 부르면 올게 👋" });
+  };
+
+  // 마이크 버튼 핸들러 = 핸즈프리 대화 토글(켜기/끄기)
+  const startVoice = () => {
+    if (voiceChatRef.current) { stopVoice(); return; }
+    if (!voiceOn) {
+      setBubble({ text: "이 브라우저는 음성 인식을 지원 안 해 ㅠ 아래에 입력해줘!" });
+      return;
+    }
+    voiceChatRef.current = true;
+    setVoiceChat(true);
+    setBubble({ text: "좋아, 편하게 말 걸어줘! 🎙️ (마이크 다시 누르면 끝)" });
+    (async () => {
+      await speak("좋아, 편하게 말 걸어줘!");
+      if (voiceChatRef.current) runVoiceTurn();
+    })();
   };
 
   /* ---- 데모용: 새 주문 시뮬레이션 (실제론 결제 완료 시 호출) ----
@@ -159,7 +353,7 @@ export function usePetBrain() {
     const f = food && food.name ? food : pickFrom[Math.floor(Math.random() * pickFrom.length)];
     const n = normalizeNutrition(f);
     setOrders((prev) => [...prev, {
-      id: "o" + Date.now(), date: "2026-06-17", name: f.name,
+      id: "o" + Date.now(), date: "2026-06-17", name: f.name, price: f.price ?? 0,
       carbs: n.carbs, protein: n.protein, fat: n.fat, kcal: n.kcal,
       sodium: n.sodium, sugar: n.sugar, fiber: n.fiber,
     }]);
@@ -169,10 +363,12 @@ export function usePetBrain() {
 
   return {
     foods, orders, loaded, stats, flash,
-    bubble, setBubble, listening, roulettePool, setRoulettePool,
-    handleTap, handleUtterance, startVoice, simulateOrder, resetOrders,
+    bubble, setBubble, listening, voiceChat, roulettePool, setRoulettePool,
+    shopReco, recommendInShop,
+    handleTap, handleUtterance, startVoice, stopVoice, simulateOrder, resetOrders,
     context, allergies, toggleAllergy, ALLERGENS,
     mood, selectMood,
+    coupons,
   };
 }
 

@@ -6,7 +6,8 @@
    (컴포넌트들이 이 플래그를 보고 자기 자신을 렌더링/동작시킵니다.)
 ============================================================================ */
 export const FEATURES = {
-  voice: true,        // 음성 인식(말하기 버튼)
+  voice: true,        // 음성 인식(말하기 버튼) — 핸즈프리 연속 대화
+  voiceReply: true,   // 펫이 답을 음성으로 읽어줌(TTS, speechSynthesis)
   roaming: true,      // 캐릭터 자유 로밍
   roulette: true,     // 추천 룰렛
   dashboard: true,    // 영양 대시보드(XP/매크로/통계)
@@ -25,10 +26,58 @@ export const FEATURES = {
   userProfile: true,  // 내 건강 기준(나이·성별·키 → 표준체중/BMR/권장칼로리), 런타임 on/off
   moodInput: true,    // 감정 1탭 입력(6감정 이모지) → 추천 감정 축 (DE-2)
   capture: true,      // P-1: 펫 전용 공간(S.space) 스크린샷 → 공유 팝업 (html2canvas 지연 로드)
-  rewards: false,     // P-2: 레벨업 mock 쿠폰/포인트 (스캐폴드 예정)
+  rewards: true,      // P-2: 레벨업마다 랜덤 쿠폰 발행(정액 1~5천원·정률 5~10%, 금액 대비 차등)
   costumes: false,    // P-4: 주문 기반 코스튬 언락 (스캐폴드 예정)
 };
 
-// AI "두뇌" 선택: 'rule'(규칙 기반, 기본) | 'local'(로컬 모델, 추후)
-// 로컬 모델이 준비되면 이 한 줄만 'local' 로 바꾸면 됩니다.
-export const AI_PROVIDER = "rule";
+// AI "두뇌" 선택: 'rule'(규칙 기반, 기본) | 'gemini'(Gemini 재정렬+대사)
+//  - 'gemini' 라도 API 키가 없거나 호출이 실패하면 자동으로 규칙 기반으로 폴백합니다.
+//    (안전·점수·prior 는 항상 결정론 엔진. Gemini 는 안전 후보 위에서 재정렬·표현만.)
+export const AI_PROVIDER = "gemini";
+
+/* ----------------------------------------------------------------------------
+   Gemini 설정 — "고빈도 3.1 Flash-Lite + 저빈도·고가치 3.1 Flash" 이원 티어링.
+   (Primary User 결정 2026-06-24: 고빈도=3.1 Flash-Lite, 특별=3.5 Flash. 협의문서 §13 참조)
+
+   ▸ 모델 ID 는 반드시 "상수"로만 둔다 → 구글 단종 시 이 한 줄만 교체(앱 무변경).
+   ▸ fallback: 앞 모델이 404(단종)/오류면 다음 모델로. 모두 실패하면 provider 가
+     규칙 기반으로 최종 폴백(데모·서비스 무중단).
+   ▸ 키: 데모 = VITE_GEMINI_API_KEY(클라 직접). 실서비스 = 서버 프록시 권장
+     (VITE_GEMINI_PROXY 가 있으면 키를 클라에 노출하지 않고 프록시로 호출).
+---------------------------------------------------------------------------- */
+const env = import.meta.env ?? {};
+export const GEMINI = {
+  // 역할별 기본 모델 (버전 핀: 키 발급 후 dated suffix 예: -001 적용 권장)
+  models: {
+    dialogue: "gemini-3.1-flash-lite", // 고빈도: 펫 일상 대사(공감 한 줄)
+    rerank: "gemini-3.1-flash-lite",   // 고빈도: 추천 재정렬(JSON 순서+1줄 근거)
+    special: "gemini-3.5-flash",       // 저빈도·고가치: 진화/기념일/배달지연 위로
+  },
+  // 폴백 체인 (앞→뒤 순서로 시도). 2.5 계열은 비용 baseline 겸 단종 대비 후순위.
+  fallback: {
+    dialogue: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
+    rerank: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
+    special: ["gemini-3.5-flash", "gemini-2.5-flash"],
+  },
+  endpoint: "https://generativelanguage.googleapis.com/v1beta",
+  apiKey: env.VITE_GEMINI_API_KEY || "",   // 데모용(클라 직접 호출)
+  proxyUrl: env.VITE_GEMINI_PROXY || "",   // 실서비스용(서버 프록시 base URL)
+  cache: true,                              // 동일 요청 인메모리 캐싱(호출·비용 절감)
+};
+
+// Gemini 두뇌를 실제로 쓸 수 있는 상태인지(키 또는 프록시 중 하나라도 있으면 true)
+export const geminiAvailable = () => Boolean(GEMINI.apiKey || GEMINI.proxyUrl);
+
+/* ----------------------------------------------------------------------------
+   영양정보 — 식약처 식품영양성분 OpenAPI(전국통합식품영양성분정보-음식).
+   ▸ data.go.kr 키는 절대 클라에 두지 않는다 → 항상 동일출처 프록시(/api/nutrition)로만.
+     (브라우저 직접호출은 CORS 차단 + 키 노출 → 프록시 필수. 키는 서버 NUTRITION_API_KEY.)
+   ▸ 데모 카탈로그는 빌드타임 리졸버로 이미 영양값이 채워져 있어 런타임 조회는
+     "영양값 없는 신규/동적 메뉴"의 폴백 보강용이다(있으면 그대로 사용).
+---------------------------------------------------------------------------- */
+export const NUTRITION = {
+  proxyUrl: env.VITE_NUTRITION_PROXY || "/api/nutrition", // 동일출처 서버리스 프록시
+  cache: true,
+};
+// 프록시 경로가 있으면 시도(로컬 dev 등 프록시 미가동 시엔 호출 실패→null 폴백)
+export const nutritionAvailable = () => Boolean(NUTRITION.proxyUrl);

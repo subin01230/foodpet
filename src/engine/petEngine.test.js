@@ -24,11 +24,30 @@ test("balanceScore 는 균형 잡힌 끼니에서 더 높다", () => {
 
 test("levelFromXp 는 XP 가 늘수록 레벨이 단조 증가", () => {
   let prev = 0;
-  for (const xp of [0, 50, 200, 500, 1000, 3000]) {
+  for (const xp of [0, 50000, 120000, 300000, 700000, 1200000]) {
     const { level } = levelFromXp(xp);
     assert.ok(level >= prev);
     prev = level;
   }
+});
+
+test("levelFromXp 는 10만원마다 레벨업하고 초과분을 다음 레벨로 이월", () => {
+  assert.deepEqual(levelFromXp(0), { level: 1, xpIntoLevel: 0, xpForNext: 100000 });
+  assert.equal(levelFromXp(99999).level, 1);
+  const at2 = levelFromXp(100000);
+  assert.equal(at2.level, 2);
+  assert.equal(at2.xpIntoLevel, 0);
+  const carried = levelFromXp(130000); // 10만 달성 + 3만 이월
+  assert.equal(carried.level, 2);
+  assert.equal(carried.xpIntoLevel, 30000);
+  assert.equal(carried.xpForNext, 100000);
+  assert.equal(levelFromXp(250000).level, 3); // 누적 25만 → 레벨3, 5만 이월
+});
+
+test("xpForOrder 는 주문 금액(price)을 그대로 XP 로 쓴다", () => {
+  assert.equal(xpForOrder({ price: 12000 }), 12000);
+  assert.equal(xpForOrder({ price: 0 }), 0);
+  assert.equal(xpForOrder({}), 0); // price 없는 레거시 주문 → 0
 });
 
 test("stageFromLevel 매핑", () => {

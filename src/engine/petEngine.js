@@ -49,18 +49,20 @@ export function balanceScore(n) {
   return Math.max(0, 1 - diff); // diff 0 → 1점
 }
 
+// 경험치 = 주문 금액(원). "무엇을 먹었나(영양)"가 아니라 "얼마를 썼나(결제액)"가
+// 성장 동력이다. 식약처 영양값은 추천·대시보드·건강 플래그에 계속 쓰이고, 성장 XP만
+// 결제액 기반으로 전환했다. (price 없는 레거시 주문은 0 처리 → 안전)
 export function xpForOrder(o) {
-  const n = normalizeNutrition(o);
-  const base = 30;
-  const balanceBonus = Math.round(balanceScore(n) * 25); // 0~25
-  const healthyBonus = n.kcal >= 300 && n.kcal <= 700 ? 8 : 0;
-  const fiberBonus = n.fiber >= MICRO_TARGET.fiber.good ? 5 : 0; // 식이섬유 챙기면 +5
-  return base + balanceBonus + healthyBonus + fiberBonus; // 대략 38~68
+  return Math.max(0, Math.round(o?.price ?? 0));
 }
 
-// 레벨 n → (n-1)에서 n 으로 갈 때 필요한 XP
-export function xpPerLevel(n) {
-  return 50 + 35 * (n - 1);
+// 레벨업에 필요한 누적 주문 금액(원). 레벨마다 10만원 '정액'이고,
+// 초과분은 levelFromXp 가 다음 레벨 경험치로 이월한다.
+export const XP_PER_LEVEL = 100000;
+
+// 레벨 n → (n-1)에서 n 으로 갈 때 필요한 XP(원). 정액제이므로 인자는 하위호환용.
+export function xpPerLevel() {
+  return XP_PER_LEVEL;
 }
 
 export function levelFromXp(totalXp) {
@@ -182,6 +184,13 @@ export function isUnsafe(food, allergies) {
 /* ----------------------------------------------------------------------------
    메인 집계 — 주문 목록 → 캐릭터/대시보드 상태
 ---------------------------------------------------------------------------- */
+// 메뉴명별 누적 주문 횟수 (유저런타임 familiarity 의 원천, 순수 함수)
+export function reorderCounts(orders = []) {
+  const m = {};
+  for (const o of orders) { if (o?.name) m[o.name] = (m[o.name] || 0) + 1; }
+  return m;
+}
+
 export function computeStats(orders) {
   const totals = sumNutrition(orders);
   const totalXp = orders.reduce((a, o) => a + xpForOrder(o), 0);
@@ -192,6 +201,7 @@ export function computeStats(orders) {
   return {
     totals,
     orderCount: orders.length,
+    reorderByName: reorderCounts(orders), // 메뉴명→누적주문수 (familiarity 산출 입력)
     totalXp,
     ...lv,
     stage,
