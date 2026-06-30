@@ -3,7 +3,7 @@
    ----------------------------------------------------------------------------
    LLM 없이도 돌아가는 데모용 흉내. classifyIntent/추천 풀/고정 응답을 묶어
    공통 인터페이스 respond() 로 노출합니다.
-   (나중에 localModelProvider 가 같은 인터페이스를 구현해 교체됩니다.)
+   (geminiProvider 가 같은 인터페이스를 구현하며, 키/실패 시 이 규칙으로 폴백합니다.)
 
    인터페이스:
      respond({ text, stats, foods, context, allergies }) => Promise<{
@@ -27,12 +27,14 @@ function guardNote(allergies) {
   return ` (🛡️ ${labels}는 빼고 골랐어!)`;
 }
 
-// 자동 날씨 한마디
+// 자동 날씨 한마디 — 미세먼지(외출 억제 서사) > 단기기상(비) > 한랭 > 무더위 > 더위
 function weatherNote(context) {
   const w = context?.weather;
   if (!w || w.loading) return "";
+  if (w.air?.pmRank >= 2) return " 미세먼지가 나쁘니까 나가지 말고 배달로 시켜먹자~";
   if (w.rainy) return " 비도 오니까 따뜻한 쪽으로~";
   if (w.cold) return " 날이 추워서 뜨끈한 걸로~";
+  if (w.muggy) return " 후텁지근하니까 시원하고 산뜻한 걸로~";
   if (w.hot) return " 더우니까 시원한 쪽으로~";
   return "";
 }

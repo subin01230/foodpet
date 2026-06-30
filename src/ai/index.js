@@ -4,11 +4,11 @@
 ============================================================================ */
 import { AI_PROVIDER } from "../config.js";
 import { ruleProvider } from "./ruleProvider.js";
-import { localModelProvider } from "./localModelProvider.js";
+import { geminiProvider } from "./geminiProvider.js";
 
 const PROVIDERS = {
   rule: ruleProvider,
-  local: localModelProvider,
+  gemini: geminiProvider, // 키/프록시 없으면 내부에서 규칙 기반으로 자동 폴백
 };
 
 export function getAIProvider() {

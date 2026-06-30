@@ -1,0 +1,98 @@
+/* ============================================================================
+   geminiClient — Gemini REST 호출 + 모델 폴백 체인 + JSON 스키마 + 캐싱
+   ----------------------------------------------------------------------------
+   provider(역할별 오케스트레이션)와 분리된 "얇은 통신 계층"입니다.
+   - 모델 ID 는 config.GEMINI 상수에서만 온다(앱은 모델명을 직접 알 필요 없음).
+   - 한 모델이 404(단종)/오류면 같은 역할의 다음 폴백 모델로 자동 재시도.
+   - schema 가 주어지면 responseSchema 로 "구조화 출력"을 강제 → 포맷 위반 ≈0.
+   - 같은 (model+system+user+schema) 요청은 인메모리 캐시로 재호출을 줄인다.
+
+   네트워크/키가 없으면 throw → 상위 provider 가 규칙 기반으로 폴백.
+============================================================================ */
+import { GEMINI } from "../config.js";
+
+// ── 인메모리 캐시 (간단 LRU 흉내: 상한 초과 시 가장 오래된 것 제거) ───────────
+const _cache = new Map();
+const CACHE_MAX = 200;
+function cacheGet(key) {
+  if (!GEMINI.cache) return undefined;
+  if (!_cache.has(key)) return undefined;
+  const v = _cache.get(key);
+  _cache.delete(key); _cache.set(key, v); // 최근 사용으로 갱신
+  return v;
+}
+function cacheSet(key, val) {
+  if (!GEMINI.cache) return;
+  _cache.set(key, val);
+  if (_cache.size > CACHE_MAX) _cache.delete(_cache.keys().next().value);
+}
+export function clearGeminiCache() { _cache.clear(); }
+
+// ── 요청 URL: 프록시가 있으면 프록시, 없으면 공식 엔드포인트 + 키 ─────────────
+function endpointFor(model) {
+  if (GEMINI.proxyUrl) {
+    // 프록시(서버리스 함수): 키는 서버측에만. model 은 쿼리로 전달(경로 콜론 회피).
+    const base = GEMINI.proxyUrl.replace(/\/$/, "");
+    return `${base}?model=${encodeURIComponent(model)}`;
+  }
+  return `${GEMINI.endpoint}/models/${model}:generateContent?key=${GEMINI.apiKey}`;
+}
+
+// 단일 모델 1회 호출. 실패 시 throw(상태코드 포함).
+async function callOnce({ model, system, user, schema, signal }) {
+  const body = {
+    contents: [{ role: "user", parts: [{ text: user }] }],
+    generationConfig: schema
+      ? { responseMimeType: "application/json", responseSchema: schema, temperature: 0.7 }
+      : { temperature: 0.9 },
+  };
+  if (system) body.systemInstruction = { parts: [{ text: system }] };
+
+  const res = await fetch(endpointFor(model), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok) {
+    const err = new Error(`Gemini ${res.status} (${model})`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") ?? "";
+  if (!text) throw new Error(`Gemini 빈 응답 (${model})`);
+  return schema ? JSON.parse(text) : text.trim();
+}
+
+/* role: 'dialogue' | 'rerank' | 'special'
+   → config.GEMINI.fallback[role] 의 모델들을 앞에서부터 시도.
+   404(단종) 또는 5xx 면 다음 모델로 폴백, 그 외 오류(4xx)는 즉시 throw.
+   반환: schema 있으면 파싱된 객체, 없으면 텍스트. 모두 실패하면 throw. */
+export async function callGemini(role, { system, user, schema, signal } = {}) {
+  if (!GEMINI.apiKey && !GEMINI.proxyUrl) {
+    throw new Error("Gemini 키/프록시 미설정");
+  }
+  const chain = GEMINI.fallback?.[role] || [GEMINI.models?.[role]].filter(Boolean);
+  if (!chain.length) throw new Error(`알 수 없는 역할: ${role}`);
+
+  const cacheKey = JSON.stringify({ role, system, user, schema });
+  const hit = cacheGet(cacheKey);
+  if (hit !== undefined) return hit;
+
+  let lastErr;
+  for (const model of chain) {
+    try {
+      const out = await callOnce({ model, system, user, schema, signal });
+      cacheSet(cacheKey, out);
+      return out;
+    } catch (e) {
+      lastErr = e;
+      // 단종(404)/서버오류(5xx)면 다음 모델로. 그 외(키오류 401/요청오류 400)는 중단.
+      const retriable = e.status === 404 || (e.status >= 500 && e.status < 600);
+      if (!retriable) break;
+      console.warn(`[gemini] ${model} 폴백:`, e.message);
+    }
+  }
+  throw lastErr || new Error("Gemini 호출 실패");
+}

@@ -18,7 +18,7 @@ import { drawWheel, winnerIndex } from "../engine/rouletteWheel.js";
 const SPIN_LINES = ["두구두구…!", "뭐가 나올까~", "긴장된다…", "잘 골라줄게!"];
 function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
+export default function RouletteModal({ pool, stats, intro, reason, onPick, onClose }) {
   const canvasRef = useRef(null);
   const angleRef = useRef(Math.random() * 2 * Math.PI);
   const rafRef = useRef(0);
@@ -117,6 +117,9 @@ export default function RouletteModal({ pool, stats, intro, onPick, onClose }) {
           )}
         </div>
 
+        {/* Gemini 재정렬 근거 — "왜 이 순서인지"(감정 반영). 설명가능 추천을 화면에 노출. */}
+        {reason && <div style={W.reason}>🤖 {reason}</div>}
+
         {!result && (
           <button style={{ ...S.modalPrimary, width: "100%", opacity: spinning ? 0.6 : 1 }} onClick={spin} disabled={spinning}>
             {spinning ? "돌리는 중…" : "돌리기! 🎡"}
@@ -191,6 +194,8 @@ const W = {
     width: 0, height: 0, borderTop: "6px solid transparent", borderBottom: "6px solid transparent",
     borderLeft: "8px solid #fff",
   },
+
+  reason: { fontSize: 11.5, fontWeight: 600, color: "#475569", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 11px", marginBottom: 12, lineHeight: 1.4, textAlign: "center" },
 
   result: { textAlign: "center", marginBottom: 14 },
   resName: { fontSize: 20, fontWeight: 800, color: "#1e293b", marginBottom: 4 },
