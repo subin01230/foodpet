@@ -8,6 +8,7 @@
    ⚠️ 키/시크릿은 코드에 하드코딩하지 않습니다. .env(=.gitignore) 로만 주입.
 ============================================================================ */
 import { GWANGJU_FOODS, GWANGJU_ORDERS, GWANGJU_SHOPS } from "./gwangjuShops.js";
+import { enrichFood } from "./nutritionApi.js";
 
 const SUPABASE_URL = import.meta.env?.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY;
@@ -53,4 +54,16 @@ const supabaseSource = {
   },
 };
 
-export const dataSource = USING_SUPABASE ? supabaseSource : mockSource;
+const baseSource = USING_SUPABASE ? supabaseSource : mockSource;
+
+// 영양값(kcal) 없는 음식만 식약처 API(프록시)로 보강. 데모 카탈로그는 전부 채워져 있어 호출 0.
+async function enrichFoods(foods) {
+  if (!foods?.some((f) => f.kcal == null)) return foods; // 보강 불필요 → 그대로
+  return Promise.all(foods.map(enrichFood));
+}
+
+export const dataSource = {
+  getFoods: async () => enrichFoods(await baseSource.getFoods()),
+  getOrders: () => baseSource.getOrders(),
+  getShops: () => baseSource.getShops(),
+};

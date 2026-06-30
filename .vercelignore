@@ -1,0 +1,5 @@
+# 로컬 비밀(.env*)은 배포 업로드에서 제외 — 키는 Vercel 환경변수로만(서버측 GEMINI_API_KEY).
+# VITE_ 접두사 변수는 빌드시 클라 번들에 인라인되므로, 로컬 .env 가 올라가면 키가 노출된다.
+.env
+.env.*
+!.env.example

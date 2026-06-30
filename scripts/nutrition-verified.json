@@ -1,0 +1,1017 @@
+[
+  {
+    "menu": "손칼국수",
+    "cat": "면",
+    "matched": "칼국수",
+    "via": "칼국수",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 700,
+    "per100g": {
+      "kcal": 77,
+      "carbs": 14.9,
+      "protein": 3.3,
+      "fat": 0.49,
+      "sodium": 220,
+      "sugar": 0,
+      "fiber": 1.6
+    },
+    "perServing": {
+      "kcal": 539,
+      "carbs": 104,
+      "protein": 23,
+      "fat": 3,
+      "sodium": 1540,
+      "sugar": 0,
+      "fiber": 11
+    },
+    "note": "칼국수와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "손수제비",
+    "cat": "면",
+    "matched": "생 손수제비",
+    "via": "손수제비",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 400,
+    "per100g": {
+      "kcal": 278,
+      "carbs": 60.5,
+      "protein": 6.6,
+      "fat": 1,
+      "sodium": 400,
+      "sugar": 3.6,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 1112,
+      "carbs": 242,
+      "protein": 26,
+      "fat": 4,
+      "sodium": 1600,
+      "sugar": 14,
+      "fiber": null
+    },
+    "note": "수제비와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "여름 콩국수",
+    "cat": "면",
+    "matched": "콩국수",
+    "via": "콩국수",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 800,
+    "per100g": {
+      "kcal": 81,
+      "carbs": 8.92,
+      "protein": 3.9,
+      "fat": 3.35,
+      "sodium": 67,
+      "sugar": 0.24,
+      "fiber": 1.9
+    },
+    "perServing": {
+      "kcal": 648,
+      "carbs": 71,
+      "protein": 31,
+      "fat": 27,
+      "sodium": 536,
+      "sugar": 2,
+      "fiber": 15
+    },
+    "note": "콩국수와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "돈코츠 라멘",
+    "cat": "면",
+    "matched": "라멘_간편조리세트_매운돈코츠라멘",
+    "via": "라멘",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 1669,
+    "per100g": {
+      "kcal": 91,
+      "carbs": 7.38,
+      "protein": 3.82,
+      "fat": 5.09,
+      "sodium": 427,
+      "sugar": 1.17,
+      "fiber": 1.7
+    },
+    "perServing": {
+      "kcal": 1519,
+      "carbs": 123,
+      "protein": 64,
+      "fat": 85,
+      "sodium": 7127,
+      "sugar": 20,
+      "fiber": 28
+    },
+    "note": "간편조리세트보다 일반 라멘 데이터가 적절합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "가케 우동",
+    "cat": "면",
+    "matched": "우동_일식",
+    "via": "우동",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 800,
+    "per100g": {
+      "kcal": 158,
+      "carbs": 30.48,
+      "protein": 1.78,
+      "fat": 3.22,
+      "sodium": 157,
+      "sugar": 0.02,
+      "fiber": 0.8
+    },
+    "perServing": {
+      "kcal": 1264,
+      "carbs": 244,
+      "protein": 14,
+      "fat": 26,
+      "sodium": 1256,
+      "sugar": 0,
+      "fiber": 6
+    },
+    "note": "일식 우동과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "모듬초밥",
+    "cat": "밥",
+    "matched": "초밥_모듬",
+    "via": "초밥",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 380,
+    "per100g": {
+      "kcal": 160,
+      "carbs": 26.72,
+      "protein": 9.66,
+      "fat": 1.59,
+      "sodium": 142,
+      "sugar": 1.4,
+      "fiber": 2
+    },
+    "perServing": {
+      "kcal": 608,
+      "carbs": 102,
+      "protein": 37,
+      "fat": 6,
+      "sodium": 540,
+      "sugar": 5,
+      "fiber": 8
+    },
+    "note": "모듬초밥과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "회덮밥",
+    "cat": "밥",
+    "matched": "회덮밥_모듬",
+    "via": "회덮밥",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 410,
+    "per100g": {
+      "kcal": 145,
+      "carbs": 17.76,
+      "protein": 9.1,
+      "fat": 4.15,
+      "sodium": 155,
+      "sugar": 3.07,
+      "fiber": 1.2
+    },
+    "perServing": {
+      "kcal": 595,
+      "carbs": 73,
+      "protein": 37,
+      "fat": 17,
+      "sodium": 636,
+      "sugar": 13,
+      "fiber": 5
+    },
+    "note": "회덮밥과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "치즈 떡볶이",
+    "cat": "분식",
+    "matched": "떡볶이",
+    "via": "떡볶이",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 180,
+    "per100g": {
+      "kcal": 144,
+      "carbs": 25.96,
+      "protein": 3.51,
+      "fat": 2.96,
+      "sodium": 391,
+      "sugar": 4.4,
+      "fiber": 1
+    },
+    "perServing": {
+      "kcal": 259,
+      "carbs": 47,
+      "protein": 6,
+      "fat": 5,
+      "sodium": 704,
+      "sugar": 8,
+      "fiber": 2
+    },
+    "note": "떡볶이와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "충무김밥",
+    "cat": "밥",
+    "matched": "충무김밥",
+    "via": "충무김밥",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 400,
+    "per100g": {
+      "kcal": 146,
+      "carbs": 27.29,
+      "protein": 5.86,
+      "fat": 1.49,
+      "sodium": 324,
+      "sugar": 4.3,
+      "fiber": 2.1
+    },
+    "perServing": {
+      "kcal": 584,
+      "carbs": 109,
+      "protein": 23,
+      "fat": 6,
+      "sodium": 1296,
+      "sugar": 17,
+      "fiber": 8
+    },
+    "note": "충무김밥과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "비빔국수",
+    "cat": "면",
+    "matched": "국수_비빔국수",
+    "via": "비빔국수",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 500,
+    "per100g": {
+      "kcal": 102,
+      "carbs": 20.47,
+      "protein": 3.01,
+      "fat": 0.95,
+      "sodium": 239,
+      "sugar": 4.11,
+      "fiber": 1.4
+    },
+    "perServing": {
+      "kcal": 510,
+      "carbs": 102,
+      "protein": 15,
+      "fat": 5,
+      "sodium": 1195,
+      "sugar": 21,
+      "fiber": 7
+    },
+    "note": "비빔국수와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "페퍼로니 화덕피자",
+    "cat": "피자",
+    "matched": "피자_콤비네이션피자",
+    "via": "피자",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 200,
+    "per100g": {
+      "kcal": 274,
+      "carbs": 25.54,
+      "protein": 10.68,
+      "fat": 14.36,
+      "sodium": 441,
+      "sugar": 4.85,
+      "fiber": 2.6
+    },
+    "perServing": {
+      "kcal": 548,
+      "carbs": 51,
+      "protein": 21,
+      "fat": 29,
+      "sodium": 882,
+      "sugar": 10,
+      "fiber": 5
+    },
+    "note": "콤비네이션 피자보다 일반 피자 데이터가 적절합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "트러플 크림 파스타",
+    "cat": "면",
+    "matched": "스파게티_간편조리세트_쉬림프 크림파스타",
+    "via": "크림파스타",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 790,
+    "per100g": {
+      "kcal": 226,
+      "carbs": 13.06,
+      "protein": 4.81,
+      "fat": 17.21,
+      "sodium": 226,
+      "sugar": 1.98,
+      "fiber": 1.3
+    },
+    "perServing": {
+      "kcal": 1785,
+      "carbs": 103,
+      "protein": 38,
+      "fat": 136,
+      "sodium": 1785,
+      "sugar": 16,
+      "fiber": 10
+    },
+    "note": "간편조리세트보다 일반 크림파스타 데이터가 적절합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "닭가슴살 샐러드",
+    "cat": "샐러드",
+    "matched": "The더건강한닭가슴살샐러드톡톡",
+    "via": "닭가슴살샐러드",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 96,
+    "per100g": {
+      "kcal": 172,
+      "carbs": 4.17,
+      "protein": 15.63,
+      "fat": 10.42,
+      "sodium": 552,
+      "sugar": 2.08,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 165,
+      "carbs": 4,
+      "protein": 15,
+      "fat": 10,
+      "sodium": 530,
+      "sugar": 2,
+      "fiber": null
+    },
+    "note": "감자 샐러드와는 영양 성분이 크게 다릅니다.",
+    "resolved": true
+  },
+  {
+    "menu": "연어 포케",
+    "cat": "샐러드",
+    "matched": "aube연어샐러드",
+    "via": "연어샐러드",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 230,
+    "per100g": {
+      "kcal": 167,
+      "carbs": 3.91,
+      "protein": 4.78,
+      "fat": 14.78,
+      "sodium": 213,
+      "sugar": 2.17,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 384,
+      "carbs": 9,
+      "protein": 11,
+      "fat": 34,
+      "sodium": 490,
+      "sugar": 5,
+      "fiber": null
+    },
+    "note": "두부 포케와는 영양 성분이 다릅니다.",
+    "resolved": true
+  },
+  {
+    "menu": "그릭요거트볼",
+    "cat": "샐러드",
+    "matched": "찹쌀떡_요아정 딸기요거트크림 찹쌀떡",
+    "via": "요거트",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 200,
+    "per100g": {
+      "kcal": 238,
+      "carbs": 45,
+      "protein": 2.5,
+      "fat": 5.25,
+      "sodium": 200,
+      "sugar": 7.5,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 476,
+      "carbs": 90,
+      "protein": 5,
+      "fat": 11,
+      "sodium": 400,
+      "sugar": 15,
+      "fiber": null
+    },
+    "note": "찹쌀떡과는 영양 성분이 전혀 다릅니다.",
+    "resolved": true
+  },
+  {
+    "menu": "순대국밥",
+    "cat": "국탕",
+    "matched": "얼큰 순댓국",
+    "via": "순댓국",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 400,
+    "per100g": {
+      "kcal": 76,
+      "carbs": 3.75,
+      "protein": 5.14,
+      "fat": 4.56,
+      "sodium": 504,
+      "sugar": 0.34,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 304,
+      "carbs": 15,
+      "protein": 21,
+      "fat": 18,
+      "sodium": 2016,
+      "sugar": 1,
+      "fiber": null
+    },
+    "note": "순댓국과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "얼큰 된장찌개",
+    "cat": "국탕",
+    "matched": "된장찌개",
+    "via": "된장찌개",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 200,
+    "per100g": {
+      "kcal": 46,
+      "carbs": 4.44,
+      "protein": 3.38,
+      "fat": 1.63,
+      "sodium": 318,
+      "sugar": 0,
+      "fiber": 1.6
+    },
+    "perServing": {
+      "kcal": 92,
+      "carbs": 9,
+      "protein": 7,
+      "fat": 3,
+      "sodium": 636,
+      "sugar": 0,
+      "fiber": 3
+    },
+    "note": "된장찌개와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "제육덮밥",
+    "cat": "밥",
+    "matched": "당뇨케어 매콤오징어제육덮밥",
+    "via": "제육덮밥",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 273,
+    "per100g": {
+      "kcal": 161,
+      "carbs": 17.22,
+      "protein": 6.59,
+      "fat": 7.33,
+      "sodium": 139,
+      "sugar": 1.47,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 440,
+      "carbs": 47,
+      "protein": 18,
+      "fat": 20,
+      "sodium": 379,
+      "sugar": 4,
+      "fiber": null
+    },
+    "note": "제육덮밥과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "옛날 짜장면",
+    "cat": "면",
+    "matched": "짜장면",
+    "via": "짜장면",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 600,
+    "per100g": {
+      "kcal": 153,
+      "carbs": 29.14,
+      "protein": 5.3,
+      "fat": 2.57,
+      "sodium": 411,
+      "sugar": 2.9,
+      "fiber": 3.2
+    },
+    "perServing": {
+      "kcal": 918,
+      "carbs": 175,
+      "protein": 32,
+      "fat": 15,
+      "sodium": 2466,
+      "sugar": 17,
+      "fiber": 19
+    },
+    "note": "짜장면과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "삼선짬뽕",
+    "cat": "면",
+    "matched": "짬뽕밥",
+    "via": "짬뽕",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 900,
+    "per100g": {
+      "kcal": 72,
+      "carbs": 11.65,
+      "protein": 3.2,
+      "fat": 1.4,
+      "sodium": 234,
+      "sugar": 1.34,
+      "fiber": 1.4
+    },
+    "perServing": {
+      "kcal": 648,
+      "carbs": 105,
+      "protein": 29,
+      "fat": 13,
+      "sodium": 2106,
+      "sugar": 12,
+      "fiber": 13
+    },
+    "note": "짬뽕밥보다 면이 포함된 짬뽕 데이터가 적절합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "찹쌀 탕수육",
+    "cat": "튀김",
+    "matched": "탕수육_새우",
+    "via": "탕수육",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 200,
+    "per100g": {
+      "kcal": 116,
+      "carbs": 13.02,
+      "protein": 6.65,
+      "fat": 4.2,
+      "sodium": 492,
+      "sugar": 6.44,
+      "fiber": 2.1
+    },
+    "perServing": {
+      "kcal": 232,
+      "carbs": 26,
+      "protein": 13,
+      "fat": 8,
+      "sodium": 984,
+      "sugar": 13,
+      "fiber": 4
+    },
+    "note": "탕수육과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "마라탕",
+    "cat": "국탕",
+    "matched": "마라탕_간편조리세트_마라탕",
+    "via": "마라탕",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 873,
+    "per100g": {
+      "kcal": 88,
+      "carbs": 5.72,
+      "protein": 4.64,
+      "fat": 5.15,
+      "sodium": 425,
+      "sugar": 1.92,
+      "fiber": 3.7
+    },
+    "perServing": {
+      "kcal": 768,
+      "carbs": 50,
+      "protein": 41,
+      "fat": 45,
+      "sodium": 3710,
+      "sugar": 17,
+      "fiber": 32
+    },
+    "note": "마라탕과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "바삭 후라이드",
+    "cat": "튀김",
+    "matched": "닭튀김_날개",
+    "via": "닭튀김",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 200,
+    "per100g": {
+      "kcal": 257,
+      "carbs": 10.49,
+      "protein": 17.17,
+      "fat": 16.27,
+      "sodium": 269,
+      "sugar": 0,
+      "fiber": 1.2
+    },
+    "perServing": {
+      "kcal": 514,
+      "carbs": 21,
+      "protein": 34,
+      "fat": 33,
+      "sodium": 538,
+      "sugar": 0,
+      "fiber": 2
+    },
+    "note": "닭튀김과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "치즈버거 세트",
+    "cat": "버거",
+    "matched": "버거_더블 클래식치즈버거",
+    "via": "치즈버거",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 213,
+    "per100g": {
+      "kcal": 343,
+      "carbs": null,
+      "protein": 11.9,
+      "fat": null,
+      "sodium": 521,
+      "sugar": 2.82,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 731,
+      "carbs": null,
+      "protein": 25,
+      "fat": null,
+      "sodium": 1110,
+      "sugar": 6,
+      "fiber": null
+    },
+    "note": "치즈버거와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "야식 순대국밥",
+    "cat": "국탕",
+    "matched": "얼큰 순댓국",
+    "via": "순댓국",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 400,
+    "per100g": {
+      "kcal": 76,
+      "carbs": 3.75,
+      "protein": 5.14,
+      "fat": 4.56,
+      "sodium": 504,
+      "sugar": 0.34,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 304,
+      "carbs": 15,
+      "protein": 21,
+      "fat": 18,
+      "sodium": 2016,
+      "sugar": 1,
+      "fiber": null
+    },
+    "note": "순댓국과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "김치찌개",
+    "cat": "국탕",
+    "matched": "김치찌개_꽁치",
+    "via": "김치찌개",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 270,
+    "per100g": {
+      "kcal": 89,
+      "carbs": 3.54,
+      "protein": 7.14,
+      "fat": 5.18,
+      "sodium": 249,
+      "sugar": 0.7,
+      "fiber": 2.6
+    },
+    "perServing": {
+      "kcal": 240,
+      "carbs": 10,
+      "protein": 19,
+      "fat": 14,
+      "sodium": 672,
+      "sugar": 2,
+      "fiber": 7
+    },
+    "note": "김치찌개와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "얼큰 칼칼우동",
+    "cat": "면",
+    "matched": "우동_일식",
+    "via": "우동",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 800,
+    "per100g": {
+      "kcal": 158,
+      "carbs": 30.48,
+      "protein": 1.78,
+      "fat": 3.22,
+      "sodium": 157,
+      "sugar": 0.02,
+      "fiber": 0.8
+    },
+    "perServing": {
+      "kcal": 1264,
+      "carbs": 244,
+      "protein": 14,
+      "fat": 26,
+      "sodium": 1256,
+      "sugar": 0,
+      "fiber": 6
+    },
+    "note": "우동과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "아보카도 토스트",
+    "cat": "빵",
+    "matched": "샌드위치_인절미 토스트",
+    "via": "토스트",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 85,
+    "per100g": {
+      "kcal": 301,
+      "carbs": null,
+      "protein": 5.88,
+      "fat": null,
+      "sodium": 184,
+      "sugar": 2.35,
+      "fiber": null
+    },
+    "perServing": {
+      "kcal": 256,
+      "carbs": null,
+      "protein": 5,
+      "fat": null,
+      "sodium": 156,
+      "sugar": 2,
+      "fiber": null
+    },
+    "note": "인절미 토스트와는 영양 성분이 다릅니다.",
+    "resolved": true
+  },
+  {
+    "menu": "에그 샌드위치",
+    "cat": "빵",
+    "matched": "샌드위치_닭가슴살",
+    "via": "샌드위치",
+    "corrected": true,
+    "validBefore": false,
+    "portionG": 230,
+    "per100g": {
+      "kcal": 240,
+      "carbs": 20.96,
+      "protein": 12.18,
+      "fat": 11.92,
+      "sodium": 438,
+      "sugar": 3.09,
+      "fiber": 2.4
+    },
+    "perServing": {
+      "kcal": 552,
+      "carbs": 48,
+      "protein": 28,
+      "fat": 27,
+      "sodium": 1007,
+      "sugar": 7,
+      "fiber": 6
+    },
+    "note": "닭가슴살 샌드위치와는 영양 성분이 다릅니다.",
+    "resolved": true
+  },
+  {
+    "menu": "전복죽",
+    "cat": "죽",
+    "matched": "전복죽",
+    "via": "전복죽",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 400,
+    "per100g": {
+      "kcal": 79,
+      "carbs": 9.62,
+      "protein": 1.82,
+      "fat": 3.73,
+      "sodium": 158,
+      "sugar": 0,
+      "fiber": 1.6
+    },
+    "perServing": {
+      "kcal": 316,
+      "carbs": 38,
+      "protein": 7,
+      "fat": 15,
+      "sodium": 632,
+      "sugar": 0,
+      "fiber": 6
+    },
+    "note": "전복죽과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "평양 물냉면",
+    "cat": "면",
+    "matched": "냉면_물냉면",
+    "via": "물냉면",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 700,
+    "per100g": {
+      "kcal": 55,
+      "carbs": 10.31,
+      "protein": 1.96,
+      "fat": 0.64,
+      "sodium": 161,
+      "sugar": 4.52,
+      "fiber": 0.3
+    },
+    "perServing": {
+      "kcal": 385,
+      "carbs": 72,
+      "protein": 14,
+      "fat": 4,
+      "sodium": 1127,
+      "sugar": 32,
+      "fiber": 2
+    },
+    "note": "물냉면과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "콩국수",
+    "cat": "면",
+    "matched": "콩국수",
+    "via": "콩국수",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 800,
+    "per100g": {
+      "kcal": 81,
+      "carbs": 8.92,
+      "protein": 3.9,
+      "fat": 3.35,
+      "sodium": 67,
+      "sugar": 0.24,
+      "fiber": 1.9
+    },
+    "perServing": {
+      "kcal": 648,
+      "carbs": 71,
+      "protein": 31,
+      "fat": 27,
+      "sodium": 536,
+      "sugar": 2,
+      "fiber": 15
+    },
+    "note": "콩국수와 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "비빔냉면",
+    "cat": "면",
+    "matched": "냉면_비빔냉면",
+    "via": "비빔냉면",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 500,
+    "per100g": {
+      "kcal": 100,
+      "carbs": 13.35,
+      "protein": 5.67,
+      "fat": 2.64,
+      "sodium": 177,
+      "sugar": 4.02,
+      "fiber": 1.5
+    },
+    "perServing": {
+      "kcal": 500,
+      "carbs": 67,
+      "protein": 28,
+      "fat": 13,
+      "sodium": 885,
+      "sugar": 20,
+      "fiber": 8
+    },
+    "note": "비빔냉면과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "앞다리 족발",
+    "cat": "고기",
+    "matched": "족발",
+    "via": "족발",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 250,
+    "per100g": {
+      "kcal": 233,
+      "carbs": 0.93,
+      "protein": 26.04,
+      "fat": 13.91,
+      "sodium": 345,
+      "sugar": 0,
+      "fiber": 2.3
+    },
+    "perServing": {
+      "kcal": 583,
+      "carbs": 2,
+      "protein": 65,
+      "fat": 35,
+      "sodium": 863,
+      "sugar": 0,
+      "fiber": 6
+    },
+    "note": "족발과 영양 성분이 유사합니다.",
+    "resolved": true
+  },
+  {
+    "menu": "부대찌개",
+    "cat": "국탕",
+    "matched": "부대찌개",
+    "via": "부대찌개",
+    "corrected": false,
+    "validBefore": true,
+    "portionG": 600,
+    "per100g": {
+      "kcal": 123,
+      "carbs": 10.27,
+      "protein": 5.86,
+      "fat": 6.49,
+      "sodium": 239,
+      "sugar": 0.18,
+      "fiber": 2.3
+    },
+    "perServing": {
+      "kcal": 738,
+      "carbs": 62,
+      "protein": 35,
+      "fat": 39,
+      "sodium": 1434,
+      "sugar": 1,
+      "fiber": 14
+    },
+    "note": "부대찌개와 영양 성분이 유사합니다.",
+    "resolved": true
+  }
+]
