@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildRecommendedPool, classifyIntent } from "./rouletteEngine.js";
+import { buildRecommendedPool, classifyIntent, scoreCandidate } from "./rouletteEngine.js";
 import { computeStats } from "./petEngine.js";
 import { MOCK_FOODS, MOCK_ORDERS } from "../data/foods.js";
 
@@ -73,6 +73,32 @@ test("알레르기 가드레일은 위험 음식을 전면 제외", () => {
       assert.equal(hits.length, 0, `${f.name}이 알레르기 가드레일을 뚫음`);
     }
   }
+});
+
+test("classifyIntent 는 추천 의도에서도 텍스트 감정을 함께 반환(B6)", () => {
+  const r = classifyIntent("스트레스 받는데 메뉴 추천해줘");
+  assert.equal(r.type, "recommend");
+  assert.equal(r.emotion, "스트레스");
+  // 감정만 있고 의도 키워드 없으면 공감
+  assert.equal(classifyIntent("오늘 너무 우울해").type, "empathy");
+});
+
+test("변수 충돌(P1-1): 더운+비 오는 날엔 단기기상(비)이 우선 — 따뜻한 메뉴 가중↑", () => {
+  const ctx = { weather: { hot: true, rainy: true, loading: false } };
+  const warm = { name: "칼국수", warm: true, weather: ["rain"], kcal: 500, sodium: 900, sugar: 2 };
+  const cold = { name: "물냉면", warm: false, weather: ["hot"], kcal: 450, sodium: 800, sugar: 4 };
+  const wWarm = scoreCandidate(warm, { context: ctx, stats }).contributions.weather;
+  const wCold = scoreCandidate(cold, { context: ctx, stats }).contributions.weather;
+  assert.ok(wWarm > wCold, `비 오는 날엔 따뜻한 메뉴 우선이어야 함 (warm=${wWarm}, cold=${wCold})`);
+});
+
+test("무더위(불쾌지수↑)엔 시원·산뜻한 메뉴가 무겁고 따뜻한 메뉴보다 가중↑", () => {
+  const ctx = { weather: { muggy: true, hot: true, rainy: false, loading: false } };
+  const cool = { name: "물냉면", warm: false, weather: ["hot"], kcal: 450, sodium: 800, sugar: 4 };
+  const heavyWarm = { name: "부대찌개", warm: true, weather: ["any"], kcal: 760, sodium: 1600, sugar: 6 };
+  const wCool = scoreCandidate(cool, { context: ctx, stats }).contributions.weather;
+  const wWarm = scoreCandidate(heavyWarm, { context: ctx, stats }).contributions.weather;
+  assert.ok(wCool > wWarm, `무더위엔 시원한 메뉴가 우선이어야 함 (cool=${wCool}, warm=${wWarm})`);
 });
 
 test("기분(스트레스)에 어울리는 메뉴가 강하게 가중", () => {

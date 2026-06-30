@@ -11,6 +11,7 @@
 
 import { analyzeDeficiency, isUnsafe } from "./petEngine.js";
 import { emotionAxisScore } from "./emotionPrior.js";
+import { deriveSensory } from "./foodFeatures.js";
 
 // 음성/텍스트 → 감정 어휘
 export const EMOTION_LEXICON = {
@@ -23,12 +24,16 @@ export const EMOTION_LEXICON = {
 
 export function classifyIntent(text) {
   const t = (text || "").toLowerCase();
-  if (/룰렛|돌려|골라|뭐\s*먹|메뉴\s*골/.test(t)) return { type: "roulette" };
-  if (/추천|메뉴|뭐\s*있|먹을\s*거/.test(t)) return { type: "recommend" };
+  // 의도(룰렛/추천)로 분류되더라도 발화 속 감정을 함께 추출해 반환(B6).
+  //  "스트레스 받는데 추천해줘" → {type:"recommend", emotion:"스트레스"}.
+  //  추측 가점이 아니라 실제 발화 신호이므로 거버넌스 §9와 충돌하지 않는다.
+  let emotion = null;
   for (const key of Object.keys(EMOTION_LEXICON)) {
-    if (t.includes(key)) return { type: "empathy", emotion: EMOTION_LEXICON[key] };
+    if (t.includes(key)) { emotion = EMOTION_LEXICON[key]; break; }
   }
-  return { type: "empathy", emotion: null };
+  if (/룰렛|돌려|골라|뭐\s*먹|메뉴\s*골/.test(t)) return { type: "roulette", emotion };
+  if (/추천|메뉴|뭐\s*있|먹을\s*거/.test(t)) return { type: "recommend", emotion };
+  return { type: "empathy", emotion };
 }
 
 /* ----------------------------------------------------------------------------
@@ -36,6 +41,15 @@ export function classifyIntent(text) {
    "0이면 절대 안 뽑힘"이 되지 않도록 모든 음식에 작은 베이스 점수를 부여해
    매번 색다른 메뉴도 가끔 끼어들 수 있게 한다.
 ---------------------------------------------------------------------------- */
+/* 유저-메뉴 익숙도(0~1) — 누적 재주문 3회+ 를 완전 익숙으로 본다.
+   이력이 없으면(신규/cold-start) undefined → 불안 익숙함 가점 보류(추측 가점 금지, 거버넌스 §9). */
+export function familiarityFor(food, stats) {
+  const counts = stats?.reorderByName;
+  if (!counts || !stats?.orderCount) return undefined;
+  const n = counts[food?.name] || 0;
+  return Math.min(1, n / 3);
+}
+
 /* 후보 점수 = 축별 기여도(base/weather/time/emotion/nutrition) + 합계 + 감정 근거.
    기여도 분해(기준 §5)는 설명가능성 + 추후 Gemini 재정렬 페이로드(§8)에 쓰인다.
    날씨·시간·영양 가중치는 기존과 동일. 감정 축만 'mood 태그(하위호환) + sensory 술어(근거)'로 격상. */
@@ -51,21 +65,38 @@ export function scoreCandidate(food, { emotion, context, stats } = {}) {
   if (emotion) {
     if (food.mood?.includes(emotion)) c.emotion += 8;
     else if (food.mood?.includes("위로")) c.emotion += 3;
-    const ax = emotionAxisScore(food, emotion);
+    const familiarity = familiarityFor(food, stats); // 유저-메뉴 익숙도(불안 1순위 신호)
+    const ax = emotionAxisScore(food, emotion, { familiarity });
     c.emotion += ax.score;
     emotionWhy = ax.why;
   }
 
-  // 2) 날씨
+  // 2) 날씨 — 변수 충돌 해소(P1-1): 단기 기상 이벤트(비/눈) > 기온/무더위 베이스.
+  //    독립 가산이 아니라 "오늘의 모드"를 하나 골라(acute → muggy/hot → cold) 우열을
+  //    설계로 고정한다. 무더위·미세먼지 감각 판정은 deriveSensory 파생으로 재태깅 없이 흡수.
   const w = context?.weather;
   if (w && !w.loading) {
     const tags = food.weather || ["any"];
-    if (w.rainy && tags.includes("rain")) c.weather += 7;
-    if (w.cold && tags.includes("cold")) c.weather += 7;
-    if (w.hot && tags.includes("hot")) c.weather += 7;
+    const s = deriveSensory(food);
+    const acute = w.rainy || w.kind === "snow"; // 비/눈 = 단기 이벤트 우선
+
+    if (acute) {
+      // 비/눈 오는 날: '비 모드'가 더위 모드를 누른다 → 따뜻·국물 우선
+      if (tags.includes("rain") || food.warm) c.weather += 7;
+      if (s.temperature === "cold") c.weather -= 2;
+    } else if (w.muggy || w.hot) {
+      // 무덥고 습함(불쾌지수↑) → 수분감·시원·담백 (냉면류는 temperature:"cold"로 1순위 포착, B5)
+      if (s.temperature === "cold" || tags.includes("hot")) c.weather += 5;
+      if (s.textures.includes("fresh")) c.weather += 3;   // 샐러드·회·냉채(보너스)
+      if (s.heaviness >= 4) c.weather -= 3;                // 기름지고 무거운 건 감점
+      if (food.warm) c.weather -= 3;
+    } else if (w.cold) {
+      if (tags.includes("cold")) c.weather += 7;
+      if (!food.warm) c.weather -= 2;
+    }
     if (tags.includes("any")) c.weather += 1;
-    if (w.hot && food.warm) c.weather -= 3;
-    if (w.cold && !food.warm) c.weather -= 2;
+    // 미세먼지 '나쁨'(pmRank≥2): 데모 메뉴 전부가 배달이라 점수 차등 불가(B2) → 가점 없음.
+    //   미세먼지 가치는 ruleProvider.weatherNote / Gemini 페이로드의 '설명 서사'로만 표현.
   }
 
   // 3) 시간(끼니대)

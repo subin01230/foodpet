@@ -33,6 +33,13 @@ test("불안 = 순하고 자극 낮은 음식(흰죽)이 매운 음식보다 높
   assert.ok(emotionAxisScore(mild, "불안").score > emotionAxisScore(spicyStew, "불안").score);
 });
 
+test("불안 = 익숙한(familiarity 高) 메뉴에 가점([5][7]), 이력 없으면 보류", () => {
+  const familiar = emotionAxisScore(mild, "불안", { familiarity: 1 });
+  const coldStart = emotionAxisScore(mild, "불안"); // ctx 없음 → 익숙함 가점 보류
+  assert.ok(familiar.score > coldStart.score);
+  assert.ok(familiar.why.includes("익숙함"));
+});
+
 test("점수에는 근거(why) 문자열이 붙는다 / 미지정 감정은 0점", () => {
   const r = emotionAxisScore(warmSoup, "슬픔");
   assert.ok(typeof r.why === "string" && r.why.includes("슬픔"));
