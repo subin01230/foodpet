@@ -1,0 +1,40 @@
+name: Vercel Production Deploy
+
+# 팀원 커밋도 자동 배포하기 위한 워크플로.
+# Vercel Hobby(취미) 플랜은 '비공개 repo에서 소유자 외 작성자의 커밋'을 차단한다.
+# → CI가 소유자(subin01230)의 VERCEL_TOKEN 으로 배포하면 커밋 작성자와 무관하게 통과된다.
+#
+# 필요한 GitHub Secret: VERCEL_TOKEN  (Settings → Secrets and variables → Actions)
+#   토큰 발급: vercel.com → Account Settings → Tokens → Create Token
+# ORG/PROJECT ID 는 비밀이 아니므로 아래에 그대로 둔다.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {} # 수동 실행(재배포) 허용
+
+env:
+  VERCEL_ORG_ID: team_OF4eJqEJ9QCBfPFDSkUa76HT
+  VERCEL_PROJECT_ID: prj_ftFRSK9pzqilhOWSn4EVZZjkLDTx
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel env (production)
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build (production)
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy prebuilt artifacts to production
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
