@@ -83,10 +83,12 @@ export function levelFromXp(totalXp) {
 
 export const STAGES = [
   { key: "egg", label: "알", minLevel: 1, size: 64 },
-  { key: "baby", label: "아기", minLevel: 2, size: 78 },
-  { key: "child", label: "어린이", minLevel: 4, size: 92 },
-  { key: "teen", label: "청소년", minLevel: 7, size: 108 },
-  { key: "adult", label: "어른", minLevel: 11, size: 124 },
+  { key: "smallCloud", label: "작은구름", minLevel: 2, size: 76 },
+  { key: "mediumCloud", label: "중간구름", minLevel: 4, size: 88 },
+  { key: "largeCloud", label: "큰구름", minLevel: 6, size: 100 },
+  { key: "bagCloud", label: "배달가방 구름", minLevel: 8, size: 108 },
+  { key: "helmetCloud", label: "헬멧 구름", minLevel: 10, size: 116 },
+  { key: "riderCloud", label: "라이더 구름", minLevel: 11, size: 124 },
 ];
 
 export function stageFromLevel(level) {
@@ -97,7 +99,7 @@ export function stageFromLevel(level) {
 
 // 성격 유형(식습관 색)은 '어린이' 단계부터 발현 — 1·2단계(알·아기)는 유형 중립.
 // 외형/말투 모두 이 게이트를 따른다.
-export const TYPE_REVEAL_STAGE = "child";
+export const TYPE_REVEAL_STAGE = "mediumCloud";
 export function isTypeRevealed(stageKey) {
   const cur = STAGES.findIndex((s) => s.key === stageKey);
   const min = STAGES.findIndex((s) => s.key === TYPE_REVEAL_STAGE);

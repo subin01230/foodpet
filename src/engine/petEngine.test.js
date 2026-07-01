@@ -52,10 +52,12 @@ test("xpForOrder 는 주문 금액(price)을 그대로 XP 로 쓴다", () => {
 
 test("stageFromLevel 매핑", () => {
   assert.equal(stageFromLevel(1).key, "egg");
-  assert.equal(stageFromLevel(2).key, "baby");
-  assert.equal(stageFromLevel(4).key, "child");
-  assert.equal(stageFromLevel(7).key, "teen");
-  assert.equal(stageFromLevel(11).key, "adult");
+  assert.equal(stageFromLevel(2).key, "smallCloud");
+  assert.equal(stageFromLevel(4).key, "mediumCloud");
+  assert.equal(stageFromLevel(6).key, "largeCloud");
+  assert.equal(stageFromLevel(8).key, "bagCloud");
+  assert.equal(stageFromLevel(10).key, "helmetCloud");
+  assert.equal(stageFromLevel(11).key, "riderCloud");
 });
 
 test("dominantMacro 는 과한 영양소를 집어낸다", () => {
