@@ -182,19 +182,19 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
       {resetOpen && (
         <div style={S.modalBg} onClick={() => setResetOpen(false)}>
           <div style={{ ...S.modal, width: 320 }} onClick={(e) => e.stopPropagation()}>
-            <div style={S.modalTitle}>펫 초기화</div>
+            <div style={S.modalTitle}>전체 초기화</div>
             <p style={{ margin: "0 0 16px", color: "#475569", fontSize: 14, fontWeight: 700, lineHeight: 1.5, textAlign: "center" }}>
-              펫의 레벨을 1레벨로 돌이키겠습니까?
+              주문(레벨)·알레르기·꾸미기·건강 기준·쿠폰을<br />모두 처음 상태로 되돌릴까요?
             </p>
             <div style={S.modalActions}>
               <button
                 style={S.modalPrimary}
                 onClick={() => {
-                  pet.resetOrders();
                   setResetOpen(false);
+                  pet.resetAll();
                 }}
               >
-                예
+                예, 초기화
               </button>
               <button style={S.modalGhost} onClick={() => setResetOpen(false)}>
                 아니오

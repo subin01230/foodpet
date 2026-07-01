@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { FEATURES } from "../../config.js";
 
 /* ============================================================================
@@ -13,29 +13,42 @@ import { FEATURES } from "../../config.js";
 export default function CaptureButton({ targetRef }) {
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(null); // 폴백 팝업용 { url }
+  const [toast, setToast] = useState(null);      // 성공/실패/미지원 피드백(#6)
   if (!FEATURES.capture) return null;
 
   const capture = async () => {
     const el = targetRef && targetRef.current;
     if (!el || busy) return;
     setBusy(true);
+
+    // 1) 캡쳐 — 실패하면 사용자에게 토스트로 알림(과거엔 콘솔만 찍어 무반응처럼 보였음)
+    let blob = null;
     try {
       const { default: html2canvas } = await import("html2canvas");
       const canvas = await html2canvas(el, { backgroundColor: null, scale: 2, useCORS: true, logging: false });
-      const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+      blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
       if (!blob) throw new Error("toBlob 실패");
-      const file = new File([blob], "foodpet-room.png", { type: "image/png" });
+    } catch (e) {
+      console.warn("[capture]", e);
+      setToast("캡쳐에 실패했어요. 잠시 후 다시 시도해줘 🥲");
+      setBusy(false);
+      return;
+    }
 
+    // 2) 공유 — 미지원(데스크탑)이거나 실패(제스처 만료 등)면 미리보기+저장 폴백으로.
+    try {
+      const file = new File([blob], "foodpet-room.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: "마이 푸드펫", text: "내 푸드펫 방 구경할래? 🐾" });
+        setToast("공유했어요! 🎉");
       } else {
-        setPreview({ url: URL.createObjectURL(blob) }); // 데스크탑 등 미지원 → 폴백 팝업
+        setPreview({ url: URL.createObjectURL(blob) }); // 미지원 → 폴백 팝업(저장/공유)
       }
     } catch (e) {
-      if (e && e.name === "AbortError") return; // 사용자가 공유 취소 → 조용히
-      // 캡쳐 실패 시에도 최소한 알 수 있게(드묾)
-      // eslint-disable-next-line no-console
-      console.warn("[capture]", e);
+      if (e && e.name === "AbortError") { setBusy(false); return; } // 사용자가 취소 → 조용히
+      // NotAllowedError(제스처 만료) 등 → 저장 화면으로 폴백(무반응 방지)
+      setPreview({ url: URL.createObjectURL(blob) });
+      setToast("공유가 안 돼서 저장 화면을 열었어요 💾");
     } finally {
       setBusy(false);
     }
@@ -55,8 +68,18 @@ export default function CaptureButton({ targetRef }) {
           }}
         />
       )}
+      {toast && <Toast text={toast} onDone={() => setToast(null)} />}
     </>
   );
+}
+
+// 자동 사라지는 미니 토스트(성공/실패/미지원 피드백)
+function Toast({ text, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 2600);
+    return () => clearTimeout(t);
+  }, [onDone]);
+  return <div style={s.toast}>{text}</div>;
 }
 
 // 폴백 공유 팝업 — 미리보기 + 저장/공유
@@ -86,4 +109,5 @@ const s = {
   actions: { display: "flex", gap: 8 },
   download: { flex: 1, textAlign: "center", textDecoration: "none", background: "#FF5A5F", color: "#fff", fontWeight: 700, fontSize: 14, padding: "11px 0", borderRadius: 12 },
   close: { border: "1px solid #e2e8f0", background: "#fff", color: "#64748b", fontWeight: 600, fontSize: 14, padding: "11px 16px", borderRadius: 12, cursor: "pointer" },
+  toast: { position: "fixed", left: "50%", bottom: 90, transform: "translateX(-50%)", background: "rgba(15,23,42,0.92)", color: "#fff", fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 12, zIndex: 70, boxShadow: "0 8px 24px rgba(0,0,0,0.3)", whiteSpace: "nowrap", maxWidth: "90vw" },
 };

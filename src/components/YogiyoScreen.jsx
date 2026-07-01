@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { GWANGJU_SHOPS } from "../data/gwangjuShops.js";
 
 /* ============================================================================
@@ -25,6 +25,16 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
   const [sortBy, setSortBy] = useState(SORTS[0]);
   const [query, setQuery] = useState("");
   const hi = new Set(highlightShopIds);
+
+  // 카드 탭 = '상세 진입'이 아니라 '펫 추천'임을 요기요 화면에서도 바로 보이게(#8).
+  // 펫 말풍선은 대시보드에 떠서 여기선 안 보이므로, 화면 내 토스트로 명확히 알린다.
+  const [recoToast, setRecoToast] = useState(null);
+  useEffect(() => {
+    if (!recoShopId || !recoMenu) return;
+    setRecoToast(`🐾 이 가게에서 펫 추천: ${recoMenu}`);
+    const t = setTimeout(() => setRecoToast(null), 2800);
+    return () => clearTimeout(t);
+  }, [recoShopId, recoMenu]);
 
   // 카테고리·검색·정렬을 실제로 반영한 목록(정적 데이터 위 client-side).
   const etaNum = (e) => parseInt(String(e), 10) || 999;
@@ -140,6 +150,7 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
           })}
         </div>
       </div>
+      {recoToast && <div style={Y.toast}>{recoToast}</div>}
     </div>
   );
 }
@@ -155,6 +166,7 @@ const Y = {
   search: { display: "flex", alignItems: "center", background: "#fff", borderRadius: 14, padding: "13px 16px", fontSize: 14, fontWeight: 600, boxShadow: "0 4px 12px rgba(0,0,0,0.12)" },
   searchInput: { flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 14, fontWeight: 600, color: "#1e293b" },
   empty: { textAlign: "center", color: "#94a3b8", fontSize: 13, padding: "30px 12px", lineHeight: 1.5 },
+  toast: { position: "fixed", left: "50%", bottom: 84, transform: "translateX(-50%)", background: "rgba(15,23,42,0.92)", color: "#fff", fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 12, zIndex: 70, boxShadow: "0 8px 24px rgba(0,0,0,0.3)", whiteSpace: "nowrap", maxWidth: "90vw" },
 
   sheet: { background: "#f8fafc", borderRadius: "20px 20px 0 0", marginTop: -14, padding: "16px 14px 0", position: "relative" },
 

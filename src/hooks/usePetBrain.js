@@ -112,6 +112,13 @@ export function usePetBrain() {
       setFoods(f);
       setOrders(o);
       setLoaded(true);
+      // 전체 초기화(resetAll) 직후 새로고침 → 완료 토스트
+      try {
+        if (sessionStorage.getItem("pet_reset_flag")) {
+          sessionStorage.removeItem("pet_reset_flag");
+          setBubble({ text: "기본 상태로 돌아왔어요 🌱" });
+        }
+      } catch { /* noop */ }
     });
     return () => { alive = false; };
   }, []);
@@ -259,7 +266,8 @@ export function usePetBrain() {
       return;
     }
     const why = res.rerankReason || top._emotionWhy || "";
-    const text = `${shop.name} 메뉴 중엔 «${top.name}» 어때?${why ? " " + why : ""} 🐾`;
+    // 카드 탭이 '상세 진입'이 아니라 '펫 추천'임을 분명히(리포트 3.5 모호성 해소).
+    const text = `🐾 이 가게에서 추천! ${shop.name}이라면 «${top.name}» 어때?${why ? " " + why : ""}`;
     setRoulettePool(null);
     setBubble({ text });
     setShopReco({ shopId: shop.id, menuName: top.name });
@@ -366,11 +374,23 @@ export function usePetBrain() {
 
   const resetOrders = () => dataSource.getOrders().then(setOrders);
 
+  // 전체 초기화(#5): 주문(레벨)·알레르기·쿠폰·꾸미기·건강기준을 모두 지운다.
+  // decor/health 는 별도 훅이 마운트 시 localStorage 에서 읽으므로, 키를 지우고
+  // 새로고침하는 것이 가장 확실하다. 새로고침 후 로드 이펙트가 완료 토스트를 띄운다.
+  const RESET_KEYS = ["pet_allergies", "pet_coupons", "foodpet_roomDecor_v3", "foodpet_roomDecor_v2", "foodpet_userProfile_v1"];
+  const resetAll = () => {
+    try {
+      RESET_KEYS.forEach((k) => localStorage.removeItem(k));
+      sessionStorage.setItem("pet_reset_flag", "1");
+    } catch { /* noop */ }
+    if (typeof location !== "undefined") location.reload();
+  };
+
   return {
     foods, orders, loaded, stats, flash,
     bubble, setBubble, listening, voiceChat, roulettePool, setRoulettePool,
     shopReco, recommendInShop,
-    handleTap, handleUtterance, startVoice, stopVoice, simulateOrder, resetOrders,
+    handleTap, handleUtterance, startVoice, stopVoice, simulateOrder, resetOrders, resetAll,
     context, allergies, toggleAllergy, ALLERGENS,
     mood, selectMood,
     coupons,
