@@ -98,6 +98,10 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
             <Stat k="균형도" v={`${Math.round(stats.avgBalance * 100)}%`} />
           </div>
 
+          <div style={{ fontSize: 10.5, color: "#94a3b8", marginTop: 6 }}>
+            영양 수치는 식약처 DB 기준 1인분 추정치예요
+          </div>
+
           <BadgeShelf stats={stats} />
 
           {FEATURES.rewards && <CouponWallet coupons={pet.coupons} />}

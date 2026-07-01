@@ -38,6 +38,10 @@ function endpointFor(model) {
   return `${GEMINI.endpoint}/models/${model}:generateContent?key=${GEMINI.apiKey}`;
 }
 
+// 1회 호출당 상한(ms). 느린 Gemini 가 '에러'가 아니라 'hang' 이어도 이 시간에 abort →
+// 상위 provider 의 catch 로 넘어가 규칙 기반으로 폴백된다(룰렛/추천/채팅 무한대기 제거).
+const TIMEOUT_MS = 8000;
+
 // 단일 모델 1회 호출. 실패 시 throw(상태코드 포함).
 async function callOnce({ model, system, user, schema, signal }) {
   const body = {
@@ -48,21 +52,39 @@ async function callOnce({ model, system, user, schema, signal }) {
   };
   if (system) body.systemInstruction = { parts: [{ text: system }] };
 
-  const res = await fetch(endpointFor(model), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
-  if (!res.ok) {
-    const err = new Error(`Gemini ${res.status} (${model})`);
-    err.status = res.status;
-    throw err;
+  // 자체 타임아웃 컨트롤러 + (있으면) 외부 signal 결합 — 어느 쪽이든 abort 시 중단.
+  const ctrl = new AbortController();
+  const onExternalAbort = () => ctrl.abort();
+  if (signal) {
+    if (signal.aborted) ctrl.abort();
+    else signal.addEventListener("abort", onExternalAbort);
   }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") ?? "";
-  if (!text) throw new Error(`Gemini 빈 응답 (${model})`);
-  return schema ? JSON.parse(text) : text.trim();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+
+  try {
+    const res = await fetch(endpointFor(model), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      const err = new Error(`Gemini ${res.status} (${model})`);
+      err.status = res.status;
+      throw err;
+    }
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") ?? "";
+    if (!text) throw new Error(`Gemini 빈 응답 (${model})`);
+    return schema ? JSON.parse(text) : text.trim();
+  } catch (e) {
+    // 타임아웃/취소는 status 를 안 붙여 chain 재시도 대상에서 제외 → 즉시 룰 폴백 유도.
+    if (e.name === "AbortError") throw new Error(`Gemini 타임아웃 ${TIMEOUT_MS}ms (${model})`);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onExternalAbort);
+  }
 }
 
 /* role: 'dialogue' | 'rerank' | 'special'

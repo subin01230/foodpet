@@ -22,7 +22,23 @@ const feeText = (fee) => (fee === 0 ? "무료배달" : `배달 ${won(fee)}원`);
 
 export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null, recoMenu = null, onShopTap }) {
   const [cat, setCat] = useState("전체");
+  const [sortBy, setSortBy] = useState(SORTS[0]);
+  const [query, setQuery] = useState("");
   const hi = new Set(highlightShopIds);
+
+  // 카테고리·검색·정렬을 실제로 반영한 목록(정적 데이터 위 client-side).
+  const etaNum = (e) => parseInt(String(e), 10) || 999;
+  const q = query.trim();
+  const shops = GWANGJU_SHOPS
+    .filter((s) => cat === "전체" || s.menu.some((m) => m.cat === cat))
+    .filter((s) => !q || s.name.includes(q) || s.menu.some((m) => m.name.includes(q)))
+    .slice()
+    .sort((a, b) => {
+      if (sortBy === "⭐ 별점높은순") return b.rating - a.rating;
+      if (sortBy === "🛵 빠른배달") return etaNum(a.eta) - etaNum(b.eta);
+      if (sortBy === "💸 배달비낮은순") return a.fee - b.fee;
+      return 0; // 추천순 = 원래 순서
+    });
 
   return (
     <div style={Y.scroll}>
@@ -40,7 +56,12 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
         </div>
         <div style={Y.search}>
           <span style={{ marginRight: 8 }}>🔍</span>
-          <span style={{ color: "#94a3b8" }}>동명동 맛집·메뉴 검색</span>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="광주 맛집·메뉴 검색"
+            style={Y.searchInput}
+          />
         </div>
       </div>
 
@@ -58,19 +79,22 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
 
         {/* 정렬 칩 */}
         <div style={Y.sortRow}>
-          {SORTS.map((s, idx) => (
-            <span key={s} style={{ ...Y.sortChip, ...(idx === 0 ? Y.sortChipOn : {}) }}>{s}</span>
+          {SORTS.map((s) => (
+            <span key={s} onClick={() => setSortBy(s)} style={{ ...Y.sortChip, cursor: "pointer", ...(sortBy === s ? Y.sortChipOn : {}) }}>{s}</span>
           ))}
         </div>
 
         {/* 섹션 타이틀 */}
         <div style={Y.secTitle}>
-          동명동 근처 가게 <b style={{ color: "#FF5A5F" }}>{GWANGJU_SHOPS.length}</b>곳
+          {cat === "전체" ? "광주 인기 가게" : `${cat} 가게`} <b style={{ color: "#FF5A5F" }}>{shops.length}</b>곳
         </div>
 
         {/* 가게 리스트 */}
         <div style={{ paddingBottom: 150 }}>
-          {GWANGJU_SHOPS.map((s) => {
+          {shops.length === 0 && (
+            <div style={Y.empty}>조건에 맞는 가게가 없어요. 카테고리나 검색어를 바꿔보세요.</div>
+          )}
+          {shops.map((s) => {
             const on = hi.has(s.id);
             const recoItem = s.id === recoShopId && recoMenu ? s.menu.find((m) => m.name === recoMenu) : null;
             const others = s.menu.filter((m) => m !== recoItem).slice(0, recoItem ? 1 : 2);
@@ -129,6 +153,8 @@ const Y = {
   addr: { background: "rgba(0,0,0,0.18)", padding: "8px 16px", borderRadius: 22, fontWeight: 800, fontSize: 17 },
   menuBtn: { background: "rgba(0,0,0,0.18)", width: 40, height: 40, borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 },
   search: { display: "flex", alignItems: "center", background: "#fff", borderRadius: 14, padding: "13px 16px", fontSize: 14, fontWeight: 600, boxShadow: "0 4px 12px rgba(0,0,0,0.12)" },
+  searchInput: { flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 14, fontWeight: 600, color: "#1e293b" },
+  empty: { textAlign: "center", color: "#94a3b8", fontSize: 13, padding: "30px 12px", lineHeight: 1.5 },
 
   sheet: { background: "#f8fafc", borderRadius: "20px 20px 0 0", marginTop: -14, padding: "16px 14px 0", position: "relative" },
 

@@ -65,11 +65,16 @@ export default function RouletteModal({
     setSpinning(true);
     setResult(null);
 
-    let velocity = 0.3 + Math.random() * 0.2;
-    const friction = 0.985;
+    // 스핀 물리: 마찰 0.96 으로 ~2.5초에 감속(기존 0.985 는 ~7초라 "멈춘 듯" 보였음).
+    // MAX_MS 는 탭이 백그라운드로 가 rAF 가 멈췄다 돌아왔을 때 즉시 결과를 확정하는
+    // 안전망(정상 스핀은 그전에 끝남).
+    let velocity = 0.45 + Math.random() * 0.25;
+    const friction = 0.96;
+    const start = performance.now();
+    const MAX_MS = 3500;
 
     const step = () => {
-      if (velocity < 0.001) {
+      if (velocity < 0.001 || performance.now() - start > MAX_MS) {
         spinningRef.current = false;
         setSpinning(false);
         setResult(pool[winnerIndex(pool.length, angleRef.current)]);
@@ -146,6 +151,9 @@ export default function RouletteModal({
                 <span style={W.badge}>탄수 {result.carbs}g</span>
                 <span style={W.badge}>단백 {result.protein}g</span>
                 <span style={W.badge}>지방 {result.fat}g</span>
+              </div>
+              <div style={{ fontSize: 10.5, color: "#94a3b8", marginTop: 6, textAlign: "center" }}>
+                식약처 DB 기준 추정 영양 · 1인분
               </div>
               {result.cat && <div style={W.cat}>{result.cat}</div>}
             </div>
