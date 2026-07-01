@@ -2,7 +2,6 @@ import React, { useState, useRef } from "react";
 import PetCharacter from "./PetCharacter.jsx";
 import PetGrowthModal, { petStageLabel } from "./PetGrowthModal.jsx";
 import RouletteModal from "./RouletteModal.jsx";
-import HealthcareModal from "./HealthcareModal.jsx";
 import { ContextChip, MacroBar, Stat } from "./ui.jsx";
 import { S, MACRO_KO, DEF_KO } from "./styles.js";
 import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
@@ -19,15 +18,21 @@ import CouponWallet from "../features/coupons/CouponWallet.jsx";
 export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
   const { stats } = pet;
   const [textInput, setTextInput] = useState("");
-  const [healthOpen, setHealthOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const ai = getAIProvider();
   const spaceRef = useRef(null);
   const roomTheme = getRoomTheme(decor.roomTheme);
 
   const xpPct = Math.round((stats.xpIntoLevel / stats.xpForNext) * 100);
-  const r = macroRatios(stats.totals);
+  const ratios = macroRatios(stats.totals);
   const flags = stats.health.flags;
+
+  const sendText = () => {
+    if (!textInput.trim()) return;
+    pet.handleUtterance(textInput);
+    setTextInput("");
+  };
 
   return (
     <div style={S.phone}>
@@ -75,18 +80,20 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
             <div style={S.xpBarOuter}>
               <div style={{ ...S.xpBarInner, width: `${xpPct}%` }} />
             </div>
-            <span style={S.xpNum}>{stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}P</span>
+            <span style={S.xpNum}>
+              {stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}P
+            </span>
           </div>
 
           <div style={S.macroGrid}>
-            <MacroBar label="탄수" pct={r.carbs} color="#FBBF24" />
-            <MacroBar label="단백" pct={r.protein} color="#F87171" />
-            <MacroBar label="지방" pct={r.fat} color="#818CF8" />
+            <MacroBar label="탄수" pct={ratios.carbs} color="#FBBF24" />
+            <MacroBar label="단백" pct={ratios.protein} color="#F87171" />
+            <MacroBar label="지방" pct={ratios.fat} color="#818CF8" />
           </div>
 
           <div style={S.statsRow}>
-            <Stat k="누적 주문" v={`${stats.orderCount}회`} />
-            <Stat k="총 칼로리" v={`${stats.totals.kcal.toLocaleString()}kcal`} />
+            <Stat k="누적 주문" v={`${stats.orderCount}건`} />
+            <Stat k="총 칼로리" v={`${stats.totals.kcal.toLocaleString("ko-KR")}kcal`} />
             <Stat k="식습관" v={MACRO_KO[stats.personality]} />
             <Stat k="균형도" v={`${Math.round(stats.avgBalance * 100)}%`} />
           </div>
@@ -115,11 +122,10 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
 
       <div style={S.devBar}>
         <span style={S.devTag}>DEMO</span>
-        <button style={S.devBtn} onClick={() => pet.simulateOrder()}>＋ 주문 추가</button>
-        <button style={S.devBtnGhost} onClick={() => setHealthOpen(true)}>헬스케어</button>
+        <button style={S.devBtn} onClick={() => pet.simulateOrder()}>+ 주문 추가</button>
         <CaptureButton targetRef={spaceRef} />
         <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>
-        <button style={S.devBtnGhost} onClick={pet.resetOrders}>초기화</button>
+        <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>
         <span style={S.srNote}>
           {USING_SUPABASE ? "Supabase 연결" : "mock 데이터"} · AI: {ai.label}
           {!voiceOn && " · 음성 OFF"}
@@ -132,28 +138,15 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           value={textInput}
           onChange={(e) => setTextInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && textInput.trim()) {
-              pet.handleUtterance(textInput);
-              setTextInput("");
-            }
+            if (e.key === "Enter") sendText();
           }}
           placeholder="입력: 오늘 너무 우울해 / 룰렛 돌려줘"
         />
-        <button
-          style={S.sendBtn}
-          onClick={() => {
-            if (textInput.trim()) {
-              pet.handleUtterance(textInput);
-              setTextInput("");
-            }
-          }}
-        >
-          전송
-        </button>
+        <button style={S.sendBtn} onClick={sendText}>전송</button>
       </div>
       <div style={S.chips}>
-        {["오늘 너무 우울해", "스트레스 받았어", "룰렛 돌려줘", "메뉴 추천해줘"].map((c) => (
-          <button key={c} style={S.chip} onClick={() => pet.handleUtterance(c)}>{c}</button>
+        {["오늘 너무 우울해", "스트레스 받았어", "룰렛 돌려줘", "메뉴 추천해줘"].map((text) => (
+          <button key={text} style={S.chip} onClick={() => pet.handleUtterance(text)}>{text}</button>
         ))}
       </div>
 
@@ -163,21 +156,15 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           intro={pet.roulettePool.intro}
           reason={pet.roulettePool.reason}
           stats={pet.stats}
+          allergies={pet.allergies}
+          allergens={pet.ALLERGENS}
+          onToggleAllergy={pet.toggleAllergy}
           onClose={() => pet.setRoulettePool(null)}
           onPick={(food) => {
             pet.simulateOrder(food);
             pet.setRoulettePool(null);
-            pet.setBubble({ text: `${food.name} 좋은 선택! 잘 먹고 와` });
+            pet.setBubble({ text: `${food.name} 좋아! 선택했어. 맛있게 먹고 와` });
           }}
-        />
-      )}
-
-      {healthOpen && (
-        <HealthcareModal
-          allergens={pet.ALLERGENS}
-          selected={pet.allergies}
-          onToggle={pet.toggleAllergy}
-          onClose={() => setHealthOpen(false)}
         />
       )}
 
@@ -186,6 +173,31 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           currentStageKey={stats.stage.key}
           onClose={() => setGrowthOpen(false)}
         />
+      )}
+
+      {resetOpen && (
+        <div style={S.modalBg} onClick={() => setResetOpen(false)}>
+          <div style={{ ...S.modal, width: 320 }} onClick={(e) => e.stopPropagation()}>
+            <div style={S.modalTitle}>펫 초기화</div>
+            <p style={{ margin: "0 0 16px", color: "#475569", fontSize: 14, fontWeight: 700, lineHeight: 1.5, textAlign: "center" }}>
+              펫의 레벨을 1레벨로 돌이키겠습니까?
+            </p>
+            <div style={S.modalActions}>
+              <button
+                style={S.modalPrimary}
+                onClick={() => {
+                  pet.resetOrders();
+                  setResetOpen(false);
+                }}
+              >
+                예
+              </button>
+              <button style={S.modalGhost} onClick={() => setResetOpen(false)}>
+                아니오
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
