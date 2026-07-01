@@ -60,7 +60,10 @@ export const GEMINI = {
   },
   endpoint: "https://generativelanguage.googleapis.com/v1beta",
   apiKey: env.VITE_GEMINI_API_KEY || "",   // 데모용(클라 직접 호출)
-  proxyUrl: env.VITE_GEMINI_PROXY || "",   // 실서비스용(서버 프록시 base URL)
+  // 서버 프록시(키 은닉). 기본=동일출처 /api/gemini — nutrition 과 동일 패턴이라
+  // VITE_GEMINI_PROXY 인라인 여부와 무관하게 배포에서 두뇌가 항상 연결된다.
+  // (로컬 dev 처럼 프록시가 없으면 호출 실패 → geminiProvider 가 룰 엔진으로 폴백)
+  proxyUrl: env.VITE_GEMINI_PROXY || "/api/gemini",
   cache: true,                              // 동일 요청 인메모리 캐싱(호출·비용 절감)
 };
 
