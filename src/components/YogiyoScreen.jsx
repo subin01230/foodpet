@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { GWANGJU_SHOPS } from "../data/gwangjuShops.js";
 
 /* ============================================================================
@@ -35,6 +35,13 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
     const t = setTimeout(() => setRecoToast(null), 2800);
     return () => clearTimeout(t);
   }, [recoShopId, recoMenu]);
+
+  // 추천/룰렛으로 강조된 가게가 있으면 해당 카드로 자동 스크롤(#14 — 추천→목록 연결).
+  const highlightRef = useRef(null);
+  const hiKey = highlightShopIds.join(",");
+  useEffect(() => {
+    if (highlightRef.current) highlightRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [recoShopId, hiKey]);
 
   // 카테고리·검색·정렬을 실제로 반영한 목록(정적 데이터 위 client-side).
   const etaNum = (e) => parseInt(String(e), 10) || 999;
@@ -111,6 +118,7 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
             return (
               <div
                 key={s.id}
+                ref={(s.id === recoShopId || on) ? highlightRef : null}
                 style={{ ...Y.card, ...(on ? Y.cardOn : {}), cursor: "pointer" }}
                 onClick={() => onShopTap && onShopTap(s)}
                 title="펫에게 이 가게 메뉴 추천받기"

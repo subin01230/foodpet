@@ -176,6 +176,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           pool={pet.roulettePool.pool}
           intro={pet.roulettePool.intro}
           reason={pet.roulettePool.reason}
+          allergyExcluded={pet.roulettePool.allergyExcluded}
           stats={pet.stats}
           allergies={pet.allergies}
           allergens={pet.ALLERGENS}

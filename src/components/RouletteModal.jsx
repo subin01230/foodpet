@@ -15,6 +15,7 @@ export default function RouletteModal({
   stats,
   intro,
   reason,
+  allergyExcluded = 0,
   allergies = [],
   allergens = {},
   onToggleAllergy,
@@ -116,6 +117,11 @@ export default function RouletteModal({
         </div>
 
         {reason && <div style={W.reason}>추천 근거: {reason}</div>}
+        {allergyExcluded > 0 && (
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: "#0f766e", background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 10, padding: "7px 11px", marginBottom: 10, textAlign: "center" }}>
+            🛡️ 알레르기 포함 메뉴 {allergyExcluded}개를 뺐어요
+          </div>
+        )}
 
         {onToggleAllergy && (
           <button

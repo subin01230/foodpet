@@ -234,7 +234,9 @@ export function usePetBrain() {
       // rerankReason = Gemini 가 이 순서로 정한 "왜"(감정 반영). 모달에 근거로 노출.
       setBubble(null);
       const reason = [neg.tags.length ? neg.tags.join(" · ") + " 반영" : "", res.rerankReason || ""].filter(Boolean).join(" · ") || null;
-      setRoulettePool({ pool: res.pool, intro: res.reply, reason });
+      // 알레르기로 제외된 후보 수(#11) — 안전 가드가 실제로 걸러냈음을 투명하게 노출.
+      const allergyExcluded = allergies.length ? foods.filter((f) => isUnsafe(f, allergies)).length : 0;
+      setRoulettePool({ pool: res.pool, intro: res.reply, reason, allergyExcluded });
       spoken = res.rerankReason || res.reply;
     } else if (res.intent === "roulette") {
       const names = (res.pool || []).slice(0, 3).map((f) => f.name).join(" · ");
