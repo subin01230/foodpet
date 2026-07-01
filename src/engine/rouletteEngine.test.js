@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildRecommendedPool, classifyIntent, scoreCandidate } from "./rouletteEngine.js";
+import { buildRecommendedPool, classifyIntent, scoreCandidate, filterByNegation } from "./rouletteEngine.js";
 import { computeStats } from "./petEngine.js";
 import { MOCK_FOODS, MOCK_ORDERS } from "../data/foods.js";
 
@@ -21,6 +21,30 @@ test("classifyIntent 는 룰렛/추천/감정을 구분", () => {
   assert.equal(classifyIntent("룰렛 돌려줘").type, "roulette");
   assert.equal(classifyIntent("메뉴 추천해줘").type, "recommend");
   assert.equal(classifyIntent("오늘 너무 우울해").emotion, "우울");
+});
+
+test("filterByNegation: 부정조건 없으면 원본·빈 태그", () => {
+  const r = filterByNegation(MOCK_FOODS, "메뉴 추천해줘");
+  assert.equal(r.foods.length, MOCK_FOODS.length);
+  assert.deepEqual(r.tags, []);
+});
+
+test("filterByNegation: '매운 건 싫어'는 매운 음식을 실제로 제외", () => {
+  const r = filterByNegation(MOCK_FOODS, "매운 건 싫어");
+  assert.ok(r.tags.includes("매운맛 제외"));
+  assert.ok(r.foods.length < MOCK_FOODS.length, "매운 후보가 줄어야 함");
+  // 대표 매운 메뉴가 후보에서 빠졌는지
+  for (const name of ["마라탕", "짬뽕", "치즈 떡볶이"]) {
+    if (MOCK_FOODS.some((f) => f.name === name)) {
+      assert.ok(!r.foods.some((f) => f.name === name), `${name} 제외돼야 함`);
+    }
+  }
+});
+
+test("filterByNegation: 과도 제외로 0이 되면 원본 유지(추천 소멸 방지)", () => {
+  const only = [MOCK_FOODS.find((f) => f.name === "마라탕")].filter(Boolean);
+  const r = filterByNegation(only, "매운 건 싫어");
+  assert.equal(r.foods.length, only.length); // 전멸 대신 원본
 });
 
 test("buildRecommendedPool 은 호출마다 다른 결과를 낸다(가중 랜덤)", () => {

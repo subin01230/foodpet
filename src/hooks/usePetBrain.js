@@ -7,6 +7,7 @@ import { useAutoContext } from "./useAutoContext.js";
 import { FEATURES } from "../config.js";
 import { DEF_KO } from "../components/styles.js";
 import { rollCoupon } from "../features/coupons/couponEngine.js";
+import { filterByNegation } from "../engine/rouletteEngine.js";
 
 const ALLERGY_KEY = "pet_allergies";
 const loadAllergies = () => {
@@ -215,22 +216,26 @@ export function usePetBrain() {
       fillerTimer = setTimeout(showFiller, 2800);
     };
     fillerTimer = setTimeout(showFiller, 350); // 응답이 빠르면(폴백) 안 뜸
-    const res = await ai.respond({ text, stats, foods, context, allergies, mood });
+    // 발화 속 부정조건("매운 건 싫어" 등)을 후보에서 하드 제외(#2). 답변·후보가 같은 기준을 쓰게 함.
+    const neg = filterByNegation(foods, text);
+    const res = await ai.respond({ text, stats, foods: neg.foods, context, allergies, mood });
     clearTimeout(fillerTimer);
+    const negNote = neg.tags.length ? ` (${neg.tags.join(" · ")} 반영)` : "";
     let spoken; // 음성으로 읽어줄 본문(핸즈프리 대화용) — 호출부가 TTS 로 사용
     if (res.intent === "roulette" && FEATURES.roulette) {
       // 룰렛이 뜨면 메인 펫 말풍선은 비우고, 모달 안 펫이 공감 멘트(intro)를 이어받음
       // rerankReason = Gemini 가 이 순서로 정한 "왜"(감정 반영). 모달에 근거로 노출.
       setBubble(null);
-      setRoulettePool({ pool: res.pool, intro: res.reply, reason: res.rerankReason || null });
+      const reason = [neg.tags.length ? neg.tags.join(" · ") + " 반영" : "", res.rerankReason || ""].filter(Boolean).join(" · ") || null;
+      setRoulettePool({ pool: res.pool, intro: res.reply, reason });
       spoken = res.rerankReason || res.reply;
     } else if (res.intent === "roulette") {
       const names = (res.pool || []).slice(0, 3).map((f) => f.name).join(" · ");
       spoken = names ? `이건 어때? ${names}` : res.reply;
-      setBubble({ text: spoken });
+      setBubble({ text: spoken + negNote });
     } else {
       // 추천(recommend) 등: Gemini 재정렬 근거가 있으면 "왜 이 순서인지" 한 줄 덧붙여 노출
-      const display = res.rerankReason ? `${res.reply}\n\n🤖 ${res.rerankReason}` : res.reply;
+      const display = (res.rerankReason ? `${res.reply}\n\n🤖 ${res.rerankReason}` : res.reply) + negNote;
       setBubble({ text: display });
       spoken = res.reply; // 음성은 본문만(🤖 라벨·예시 제외)
       if (res.suggestion) {

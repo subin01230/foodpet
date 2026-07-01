@@ -13,6 +13,27 @@ import { analyzeDeficiency, isUnsafe } from "./petEngine.js";
 import { emotionAxisScore } from "./emotionPrior.js";
 import { deriveSensory } from "./foodFeatures.js";
 
+/* 발화 속 '부정 조건'(예: "매운 건 싫어", "속 편한 걸로")을 추출해 해당 속성의 음식을
+   후보에서 하드 제외한다. 알레르기 가드와 같은 계층의 '사용자 제약'(안전은 아니지만
+   명시적 요청). 과도 제외로 후보가 0이 되면 원본을 유지해 추천 자체가 사라지지 않게 한다.
+   반환: { foods, tags } — tags 는 "적용: 매운맛 제외"처럼 화면 노출용. */
+const NEG_RULES = [
+  { key: "매운맛 제외", re: /매운.{0,10}(싫|말고|빼|별로|안\s|아니|못)|안\s*매운|맵지\s*않|덜\s*매운|순한\s*[걸거]/, drop: (s) => s.taste.spicy >= 2 },
+  { key: "느끼함 제외", re: /(기름진|느끼).{0,10}(싫|말고|빼|별로|안\s|아니)|안\s*느끼|담백한?\s*[걸거]/, drop: (s) => s.heaviness >= 4 },
+  { key: "속 편한", re: /부담\s*(없|안|덜)|속\s*(편|이\s*편)|가벼운\s*[걸거]|소화\s*(잘|편)/, drop: (s) => s.heaviness >= 4 },
+];
+
+export function filterByNegation(foods, text) {
+  const t = (text || "").toLowerCase();
+  const active = NEG_RULES.filter((r) => r.re.test(t));
+  if (!active.length) return { foods, tags: [] };
+  const kept = (foods || []).filter((f) => {
+    const s = deriveSensory(f);
+    return !active.some((r) => r.drop(s));
+  });
+  return { foods: kept.length ? kept : foods, tags: active.map((r) => r.key) };
+}
+
 // 음성/텍스트 → 감정 어휘
 export const EMOTION_LEXICON = {
   우울: "우울", 슬프: "우울", 울적: "우울", 외로: "우울",
