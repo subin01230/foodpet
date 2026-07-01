@@ -1,7 +1,3 @@
-/* 공유 스타일 토큰 · 키프레임 · 색상 매핑 */
-
-// 우세 매크로(성격 유형) → 캐릭터 색 (AVATAR 가 사용)
-// neutral = 1·2단계(알·아기) 유형 미발현 상태 — 따뜻한 중립 크림색
 export const MACRO_COLOR = {
   neutral: { body: "#FCE3D2", shade: "#F6CDB4", cheek: "#F9C9D6" },
   balanced: { body: "#6EE7B7", shade: "#34D399", cheek: "#F9A8D4" },
@@ -11,7 +7,7 @@ export const MACRO_COLOR = {
 };
 
 export const MACRO_KO = { neutral: "아직 형성 중", balanced: "균형형", protein: "단백질형", carbs: "탄수형", fat: "지방형" };
-export const DEF_KO = { protein: "단백질", carbs: "탄수화물", fat: "지방", balanced: "없음 (균형 좋아요!)" };
+export const DEF_KO = { protein: "단백질", carbs: "탄수화물", fat: "지방", balanced: "없음" };
 
 export function clamp(v, a, b) {
   return Math.max(a, Math.min(b, v));
@@ -31,11 +27,12 @@ export const S = {
   header: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 18px 12px" },
   brandRow: { display: "flex", alignItems: "center", gap: 8 },
   brandDot: { width: 10, height: 10, borderRadius: 5, background: "#FF5A5F" },
-  brandName: { fontWeight: 800, fontSize: 17, color: "#1e293b", letterSpacing: -0.3 },
-  levelChip: { fontSize: 12, fontWeight: 700, color: "#FF5A5F", background: "#FFF1F1", padding: "5px 11px", borderRadius: 20 },
+  brandName: { fontWeight: 800, fontSize: 17, color: "#1e293b", letterSpacing: 0 },
+  levelChip: { fontSize: 12, fontWeight: 700, color: "#FF5A5F", background: "#FFF1F1", padding: "5px 11px", borderRadius: 20, border: "none", cursor: "pointer", fontFamily: "inherit" },
 
   space: { position: "relative", height: 300, margin: "0 14px", borderRadius: 20, background: "linear-gradient(180deg,#FCEFF0 0%,#FFF7ED 100%)", overflow: "hidden", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" },
-  floor: { position: "absolute", bottom: 0, left: 0, right: 0, height: 70, background: "linear-gradient(180deg,rgba(252,211,77,0.0),rgba(251,146,60,0.18))" },
+  roomAccent: { position: "absolute", left: 20, top: 20, width: 72, height: 48, borderRadius: 14, opacity: 0.42, zIndex: 1, pointerEvents: "none" },
+  floor: { position: "absolute", bottom: 0, left: 0, right: 0, height: 70, background: "linear-gradient(180deg,rgba(252,211,77,0),rgba(251,146,60,0.18))" },
   windowDeco: { position: "absolute", top: 24, right: 28, width: 60, height: 70, borderRadius: 10, background: "rgba(147,197,253,0.35)", border: "4px solid rgba(255,255,255,0.7)" },
   flash: { position: "absolute", inset: 0, animation: "flashFade 1.4s ease-out forwards", pointerEvents: "none", zIndex: 5 },
 
@@ -44,10 +41,8 @@ export const S = {
 
   bubble: { position: "absolute", zIndex: 6, background: "#fff", borderRadius: 16, padding: "10px 12px", boxShadow: "0 8px 24px rgba(0,0,0,0.16)", width: 200, maxWidth: 230 },
   bubbleText: { fontSize: 13, lineHeight: 1.45, color: "#334155", whiteSpace: "pre-line", marginBottom: 0 },
-  // 마이크: 아이콘만, 말풍선 우측 하단
   micRow: { display: "flex", justifyContent: "flex-end", marginTop: 6 },
   micMini: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, padding: 0, border: "none", borderRadius: "50%", color: "#fff", cursor: "pointer", boxShadow: "0 2px 6px rgba(0,0,0,0.2)" },
-  // 꼬리: 위(펫이 아래)·아래(펫이 위) 두 방향. left 는 런타임에 펫 위치로 덮어씀.
   bubbleTail: { position: "absolute", bottom: -7, left: "50%", transform: "translateX(-50%)", width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderTop: "8px solid #fff" },
   bubbleTailUp: { position: "absolute", top: -7, left: "50%", transform: "translateX(-50%)", width: 0, height: 0, borderLeft: "8px solid transparent", borderRight: "8px solid transparent", borderBottom: "8px solid #fff" },
 
@@ -62,6 +57,7 @@ export const S = {
   hint: { fontSize: 11, color: "#94a3b8", padding: "8px 0 0", textAlign: "center" },
   ctxRow: { display: "flex", gap: 6, alignItems: "center", padding: "0 18px 10px", flexWrap: "wrap" },
   ctxChip: { fontSize: 11, fontWeight: 600, color: "#475569", background: "#f1f5f9", padding: "5px 10px", borderRadius: 12 },
+  ctxAction: { fontSize: 11, fontWeight: 800, color: "#B45309", background: "#FFFBEB", border: "1px solid #FDE68A", padding: "5px 10px", borderRadius: 12, cursor: "pointer" },
   guardChip: { fontSize: 11, fontWeight: 700, color: "#0e7490", background: "#cffafe", border: "1px solid #a5f3fc", padding: "5px 10px", borderRadius: 12 },
   flagRow: { display: "flex", gap: 6, flexWrap: "wrap", padding: "10px 0 2px", justifyContent: "center" },
   flagChip: { fontSize: 11, fontWeight: 700, padding: "4px 9px", borderRadius: 14, background: "#FFF1F1", color: "#e11d48", border: "1px solid #fecaca" },
