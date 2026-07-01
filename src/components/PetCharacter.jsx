@@ -133,6 +133,23 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
 
   const avatarMood = mode === "dragging" ? "idle" : talking ? "talking" : mode;
 
+  // 최초 1회 드래그 힌트(#10) — 펫이 옮길 수 있다는 걸 알려 발견성↑ + 정보 가림 회피 유도.
+  const [showHint, setShowHint] = useState(() => {
+    try { return roaming && !localStorage.getItem("pet_drag_hint_seen"); } catch { return false; }
+  });
+  const dismissHint = () => {
+    setShowHint(false);
+    try { localStorage.setItem("pet_drag_hint_seen", "1"); } catch { /* noop */ }
+  };
+  useEffect(() => {
+    if (!showHint) return;
+    const t = setTimeout(dismissHint, 5000);
+    return () => clearTimeout(t);
+  }, [showHint]);
+  useEffect(() => {
+    if (mode === "dragging" && showHint) dismissHint(); // 옮기기 시작하면 즉시 종료
+  }, [mode, showHint]);
+
   return (
     <div ref={areaRef} style={S.petOverlay}>
       {flash && (
@@ -196,6 +213,30 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
               left: bub ? bub.tailLeft : "50%",
             }}
           />
+        </div>
+      )}
+
+      {/* 최초 드래그 힌트 — 펫 아래에(말풍선은 위/옆이라 겹치지 않음) (#10) */}
+      {showHint && (
+        <div
+          style={{
+            position: "absolute",
+            left: `${pos.x}%`,
+            top: `${pos.y}%`,
+            transform: "translate(-50%, 46px)",
+            background: "rgba(15,23,42,0.9)",
+            color: "#fff",
+            fontSize: 11.5,
+            fontWeight: 700,
+            padding: "6px 11px",
+            borderRadius: 12,
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+            zIndex: 6,
+            boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+          }}
+        >
+          꾹 눌러서 나를 옮겨봐 🐾
         </div>
       )}
     </div>
