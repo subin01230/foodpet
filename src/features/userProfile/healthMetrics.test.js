@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { standardWeight, healthyWeightRange, bmr, dailyCalories, ACTIVITY } from "./healthMetrics.js";
+import { standardWeight, healthyWeightRange, bmr, dailyCalories, ACTIVITY, validateProfile } from "./healthMetrics.js";
+
+test("validateProfile: 정상 성인 조합은 valid", () => {
+  assert.equal(validateProfile({ age: 25, height: 170, weight: 65 }).valid, true);
+});
+
+test("validateProfile: 비현실 조합(나이1·키100·체중300)은 invalid", () => {
+  const r = validateProfile({ age: 1, height: 100, weight: 300 });
+  assert.equal(r.valid, false);
+  assert.ok(r.issues.includes("나이"));
+  assert.ok(r.issues.some((i) => i.includes("체질량")));
+  assert.ok(r.bmi > 40);
+});
 
 test("표준 체중 = BMI 22 × 키²", () => {
   assert.equal(standardWeight(170), 63.6); // 22*1.7^2 = 63.58 → 63.6

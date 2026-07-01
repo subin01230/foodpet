@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import PetCharacter from "./PetCharacter.jsx";
 import PetGrowthModal, { petStageLabel } from "./PetGrowthModal.jsx";
 import RouletteModal from "./RouletteModal.jsx";
@@ -20,6 +20,17 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
   const [textInput, setTextInput] = useState("");
   const [growthOpen, setGrowthOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [orderToast, setOrderToast] = useState(null); // 주문 추가 요약(#13)
+
+  const addOrder = () => {
+    const o = pet.simulateOrder();
+    if (o) setOrderToast(`+${o.name} · ${o.price.toLocaleString("ko-KR")}원 · ${o.kcal}kcal`);
+  };
+  useEffect(() => {
+    if (!orderToast) return;
+    const t = setTimeout(() => setOrderToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [orderToast]);
   const ai = getAIProvider();
   const spaceRef = useRef(null);
   const roomTheme = getRoomTheme(decor.roomTheme);
@@ -126,7 +137,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
 
       <div style={S.devBar}>
         <span style={S.devTag}>DEMO</span>
-        <button style={S.devBtn} onClick={() => pet.simulateOrder()}>+ 주문 추가</button>
+        <button style={S.devBtn} onClick={addOrder}>+ 주문 추가</button>
         <CaptureButton targetRef={spaceRef} />
         <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>
         <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>
@@ -135,6 +146,12 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           {!voiceOn && " · 음성 OFF"}
         </span>
       </div>
+
+      {orderToast && (
+        <div style={{ position: "fixed", left: "50%", bottom: 150, transform: "translateX(-50%)", background: "rgba(15,23,42,0.92)", color: "#fff", fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 12, zIndex: 70, boxShadow: "0 8px 24px rgba(0,0,0,0.3)", whiteSpace: "nowrap" }}>
+          🍽️ {orderToast}
+        </div>
+      )}
 
       <div style={S.fallback}>
         <input

@@ -1,7 +1,7 @@
 import React from "react";
 import { FEATURES } from "../../config.js";
 import { useUserProfile } from "./useUserProfile.js";
-import { standardWeight, healthyWeightRange, bmr, dailyCalories } from "./healthMetrics.js";
+import { standardWeight, healthyWeightRange, bmr, dailyCalories, validateProfile } from "./healthMetrics.js";
 
 /* ============================================================================
    UserProfilePanel (Track P / 내 건강 기준) — 나이·성별·키 → 평균 수치 (런타임 on/off)
@@ -30,6 +30,7 @@ export default function UserProfilePanel() {
   const range = healthyWeightRange(height);
   const bmrVal = bmr({ gender, age, heightCm: height, weightKg: weight }); // 실제 체중 반영
   const cals = dailyCalories(bmrVal);
+  const valid = validateProfile({ age, height, weight }); // 조합 타당성(#12)
 
   return (
     <div style={s.box}>
@@ -67,13 +68,22 @@ export default function UserProfilePanel() {
         </div>
       </div>
 
-      {/* 평균 수치 */}
-      <div style={s.metrics}>
-        <Metric k="표준 체중" v={`${stdW}kg`} sub={`건강범위 ${range.min}~${range.max}kg`} />
-        <Metric k="기초대사량" v={`${bmrVal.toLocaleString()}kcal`} sub="가만히 있어도 쓰는 열량" />
-        <Metric k="권장 칼로리" v={`${cals.toLocaleString()}kcal`} sub="하루(가벼운 활동)" />
-      </div>
-      <div style={s.note}>※ 키·나이·성별 기반 일반 참고치(의학 진단 아님)</div>
+      {/* 평균 수치 — 비현실 조합이면 수치 대신 확인 안내(#12) */}
+      {valid.valid ? (
+        <>
+          <div style={s.metrics}>
+            <Metric k="표준 체중" v={`${stdW}kg`} sub={`건강범위 ${range.min}~${range.max}kg`} />
+            <Metric k="기초대사량" v={`${bmrVal.toLocaleString()}kcal`} sub="가만히 있어도 쓰는 열량" />
+            <Metric k="권장 칼로리" v={`${cals.toLocaleString()}kcal`} sub="하루(가벼운 활동)" />
+          </div>
+          <div style={s.note}>※ 키·나이·성별 기반 일반 참고치(의학 진단 아님)</div>
+        </>
+      ) : (
+        <div style={s.warn}>
+          ⚠️ 입력값을 다시 확인해주세요 <b>({valid.issues.join(" · ")})</b>
+          {valid.bmi != null && <div style={s.warnSub}>체질량(BMI) {valid.bmi} — 일반 범위를 벗어났어요</div>}
+        </div>
+      )}
     </div>
   );
 }
@@ -112,4 +122,6 @@ const s = {
   mv: { fontSize: 14, fontWeight: 800, color: "#FF5A5F", marginBottom: 2 },
   msub: { fontSize: 9, color: "#cbd5e1", lineHeight: 1.2 },
   note: { fontSize: 9.5, color: "#cbd5e1", textAlign: "center", marginTop: 8 },
+  warn: { background: "#FFF7ED", border: "1px solid #fed7aa", borderRadius: 12, padding: "12px 14px", fontSize: 12.5, fontWeight: 700, color: "#c2410c", textAlign: "center", lineHeight: 1.5 },
+  warnSub: { fontSize: 10.5, fontWeight: 600, color: "#ea9a6a", marginTop: 4 },
 };

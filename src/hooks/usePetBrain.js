@@ -370,6 +370,7 @@ export function usePetBrain() {
       carbs: n.carbs, protein: n.protein, fat: n.fat, kcal: n.kcal,
       sodium: n.sodium, sugar: n.sugar, fiber: n.fiber,
     }]);
+    return { name: f.name, price: f.price ?? 0, kcal: n.kcal }; // 주문 추가 요약(#13)
   };
 
   const resetOrders = () => dataSource.getOrders().then(setOrders);

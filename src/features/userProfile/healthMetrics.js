@@ -29,3 +29,15 @@ export function bmr({ gender, age, heightCm, weightKg } = {}) {
 export function dailyCalories(bmrVal, activity = ACTIVITY.light) {
   return Math.round((bmrVal || 0) * activity);
 }
+
+// 입력 '조합'의 타당성 검증(#12). 개별 clamp(나이 1~120·키 100~220·체중 20~300)만으론
+// age 1·키 100·체중 300 같은 비현실 조합이 통과되므로, 성인 기준 나이대와 체질량(BMI)으로
+// 조합을 한 번 더 거른다. 비정상이면 수치 대신 "입력값 확인" 안내를 띄우기 위함.
+export function validateProfile({ age, height, weight } = {}) {
+  const issues = [];
+  if (age != null && (age < 10 || age > 100)) issues.push("나이");
+  const m = (height || 0) / 100;
+  const bmi = m > 0 && weight ? weight / (m * m) : null;
+  if (bmi != null && (bmi < 13 || bmi > 40)) issues.push("키·체중(체질량)");
+  return { valid: issues.length === 0, issues, bmi: bmi != null ? Math.round(bmi * 10) / 10 : null };
+}
