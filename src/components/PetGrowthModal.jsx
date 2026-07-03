@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import PetAvatar from "./PetAvatar.jsx";
 import { STAGES } from "../engine/petEngine.js";
 
@@ -17,6 +17,13 @@ export function petStageLabel(stage) {
 }
 
 export default function PetGrowthModal({ currentStageKey, onClose }) {
+  // ESC 로 닫기(P2 접근성) — 키보드 사용자도 모달을 빠져나갈 수 있게.
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
     <div style={styles.backdrop} role="dialog" aria-modal="true" aria-label="펫 성장 단계">
       <div style={styles.modal}>

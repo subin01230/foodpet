@@ -142,7 +142,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
         <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>
         <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>
         <span style={S.srNote}>
-          {USING_SUPABASE ? "Supabase 연결" : "mock 데이터"} · AI: {ai.label}
+          {USING_SUPABASE ? "Supabase 연결" : "시연용 가상 데이터"} · AI: {ai.label}
           {!voiceOn && " · 음성 OFF"}
         </span>
       </div>

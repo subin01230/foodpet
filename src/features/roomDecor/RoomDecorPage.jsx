@@ -1,9 +1,20 @@
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { ROOM_THEMES, getRoomTheme, roomBackgroundStyle } from "./roomThemes.js";
 import { S } from "../../components/styles.js";
 
 export default function RoomDecorPage({ decor, onBack }) {
   const theme = getRoomTheme(decor.roomTheme);
+
+  // 선택 피드백(P2) — 스타일 변화에만 의존하던 선택 완료를 토스트로도 확인시켜 준다.
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const pickRoom = (room) => {
+    decor.selectRoom(room.key);
+    setToast(`«${room.label}»(으)로 바꿨어요 ✨`);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2200);
+  };
 
   return (
     <div style={S.phone}>
@@ -29,7 +40,8 @@ export default function RoomDecorPage({ decor, onBack }) {
               <button
                 key={room.key}
                 style={{ ...styles.roomCard, ...(selected ? styles.roomSelected : {}) }}
-                onClick={() => decor.selectRoom(room.key)}
+                onClick={() => pickRoom(room)}
+                aria-pressed={selected}
               >
                 <span style={{ ...styles.roomThumb, ...roomBackgroundStyle(room) }}>
                   <span style={styles.roomEmoji}>{room.emoji}</span>
@@ -40,6 +52,8 @@ export default function RoomDecorPage({ decor, onBack }) {
           })}
         </div>
       </section>
+
+      {toast && <div style={styles.toast}>{toast}</div>}
     </div>
   );
 }
@@ -58,4 +72,10 @@ const styles = {
   roomThumb: { position: "relative", width: 64, height: 48, borderRadius: 9, overflow: "hidden", flexShrink: 0, boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.75)" },
   roomEmoji: { position: "absolute", left: 6, top: 5, fontSize: 16 },
   roomLabel: { fontSize: 12, fontWeight: 800, color: "#334155" },
+  toast: {
+    position: "absolute", left: "50%", bottom: 28, transform: "translateX(-50%)", zIndex: 40,
+    background: "rgba(15,23,42,0.92)", color: "#fff", fontSize: 12.5, fontWeight: 700,
+    padding: "9px 14px", borderRadius: 12, whiteSpace: "nowrap",
+    boxShadow: "0 8px 24px rgba(0,0,0,0.3)", pointerEvents: "none",
+  },
 };

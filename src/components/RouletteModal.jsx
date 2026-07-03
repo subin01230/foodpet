@@ -60,6 +60,13 @@ export default function RouletteModal({
     spinningRef.current = false;
   }, []);
 
+  // ESC 로 닫기(P2 접근성) — 스핀 중엔 결과 확정 전이므로 배경 클릭과 동일하게 무시.
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape" && !spinningRef.current) onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   useEffect(() => {
     if (!spinning) return undefined;
     setSpinLine(rand(SPIN_LINES));

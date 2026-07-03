@@ -82,6 +82,11 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
             placeholder="광주 맛집·메뉴 검색"
             style={Y.searchInput}
           />
+          {query && (
+            <button type="button" style={Y.searchClear} onClick={() => setQuery("")} aria-label="검색어 지우기">
+              ×
+            </button>
+          )}
         </div>
       </div>
 
@@ -176,6 +181,7 @@ const Y = {
   menuBtn: { background: "rgba(0,0,0,0.18)", width: 40, height: 40, borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 },
   search: { display: "flex", alignItems: "center", background: "#fff", borderRadius: 14, padding: "13px 16px", fontSize: 14, fontWeight: 600, boxShadow: "0 4px 12px rgba(0,0,0,0.12)" },
   searchInput: { flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 14, fontWeight: 600, color: "#1e293b" },
+  searchClear: { width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, border: "none", borderRadius: "50%", background: "#e2e8f0", color: "#64748b", fontSize: 15, fontWeight: 700, lineHeight: 1, cursor: "pointer", flexShrink: 0 },
   empty: { textAlign: "center", color: "#94a3b8", fontSize: 13, padding: "30px 12px", lineHeight: 1.5 },
   toast: { position: "fixed", left: "50%", bottom: 84, transform: "translateX(-50%)", background: "rgba(15,23,42,0.92)", color: "#fff", fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 12, zIndex: 70, boxShadow: "0 8px 24px rgba(0,0,0,0.3)", whiteSpace: "nowrap", maxWidth: "90vw" },
 
