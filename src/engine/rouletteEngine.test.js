@@ -133,3 +133,35 @@ test("기분(스트레스)에 어울리는 메뉴가 강하게 가중", () => {
   }
   assert.ok(stressHits >= 25, `스트레스 추천 풀에 스트레스 태그가 거의 매번 등장해야 함 (${stressHits}/30)`);
 });
+
+test("P0-1: '매운 거 싫어'는 라볶이·닭볶음탕·마파두부를 실제로 제외(정규식 보강)", () => {
+  const foods = [
+    { name: "라볶이", cat: "분식", kcal: 620, sodium: 1300, sugar: 12 },
+    { name: "닭볶음탕", cat: "한식", kcal: 680, sodium: 1500, sugar: 8 },
+    { name: "마파두부 덮밥", cat: "중식", kcal: 640, sodium: 1400, sugar: 6 },
+    { name: "김밥", cat: "분식", kcal: 420, sodium: 700, sugar: 4 },
+  ];
+  const r = filterByNegation(foods, "매운 거 싫어");
+  assert.ok(r.tags.includes("매운맛 제외"));
+  for (const name of ["라볶이", "닭볶음탕", "마파두부 덮밥"]) {
+    assert.ok(!r.foods.some((f) => f.name === name), `${name} 제외돼야 함`);
+  }
+  assert.ok(r.foods.some((f) => f.name === "김밥"), "순한 메뉴는 남아야 함");
+});
+
+test("P0-1 정직 표시: 실제로 제거된 후보가 없으면 태그도 없다", () => {
+  const mild = [
+    { name: "김밥", cat: "분식", kcal: 420, sodium: 700, sugar: 4 },
+    { name: "우동", cat: "일식", kcal: 480, sodium: 900, sugar: 5 },
+  ];
+  const r = filterByNegation(mild, "매운 거 싫어");
+  assert.equal(r.foods.length, mild.length, "제거할 매운 후보가 없으니 원본 유지");
+  assert.deepEqual(r.tags, [], "발화 감지만으로 '제외 반영' 태그를 붙이면 안 됨");
+});
+
+test("P0-1 정직 표시: 0건 폴백(전멸→원본 유지) 시에도 태그 없음", () => {
+  const only = [{ name: "라볶이", cat: "분식", kcal: 620, sodium: 1300, sugar: 12 }];
+  const r = filterByNegation(only, "매운 거 싫어");
+  assert.equal(r.foods.length, only.length, "전멸 대신 원본 유지");
+  assert.deepEqual(r.tags, [], "실제 제외가 유지되지 않았으니 태그도 없어야 함");
+});

@@ -37,6 +37,15 @@ export default function RouletteModal({
     return intro || "어디 보자, 뭐가 나올까?";
   }, [result, spinning, spinLine, intro]);
 
+  // 근거 정합(P0-2): 당첨 확정 후엔 당첨 메뉴 기준 근거(_emotionWhy)로 교체해
+  // "결과=베이글인데 근거는 파닭" 불일치를 없앤다. 당첨 근거가 없으면 풀 기준 근거를
+  // "후보군 근거"로 라벨링해 오독 방지(스핀 전에도 근거는 후보군 기준이므로 동일 라벨).
+  const shownReason = useMemo(() => {
+    if (result?._emotionWhy) return { label: `«${result.name}» 추천 근거`, text: result._emotionWhy };
+    if (reason) return { label: "후보군 근거", text: reason };
+    return null;
+  }, [result, reason]);
+
   const petMood = spinning || result ? "talking" : "idle";
 
   useEffect(() => {
@@ -116,7 +125,7 @@ export default function RouletteModal({
           )}
         </div>
 
-        {reason && <div style={W.reason}>추천 근거: {reason}</div>}
+        {shownReason && <div style={W.reason}>{shownReason.label}: {shownReason.text}</div>}
         {allergyExcluded > 0 && (
           <div style={{ fontSize: 11.5, fontWeight: 700, color: "#0f766e", background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 10, padding: "7px 11px", marginBottom: 10, textAlign: "center" }}>
             🛡️ 알레르기 포함 메뉴 {allergyExcluded}개를 뺐어요

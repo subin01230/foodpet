@@ -72,7 +72,7 @@ export default function UserProfilePanel() {
       {valid.valid ? (
         <>
           <div style={s.metrics}>
-            <Metric k="표준 체중" v={`${stdW}kg`} sub={`건강범위 ${range.min}~${range.max}kg`} />
+            <Metric k="표준 체중" v={`${stdW}kg`} sub={`건강 체중 ${range.min}~${range.max}kg (BMI 18.5~24.9 기준)`} />
             <Metric k="기초대사량" v={`${bmrVal.toLocaleString()}kcal`} sub="가만히 있어도 쓰는 열량" />
             <Metric k="권장 칼로리" v={`${cals.toLocaleString()}kcal`} sub="하루(가벼운 활동)" />
           </div>

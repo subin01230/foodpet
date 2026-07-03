@@ -16,7 +16,9 @@ import { deriveSensory } from "./foodFeatures.js";
 /* 발화 속 '부정 조건'(예: "매운 건 싫어", "속 편한 걸로")을 추출해 해당 속성의 음식을
    후보에서 하드 제외한다. 알레르기 가드와 같은 계층의 '사용자 제약'(안전은 아니지만
    명시적 요청). 과도 제외로 후보가 0이 되면 원본을 유지해 추천 자체가 사라지지 않게 한다.
-   반환: { foods, tags } — tags 는 "적용: 매운맛 제외"처럼 화면 노출용. */
+   반환: { foods, tags } — tags 는 "적용: 매운맛 제외"처럼 화면 노출용.
+   정직 표시 가드(P0-1): 태그는 발화 감지가 아니라 **그 규칙이 실제로 후보를 제거했을 때만**
+   부여한다. 0건 폴백(원본 유지) 시에도 태그 없음 — 제외를 표시하고 제외 안 하는 자기모순 방지. */
 const NEG_RULES = [
   { key: "매운맛 제외", re: /매운.{0,10}(싫|말고|빼|별로|안\s|아니|못)|안\s*매운|맵지\s*않|덜\s*매운|순한\s*[걸거]/, drop: (s) => s.taste.spicy >= 2 },
   { key: "느끼함 제외", re: /(기름진|느끼).{0,10}(싫|말고|빼|별로|안\s|아니)|안\s*느끼|담백한?\s*[걸거]/, drop: (s) => s.heaviness >= 4 },
@@ -27,11 +29,17 @@ export function filterByNegation(foods, text) {
   const t = (text || "").toLowerCase();
   const active = NEG_RULES.filter((r) => r.re.test(t));
   if (!active.length) return { foods, tags: [] };
+  const applied = new Set(); // 실제로 후보를 제거한 규칙만 기록
   const kept = (foods || []).filter((f) => {
     const s = deriveSensory(f);
-    return !active.some((r) => r.drop(s));
+    let dropped = false;
+    for (const r of active) {
+      if (r.drop(s)) { applied.add(r.key); dropped = true; }
+    }
+    return !dropped;
   });
-  return { foods: kept.length ? kept : foods, tags: active.map((r) => r.key) };
+  if (!kept.length) return { foods, tags: [] }; // 완화 폴백 — 실제 제외 없음이므로 태그도 없음
+  return { foods: kept, tags: active.filter((r) => applied.has(r.key)).map((r) => r.key) };
 }
 
 // 음성/텍스트 → 감정 어휘

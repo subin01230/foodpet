@@ -92,7 +92,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
               <div style={{ ...S.xpBarInner, width: `${xpPct}%` }} />
             </div>
             <span style={S.xpNum}>
-              {stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}P
+              {stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}원
             </span>
           </div>
 

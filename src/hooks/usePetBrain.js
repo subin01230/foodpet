@@ -227,6 +227,10 @@ export function usePetBrain() {
     const neg = filterByNegation(foods, text);
     const res = await ai.respond({ text, stats, foods: neg.foods, context, allergies, mood });
     clearTimeout(fillerTimer);
+    // post-filter(P0-1 ③): 화면 표시 직전 최종 후보를 같은 부정조건으로 2차 검증.
+    // provider 가 무엇을 돌려주든 조건 위반 후보는 화면에 오르지 못한다(전멸 시 원본 유지 내장).
+    if (res.pool?.length) res.pool = filterByNegation(res.pool, text).foods;
+    // 태그는 실제로 후보가 제거된 경우에만 부착된다(filterByNegation 정직 표시 가드).
     const negNote = neg.tags.length ? ` (${neg.tags.join(" · ")} 반영)` : "";
     let spoken; // 음성으로 읽어줄 본문(핸즈프리 대화용) — 호출부가 TTS 로 사용
     if (res.intent === "roulette" && FEATURES.roulette) {

@@ -19,7 +19,7 @@ export function deriveSensory(food = {}) {
 
   const sweet = sugar >= 18 ? 4 : sugar >= 10 ? 3 : sugar >= 5 ? 2 : sugar > 0 ? 1 : 0;
   const salty = sodium >= 1800 ? 5 : sodium >= 1200 ? 4 : sodium >= 800 ? 3 : sodium >= 400 ? 2 : 1;
-  const spicy = has(name, /마라|짬뽕|불|매운|매콤|떡볶|제육|부대|닭발|아귀|낙지|쭈꾸|화끈|불닭/) ? 4
+  const spicy = has(name, /마라|짬뽕|불|매운|매콤|떡볶|라볶|닭볶|마파|제육|부대|닭발|아귀|낙지|쭈꾸|화끈|불닭/) ? 4
     : has(name, /김치찌|김치|고추|청양|얼큰|매/) ? 2 : 0;
   const sour = has(name, /냉면|비빔|초무침|새콤|회무침|물회|초밥/) ? 2 : 0;
   const caffeine = has(name, /커피|아메리카노|라떼|콜드브루|에스프레소|카페/);
