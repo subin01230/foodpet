@@ -35,7 +35,10 @@ export default function UserProfilePanel() {
   return (
     <div style={s.box}>
       <div style={s.head}>
-        <span style={s.title}>👤 내 건강 기준</span>
+        <span style={s.title}>
+          👤 내 건강 기준 <span style={s.stateChip}>사용 중</span>
+        </span>
+        {/* "끄기"만 있으면 상태인지 명령인지 모호(Codex §4) → 상태 칩 병기 */}
         <button style={s.toggleOff} onClick={() => set({ enabled: false })}>끄기</button>
       </div>
 
@@ -116,6 +119,7 @@ const s = {
   head: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   title: { fontSize: 13, fontWeight: 800, color: "#1e293b" },
   toggleOff: { fontSize: 11, fontWeight: 600, border: "1px solid #e2e8f0", background: "#fff", color: "#94a3b8", padding: "5px 11px", borderRadius: 14, cursor: "pointer" },
+  stateChip: { fontSize: 9.5, fontWeight: 800, color: "#0f766e", background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 8, padding: "2px 7px", marginLeft: 6, verticalAlign: "1px" },
 
   inputs: { display: "flex", gap: 8, marginBottom: 12 },
   field: { flex: 1, display: "flex", flexDirection: "column", gap: 5 },

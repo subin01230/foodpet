@@ -130,6 +130,12 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
                 style={{ ...Y.card, ...(on ? Y.cardOn : {}), cursor: "pointer" }}
                 onClick={() => onShopTap && onShopTap(s)}
                 title="펫에게 이 가게 메뉴 추천받기"
+                role="button"
+                tabIndex={0}
+                aria-label={`${s.name} — 펫에게 이 가게 메뉴 추천받기`}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onShopTap && onShopTap(s); }
+                }}
               >
                 <div style={{ ...Y.thumb, background: s.tint }}>{s.thumb}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>

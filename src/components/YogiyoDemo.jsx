@@ -40,7 +40,8 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
   const handleDemoOrder = () => {
     const o = pet.simulateOrder();
     if (!o) return;
-    setOrderToast(`🍽️ + ${o.name} · ${o.price.toLocaleString("ko-KR")}원 · ${o.kcal}kcal`);
+    // 성공 의미를 앞에(Codex §4 — 정보 나열은 "주문이 기록됐다"로 읽히지 않음)
+    setOrderToast(`✅ 주문 기록됨 · ${o.name} · +${o.kcal}kcal (대시보드 반영)`);
     clearTimeout(orderToastTimer.current);
     orderToastTimer.current = setTimeout(() => setOrderToast(null), 2600);
   };
