@@ -14,6 +14,16 @@ export default function CaptureButton({ targetRef }) {
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(null); // 폴백 팝업용 { url }
   const [toast, setToast] = useState(null);      // 성공/실패/미지원 피드백(#6)
+
+  // 프리로드(P2): html2canvas(~200KB)를 클릭 시점이 아니라 마운트 후 유휴 시간에 미리
+  // 받아둔다 → 첫 클릭 3.3초가 캡쳐 시간만으로 줄어든다. 실패해도 클릭 시 재시도되므로 무시.
+  useEffect(() => {
+    const load = () => { import("html2canvas").catch(() => { /* 클릭 시 재시도 */ }); };
+    const hasIdle = typeof window !== "undefined" && "requestIdleCallback" in window;
+    const id = hasIdle ? window.requestIdleCallback(load, { timeout: 4000 }) : setTimeout(load, 1500);
+    return () => { hasIdle ? window.cancelIdleCallback(id) : clearTimeout(id); };
+  }, []);
+
   if (!FEATURES.capture) return null;
 
   const capture = async () => {
@@ -42,7 +52,9 @@ export default function CaptureButton({ targetRef }) {
         await navigator.share({ files: [file], title: "마이 푸드펫", text: "내 푸드펫 방 구경할래? 🐾" });
         setToast("공유했어요! 🎉");
       } else {
-        setPreview({ url: URL.createObjectURL(blob) }); // 미지원 → 폴백 팝업(저장/공유)
+        // 미지원(데스크탑 등) → 폴백 팝업 + 왜 저장 화면이 떴는지 안내(P2 — 무언 분기 제거)
+        setPreview({ url: URL.createObjectURL(blob) });
+        setToast("이 브라우저는 바로 공유가 안 돼서 저장 화면을 열었어요 💾");
       }
     } catch (e) {
       if (e && e.name === "AbortError") { setBusy(false); return; } // 사용자가 취소 → 조용히

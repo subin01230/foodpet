@@ -130,6 +130,8 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
           pool={pet.roulettePool.pool}
           intro={pet.roulettePool.intro}
           reason={pet.roulettePool.reason}
+          allergyExcluded={pet.roulettePool.allergyExcluded}
+          allergyDetail={pet.roulettePool.allergyDetail}
           stats={pet.stats}
           allergies={pet.allergies}
           allergens={pet.ALLERGENS}

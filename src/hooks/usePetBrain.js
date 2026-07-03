@@ -240,7 +240,11 @@ export function usePetBrain() {
       const reason = [neg.tags.length ? neg.tags.join(" · ") + " 반영" : "", res.rerankReason || ""].filter(Boolean).join(" · ") || null;
       // 알레르기로 제외된 후보 수(#11) — 안전 가드가 실제로 걸러냈음을 투명하게 노출.
       const allergyExcluded = allergies.length ? foods.filter((f) => isUnsafe(f, allergies)).length : 0;
-      setRoulettePool({ pool: res.pool, intro: res.reply, reason, allergyExcluded });
+      // 추적성(P1-5): 어떤 알레르겐이 어떤 메뉴를 뺐는지 항목까지 — 모달의 [자세히]에 노출.
+      const allergyDetail = allergies
+        .map((k) => ({ key: k, label: ALLERGENS[k], names: foods.filter((f) => isUnsafe(f, [k])).map((f) => f.name) }))
+        .filter((d) => d.names.length);
+      setRoulettePool({ pool: res.pool, intro: res.reply, reason, allergyExcluded, allergyDetail });
       spoken = res.rerankReason || res.reply;
     } else if (res.intent === "roulette") {
       const names = (res.pool || []).slice(0, 3).map((f) => f.name).join(" · ");

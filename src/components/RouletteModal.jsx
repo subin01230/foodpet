@@ -16,6 +16,7 @@ export default function RouletteModal({
   intro,
   reason,
   allergyExcluded = 0,
+  allergyDetail = [],
   allergies = [],
   allergens = {},
   onToggleAllergy,
@@ -30,6 +31,7 @@ export default function RouletteModal({
   const [result, setResult] = useState(null);
   const [spinLine, setSpinLine] = useState(SPIN_LINES[0]);
   const [healthOpen, setHealthOpen] = useState(false);
+  const [allergyOpen, setAllergyOpen] = useState(false); // 제외 내역 [자세히] 토글(P1-5)
 
   const petLine = useMemo(() => {
     if (result) return `${result.name} 어때? 오늘 기분에 잘 맞을 것 같아!`;
@@ -129,6 +131,17 @@ export default function RouletteModal({
         {allergyExcluded > 0 && (
           <div style={{ fontSize: 11.5, fontWeight: 700, color: "#0f766e", background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 10, padding: "7px 11px", marginBottom: 10, textAlign: "center" }}>
             🛡️ 알레르기 포함 메뉴 {allergyExcluded}개를 뺐어요
+            {allergyDetail.length > 0 && (
+              <button type="button" style={W.detailBtn} onClick={() => setAllergyOpen((o) => !o)}>
+                {allergyOpen ? "접기" : "자세히"}
+              </button>
+            )}
+            {allergyOpen && allergyDetail.map((d) => (
+              <div key={d.key} style={W.detailRow}>
+                🚫 {d.label} 포함 {d.names.length}개 — {d.names.slice(0, 6).join(", ")}
+                {d.names.length > 6 ? ` 외 ${d.names.length - 6}개` : ""}
+              </div>
+            ))}
           </div>
         )}
 
@@ -228,6 +241,8 @@ const W = {
     borderLeft: "8px solid #fff",
   },
   reason: { fontSize: 11.5, fontWeight: 600, color: "#475569", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 11px", marginBottom: 12, lineHeight: 1.4, textAlign: "center" },
+  detailBtn: { marginLeft: 8, border: "none", background: "transparent", color: "#0d9488", fontSize: 11, fontWeight: 800, cursor: "pointer", textDecoration: "underline", padding: 0, fontFamily: "inherit" },
+  detailRow: { marginTop: 6, fontSize: 10.5, fontWeight: 600, color: "#115e59", textAlign: "left", lineHeight: 1.45 },
   healthBtn: { width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, border: "1px solid #ddd6fe", background: "#faf5ff", color: "#6d28d9", borderRadius: 12, padding: "10px 12px", marginBottom: 12, fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" },
   healthCount: { minWidth: 18, height: 18, borderRadius: 9, background: "#7c3aed", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 900 },
   result: { textAlign: "center", marginBottom: 14 },

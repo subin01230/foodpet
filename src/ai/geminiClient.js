@@ -28,6 +28,43 @@ function cacheSet(key, val) {
 }
 export function clearGeminiCache() { _cache.clear(); }
 
+// ── 실측 로깅(P2) — API 왕복 편차(0.93~4.31초 관측)의 관리 근거 확보용 로컬 계측.
+//    성공 지연의 p50/p95, 실패율, 캐시 적중률을 인메모리로만 집계한다(외부 전송 없음).
+//    데모/디버깅 중 콘솔에서 window.__foodpetGeminiMetrics() 로 확인.
+const _metrics = { calls: 0, ok: 0, fail: 0, cacheHits: 0, durations: [] };
+const DURATIONS_MAX = 200; // 최근 표본만 유지(메모리 상한)
+function recordCall(ok, ms) {
+  _metrics.calls += 1;
+  if (ok) {
+    _metrics.ok += 1;
+    _metrics.durations.push(ms);
+    if (_metrics.durations.length > DURATIONS_MAX) _metrics.durations.shift();
+  } else {
+    _metrics.fail += 1;
+  }
+}
+function percentile(sorted, p) {
+  if (!sorted.length) return null;
+  const idx = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);
+  return Math.round(sorted[Math.max(0, idx)]);
+}
+export function geminiMetrics() {
+  const d = [..._metrics.durations].sort((a, b) => a - b);
+  const attempts = _metrics.ok + _metrics.fail;
+  const lookups = attempts + _metrics.cacheHits;
+  return {
+    calls: _metrics.calls,
+    ok: _metrics.ok,
+    fail: _metrics.fail,
+    cacheHits: _metrics.cacheHits,
+    failRate: attempts ? Math.round((_metrics.fail / attempts) * 1000) / 10 : null,     // %
+    cacheHitRate: lookups ? Math.round((_metrics.cacheHits / lookups) * 1000) / 10 : null, // %
+    p50: percentile(d, 50), // ms (성공 호출 기준)
+    p95: percentile(d, 95), // ms
+  };
+}
+if (typeof window !== "undefined") window.__foodpetGeminiMetrics = geminiMetrics;
+
 // ── 요청 URL: 프록시가 있으면 프록시, 없으면 공식 엔드포인트 + 키 ─────────────
 function endpointFor(model) {
   if (GEMINI.proxyUrl) {
@@ -100,15 +137,18 @@ export async function callGemini(role, { system, user, schema, signal } = {}) {
 
   const cacheKey = JSON.stringify({ role, system, user, schema });
   const hit = cacheGet(cacheKey);
-  if (hit !== undefined) return hit;
+  if (hit !== undefined) { _metrics.cacheHits += 1; return hit; }
 
   let lastErr;
   for (const model of chain) {
+    const t0 = (typeof performance !== "undefined" ? performance : Date).now();
     try {
       const out = await callOnce({ model, system, user, schema, signal });
+      recordCall(true, (typeof performance !== "undefined" ? performance : Date).now() - t0);
       cacheSet(cacheKey, out);
       return out;
     } catch (e) {
+      recordCall(false, (typeof performance !== "undefined" ? performance : Date).now() - t0);
       lastErr = e;
       // 단종(404)/서버오류(5xx)면 다음 모델로. 그 외(키오류 401/요청오류 400)는 중단.
       const retriable = e.status === 404 || (e.status >= 500 && e.status < 600);
