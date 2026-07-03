@@ -7,7 +7,8 @@ import { useAutoContext } from "./useAutoContext.js";
 import { FEATURES } from "../config.js";
 import { DEF_KO } from "../components/styles.js";
 import { rollCoupon } from "../features/coupons/couponEngine.js";
-import { filterByNegation } from "../engine/rouletteEngine.js";
+import { filterByNegation, classifyIntent, EMOTION_REPLY } from "../engine/rouletteEngine.js";
+import { moodReply } from "../features/moodInput/moods.js";
 
 const ALLERGY_KEY = "pet_allergies";
 const loadAllergies = () => {
@@ -211,6 +212,11 @@ export function usePetBrain() {
     // 응답이 빠르면(규칙 폴백 등) 필러가 안 뜨도록 350ms 지연 후 표시하고, 응답 오면 취소.
     // 대기 필러: 350ms 뒤 첫 멘트, 대기가 길어지면(가끔 ~9초) 2.8초마다 다음 멘트로 교체.
     // 보통(≤3초) 1~2줄, 긴 경우 3~4줄이 이어진다. 응답이 오면 clearTimeout 으로 중단.
+    // 공감 즉시 확정(3차 P1): 발화·무드에서 감정이 읽히면 "고르는 중" 필러 대신
+    // 확정 공감 문구를 0ms에 먼저 띄운다 — 공감은 즉시, 추천만 비동기(최대 5.6초 체감 완화).
+    const intent = classifyIntent(text);
+    const emo = mood || intent.emotion;
+    const empathyNow = emo ? (moodReply(emo) || EMOTION_REPLY[emo] || null) : null;
     const lines = fillerLines(mood); // 선택한 감정에 맞춘 대기 멘트(슬픔·불안=공감 등)
     let fillerTimer = null;
     let lastIdx = -1;
@@ -222,7 +228,13 @@ export function usePetBrain() {
       if (voiceChatRef.current) speak(lines[i]); // 음성 대화 중이면 오디오 빈 시간도 메움
       fillerTimer = setTimeout(showFiller, 2800);
     };
-    fillerTimer = setTimeout(showFiller, 350); // 응답이 빠르면(폴백) 안 뜸
+    if (empathyNow) {
+      setBubble({ text: empathyNow }); // 즉시 확정 — 응답 대기가 길어지면 2.8초 후 필러로 이어짐
+      if (voiceChatRef.current) speak(empathyNow);
+      fillerTimer = setTimeout(showFiller, 2800);
+    } else {
+      fillerTimer = setTimeout(showFiller, 350); // 응답이 빠르면(폴백) 안 뜸
+    }
     // 발화 속 부정조건("매운 건 싫어" 등)을 후보에서 하드 제외(#2). 답변·후보가 같은 기준을 쓰게 함.
     const neg = filterByNegation(foods, text);
     const res = await ai.respond({ text, stats, foods: neg.foods, context, allergies, mood });
@@ -232,11 +244,14 @@ export function usePetBrain() {
     if (res.pool?.length) res.pool = filterByNegation(res.pool, text).foods;
     // 태그는 실제로 후보가 제거된 경우에만 부착된다(filterByNegation 정직 표시 가드).
     const negNote = neg.tags.length ? ` (${neg.tags.join(" · ")} 반영)` : "";
+    // 폴백 안내(3차 P1): Gemini 실패·타임아웃으로 규칙 기반 전환 시 사용자에게 정직하게 알림.
+    const fbNote = res.aiFallback ? "\n(AI 응답이 늦어서 기본 추천으로 골랐어요)" : "";
     let spoken; // 음성으로 읽어줄 본문(핸즈프리 대화용) — 호출부가 TTS 로 사용
     if (res.intent === "roulette" && FEATURES.roulette) {
       // 룰렛이 뜨면 메인 펫 말풍선은 비우고, 모달 안 펫이 공감 멘트(intro)를 이어받음
       // rerankReason = Gemini 가 이 순서로 정한 "왜"(감정 반영). 모달에 근거로 노출.
       setBubble(null);
+      const introText = res.reply + (res.aiFallback ? " (AI 응답이 늦어서 기본 추천으로 골랐어)" : "");
       const reason = [neg.tags.length ? neg.tags.join(" · ") + " 반영" : "", res.rerankReason || ""].filter(Boolean).join(" · ") || null;
       // 알레르기로 제외된 후보 수(#11) — 안전 가드가 실제로 걸러냈음을 투명하게 노출.
       const allergyExcluded = allergies.length ? foods.filter((f) => isUnsafe(f, allergies)).length : 0;
@@ -244,15 +259,15 @@ export function usePetBrain() {
       const allergyDetail = allergies
         .map((k) => ({ key: k, label: ALLERGENS[k], names: foods.filter((f) => isUnsafe(f, [k])).map((f) => f.name) }))
         .filter((d) => d.names.length);
-      setRoulettePool({ pool: res.pool, intro: res.reply, reason, allergyExcluded, allergyDetail });
+      setRoulettePool({ pool: res.pool, intro: introText, reason, allergyExcluded, allergyDetail });
       spoken = res.rerankReason || res.reply;
     } else if (res.intent === "roulette") {
       const names = (res.pool || []).slice(0, 3).map((f) => f.name).join(" · ");
       spoken = names ? `이건 어때? ${names}` : res.reply;
-      setBubble({ text: spoken + negNote });
+      setBubble({ text: spoken + negNote + fbNote });
     } else {
       // 추천(recommend) 등: Gemini 재정렬 근거가 있으면 "왜 이 순서인지" 한 줄 덧붙여 노출
-      const display = (res.rerankReason ? `${res.reply}\n\n🤖 ${res.rerankReason}` : res.reply) + negNote;
+      const display = (res.rerankReason ? `${res.reply}\n\n🤖 ${res.rerankReason}` : res.reply) + negNote + fbNote;
       setBubble({ text: display });
       spoken = res.reply; // 음성은 본문만(🤖 라벨·예시 제외)
       if (res.suggestion) {

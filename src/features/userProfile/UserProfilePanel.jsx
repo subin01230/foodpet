@@ -80,8 +80,16 @@ export default function UserProfilePanel() {
         </>
       ) : (
         <div style={s.warn}>
-          ⚠️ 입력값을 다시 확인해주세요 <b>({gate.issues.join(" · ")})</b>
-          {gate.bmi != null && <div style={s.warnSub}>체질량(BMI) {gate.bmi} — 일반 범위를 벗어났어요</div>}
+          ⚠️ 입력값을 다시 확인해주세요
+          {/* 원인 항목별 분리(3차 P1) — BMI 수치는 BMI가 실제 차단 사유일 때만 언급한다.
+              나이만 문제인데 정상 BMI에 "벗어났어요"가 붙어 원인을 오도하던 결함 수정. */}
+          {gate.issues.map((issue) => (
+            <div key={issue} style={s.warnSub}>
+              {issue === "나이"
+                ? "· 나이를 다시 확인해주세요 (10~100세 기준)"
+                : `· 키·체중 조합을 확인해주세요 — 체질량(BMI) ${gate.bmi}`}
+            </div>
+          ))}
           <div style={s.warnSub}>수정할 때까지 건강 수치 계산·반영을 잠시 멈출게요</div>
         </div>
       )}

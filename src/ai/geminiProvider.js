@@ -162,6 +162,9 @@ export const geminiProvider = {
       }
     } catch (e) {
       console.warn("[ai] Gemini 실패 → 규칙 기반 폴백:", e.message);
+      // 사용자 안내(3차 P1): 폴백이 조용히 일어나면 사용자는 "AI가 골랐다"고 믿는다.
+      // 플래그만 얹어 UI(usePetBrain)가 한 줄로 정직하게 알리게 한다.
+      return { ...base, aiFallback: true };
     }
     return base;
   },
