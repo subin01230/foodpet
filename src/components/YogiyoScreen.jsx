@@ -28,9 +28,12 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
 
   // 카드 탭 = '상세 진입'이 아니라 '펫 추천'임을 요기요 화면에서도 바로 보이게(#8).
   // 펫 말풍선은 대시보드에 떠서 여기선 안 보이므로, 화면 내 토스트로 명확히 알린다.
+  // 낙관적 피드백(P1-4): 추천 도착 전(recoMenu=null)에도 "확인 중"을 즉시 띄워
+  // 카드 클릭이 무반응으로 보이지 않게 한다(결과 오면 추천 문구로 교체).
   const [recoToast, setRecoToast] = useState(null);
   useEffect(() => {
-    if (!recoShopId || !recoMenu) return;
+    if (!recoShopId) { setRecoToast(null); return; }
+    if (!recoMenu) { setRecoToast("🐾 펫이 메뉴 확인 중…"); return; }
     setRecoToast(`🐾 이 가게에서 펫 추천: ${recoMenu}`);
     const t = setTimeout(() => setRecoToast(null), 2800);
     return () => clearTimeout(t);

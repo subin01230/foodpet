@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import YogiyoScreen from "./YogiyoScreen.jsx";
 import PetCharacter from "./PetCharacter.jsx";
 import RouletteModal from "./RouletteModal.jsx";
@@ -30,6 +30,19 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
     if (!text.trim()) return;
     pet.handleUtterance(text);
     setText("");
+  };
+
+  // + 주문 즉시 피드백(P1-3) — 요약 토스트는 대시보드(PetSpace)에만 있어 요기요 화면에선
+  // 6초간 무반응으로 보였다. 같은 요약을 이 화면에도 띄운다.
+  const [orderToast, setOrderToast] = useState(null);
+  const orderToastTimer = useRef(null);
+  useEffect(() => () => clearTimeout(orderToastTimer.current), []);
+  const handleDemoOrder = () => {
+    const o = pet.simulateOrder();
+    if (!o) return;
+    setOrderToast(`🍽️ + ${o.name} · ${o.price.toLocaleString("ko-KR")}원 · ${o.kcal}kcal`);
+    clearTimeout(orderToastTimer.current);
+    orderToastTimer.current = setTimeout(() => setOrderToast(null), 2600);
   };
 
   return (
@@ -86,7 +99,7 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
 
         <div style={P.demoBar}>
           <span style={P.demoTag}>DEMO</span>
-          <button style={P.demoBtn} onClick={() => pet.simulateOrder()}>+ 주문</button>
+          <button style={P.demoBtn} onClick={handleDemoOrder}>+ 주문</button>
           <MoodPicker mood={pet.mood} onPick={pet.selectMood} />
           <button style={P.chip} onClick={() => pet.handleUtterance("룰렛")}>룰렛</button>
           <input
@@ -99,6 +112,8 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
             placeholder="펫에게 말 걸기"
           />
         </div>
+
+        {orderToast && <div style={P.orderToast}>{orderToast}</div>}
 
         <div style={P.nav}>
           {NAV.map((item) => (
@@ -135,6 +150,12 @@ const P = {
   phone: { width: 390, height: 780, position: "relative", borderRadius: 28, overflow: "hidden", background: "#fff", boxShadow: "0 20px 50px rgba(0,0,0,0.4)", margin: "0 auto", WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" },
   demoBar: { position: "absolute", left: 8, right: 8, bottom: 70, zIndex: 15, display: "flex", alignItems: "center", gap: 6, background: "rgba(15,23,42,0.82)", backdropFilter: "blur(8px)", borderRadius: 14, padding: "8px 10px" },
   demoTag: { fontSize: 9, fontWeight: 800, color: "#fff", background: "#FF5A5F", padding: "3px 6px", borderRadius: 5 },
+  orderToast: {
+    position: "absolute", left: "50%", bottom: 128, transform: "translateX(-50%)", zIndex: 25,
+    background: "rgba(15,23,42,0.92)", color: "#fff", fontSize: 12.5, fontWeight: 700,
+    padding: "9px 14px", borderRadius: 12, whiteSpace: "nowrap",
+    boxShadow: "0 8px 24px rgba(0,0,0,0.3)", pointerEvents: "none",
+  },
   demoBtn: { fontSize: 11, fontWeight: 700, border: "none", background: "#fff", color: "#0f172a", padding: "6px 9px", borderRadius: 8, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit" },
   chip: { fontSize: 11, fontWeight: 600, border: "1px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)", color: "#fff", padding: "6px 9px", borderRadius: 8, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit" },
   input: { flex: 1, minWidth: 60, border: "none", borderRadius: 8, padding: "7px 10px", fontSize: 12, outline: "none", WebkitUserSelect: "text", userSelect: "text" },

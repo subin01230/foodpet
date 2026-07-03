@@ -41,3 +41,14 @@ export function validateProfile({ age, height, weight } = {}) {
   if (bmi != null && (bmi < 13 || bmi > 40)) issues.push("키·체중(체질량)");
   return { valid: issues.length === 0, issues, bmi: bmi != null ? Math.round(bmi * 10) / 10 : null };
 }
+
+// 건강 게이팅(P1-2) — 건강 수치의 계산·표시·추천 반영을 켤지 말지의 단일 판정 지점.
+// validateProfile(13~40)보다 엄격한 임계(BMI<15·>35)를 쓴다: 검증은 통과했더라도
+// 극단 값이면 경고에서 멈추지 않고 건강 기반 수치·가중을 전부 끈다(가중치 0).
+// 건강 수치를 추천에 연결하는 모든 소비자는 이 게이트를 거쳐야 한다.
+export function healthGate({ age, height, weight } = {}) {
+  const v = validateProfile({ age, height, weight });
+  const extreme = v.bmi != null && (v.bmi < 15 || v.bmi > 35);
+  const issues = v.valid && extreme ? ["키·체중(체질량)"] : v.issues;
+  return { active: v.valid && !extreme, issues, bmi: v.bmi };
+}

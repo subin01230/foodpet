@@ -259,12 +259,23 @@ export function usePetBrain() {
   };
 
   /* ---- 가게 안 추천: 그 가게 메뉴만으로 현재 감정/상황에 맞춰 한 메뉴를 골라줌 ----
-     스토어프론트 카드 탭 → 펫이 "이 집에선 OO 어때?" (엔진은 동일, 후보 풀만 가게로 한정) */
+     스토어프론트 카드 탭 → 펫이 "이 집에선 OO 어때?" (엔진은 동일, 후보 풀만 가게로 한정)
+     낙관적 피드백(P1-4): LLM 왕복(~1.4초)을 기다리지 않고 클릭 즉시 카드 하이라이트 +
+     "확인 중" 멘트를 띄우고, 추천 결과는 도착 후 비동기로 같은 자리에 패치한다(2단계 UI).
+     연속 클릭 시 늦게 도착한 이전 응답은 시퀀스 가드로 폐기한다. */
+  const recoSeqRef = useRef(0);
   const recommendInShop = async (shop) => {
     if (!shop?.id) return;
     const shopFoods = foods.filter((f) => f.shopId === shop.id);
     if (!shopFoods.length) return;
+    const seq = ++recoSeqRef.current;
+    // 1단계: 즉시 로컬 피드백 — 카드 링(shopReco) + "확인 중" 말풍선/토스트
+    setRoulettePool(null);
+    setShopReco({ shopId: shop.id, menuName: null });
+    setBubble({ text: `${shop.name} 메뉴 보는 중… 🐾` });
+    // 2단계: LLM 결과 도착 후 패치
     const res = await ai.respond({ text: "메뉴 추천", stats, foods: shopFoods, context, allergies, mood });
+    if (seq !== recoSeqRef.current) return; // 더 최신 클릭이 있음 — 늦은 응답 폐기
     const top = (res.pool || [])[0];
     if (!top) {
       setBubble({ text: `${shop.name}엔 안전한 메뉴가 없네… 헬스케어에서 알레르기 확인해줄래? 🛡️` });
@@ -274,7 +285,6 @@ export function usePetBrain() {
     const why = res.rerankReason || top._emotionWhy || "";
     // 카드 탭이 '상세 진입'이 아니라 '펫 추천'임을 분명히(리포트 3.5 모호성 해소).
     const text = `🐾 이 가게에서 추천! ${shop.name}이라면 «${top.name}» 어때?${why ? " " + why : ""}`;
-    setRoulettePool(null);
     setBubble({ text });
     setShopReco({ shopId: shop.id, menuName: top.name });
     if (voiceChatRef.current) speak(text);

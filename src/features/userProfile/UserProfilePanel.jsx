@@ -1,7 +1,7 @@
 import React from "react";
 import { FEATURES } from "../../config.js";
 import { useUserProfile } from "./useUserProfile.js";
-import { standardWeight, healthyWeightRange, bmr, dailyCalories, validateProfile } from "./healthMetrics.js";
+import { standardWeight, healthyWeightRange, bmr, dailyCalories } from "./healthMetrics.js";
 
 /* ============================================================================
    UserProfilePanel (Track P / 내 건강 기준) — 나이·성별·키 → 평균 수치 (런타임 on/off)
@@ -30,7 +30,7 @@ export default function UserProfilePanel() {
   const range = healthyWeightRange(height);
   const bmrVal = bmr({ gender, age, heightCm: height, weightKg: weight }); // 실제 체중 반영
   const cals = dailyCalories(bmrVal);
-  const valid = validateProfile({ age, height, weight }); // 조합 타당성(#12)
+  const gate = prof.gate; // 건강 게이팅(P1-2) — 비정상·극단(BMI<15·>35)이면 수치 중단 + 수정 유도
 
   return (
     <div style={s.box}>
@@ -68,8 +68,8 @@ export default function UserProfilePanel() {
         </div>
       </div>
 
-      {/* 평균 수치 — 비현실 조합이면 수치 대신 확인 안내(#12) */}
-      {valid.valid ? (
+      {/* 평균 수치 — 비현실·극단 조합이면 수치 계산을 멈추고 수정 유도(#12·P1-2 게이팅) */}
+      {gate.active ? (
         <>
           <div style={s.metrics}>
             <Metric k="표준 체중" v={`${stdW}kg`} sub={`건강 체중 ${range.min}~${range.max}kg (BMI 18.5~24.9 기준)`} />
@@ -80,8 +80,9 @@ export default function UserProfilePanel() {
         </>
       ) : (
         <div style={s.warn}>
-          ⚠️ 입력값을 다시 확인해주세요 <b>({valid.issues.join(" · ")})</b>
-          {valid.bmi != null && <div style={s.warnSub}>체질량(BMI) {valid.bmi} — 일반 범위를 벗어났어요</div>}
+          ⚠️ 입력값을 다시 확인해주세요 <b>({gate.issues.join(" · ")})</b>
+          {gate.bmi != null && <div style={s.warnSub}>체질량(BMI) {gate.bmi} — 일반 범위를 벗어났어요</div>}
+          <div style={s.warnSub}>수정할 때까지 건강 수치 계산·반영을 잠시 멈출게요</div>
         </div>
       )}
     </div>

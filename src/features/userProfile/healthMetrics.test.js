@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { standardWeight, healthyWeightRange, bmr, dailyCalories, ACTIVITY, validateProfile } from "./healthMetrics.js";
+import { standardWeight, healthyWeightRange, bmr, dailyCalories, ACTIVITY, validateProfile, healthGate } from "./healthMetrics.js";
 
 test("validateProfile: 정상 성인 조합은 valid", () => {
   assert.equal(validateProfile({ age: 25, height: 170, weight: 65 }).valid, true);
@@ -39,4 +39,28 @@ test("체중 미입력 시 표준체중으로 BMR 추정", () => {
 test("권장 칼로리 = BMR × 활동계수", () => {
   assert.equal(dailyCalories(1600, ACTIVITY.light), 2200); // 1600*1.375
   assert.equal(dailyCalories(1600, ACTIVITY.low), 1920);
+});
+
+test("healthGate(P1-2): 정상 프로필은 active", () => {
+  const g = healthGate({ age: 25, height: 170, weight: 65 });
+  assert.equal(g.active, true);
+  assert.deepEqual(g.issues, []);
+});
+
+test("healthGate(P1-2): 검증(13~40)은 통과해도 극단 BMI(>35)면 게이트가 끈다", () => {
+  const g = healthGate({ age: 25, height: 170, weight: 110 }); // BMI ≈ 38.1
+  assert.equal(g.active, false);
+  assert.ok(g.issues.includes("키·체중(체질량)"));
+  assert.ok(g.bmi > 35);
+});
+
+test("healthGate(P1-2): BMI<15 도 게이트가 끈다", () => {
+  const g = healthGate({ age: 25, height: 170, weight: 40 }); // BMI ≈ 13.8
+  assert.equal(g.active, false);
+});
+
+test("healthGate(P1-2): 비현실 조합(나이 1)은 검증 사유 그대로 게이트", () => {
+  const g = healthGate({ age: 1, height: 100, weight: 300 });
+  assert.equal(g.active, false);
+  assert.ok(g.issues.includes("나이"));
 });
