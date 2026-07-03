@@ -91,9 +91,14 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
             <div style={S.xpBarOuter}>
               <div style={{ ...S.xpBarInner, width: `${xpPct}%` }} />
             </div>
-            <span style={S.xpNum}>
-              {stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}원
+            <span style={S.xpNum} title="주문 금액 1원 = 1P">
+              {stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}P
             </span>
+          </div>
+          {/* 단위 확정(3차, primary User 결정): 성장 포인트(P) + 환산 규칙 명시 — "원" 단독
+              표기는 결제금액으로 오독(Codex §4), 규칙 없는 "P"는 2차에서 회귀 지적. 절충으로 병기. */}
+          <div style={{ fontSize: 10, color: "#94a3b8", margin: "2px 0 8px", textAlign: "right" }}>
+            성장 포인트는 주문 금액만큼 쌓여요 (1원 = 1P)
           </div>
 
           <div style={S.macroGrid}>

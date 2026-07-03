@@ -12,6 +12,7 @@ import { FEATURES } from "../../config.js";
 ============================================================================ */
 export default function CaptureButton({ targetRef }) {
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState(null); // 진행 단계 문구(3차) — 3초대 캡처의 단계 가시화
   const [preview, setPreview] = useState(null); // 폴백 팝업용 { url }
   const [toast, setToast] = useState(null);      // 성공/실패/미지원 피드백(#6)
 
@@ -30,18 +31,22 @@ export default function CaptureButton({ targetRef }) {
     const el = targetRef && targetRef.current;
     if (!el || busy) return;
     setBusy(true);
+    setBusyLabel("🎨 방을 이미지로 만드는 중…");
 
     // 1) 캡쳐 — 실패하면 사용자에게 토스트로 알림(과거엔 콘솔만 찍어 무반응처럼 보였음)
+    //    scale 2→1.5(3차): 공유 미리보기 용도엔 충분한 해상도, 래스터화 비용 ~44% 절감.
     let blob = null;
     try {
       const { default: html2canvas } = await import("html2canvas");
-      const canvas = await html2canvas(el, { backgroundColor: null, scale: 2, useCORS: true, logging: false });
+      const canvas = await html2canvas(el, { backgroundColor: null, scale: 1.5, useCORS: true, logging: false });
+      setBusyLabel("💾 공유 준비 중…");
       blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
       if (!blob) throw new Error("toBlob 실패");
     } catch (e) {
       console.warn("[capture]", e);
       setToast("캡쳐에 실패했어요. 잠시 후 다시 시도해줘 🥲");
       setBusy(false);
+      setBusyLabel(null);
       return;
     }
 
@@ -57,19 +62,20 @@ export default function CaptureButton({ targetRef }) {
         setToast("이 브라우저는 바로 공유가 안 돼서 저장 화면을 열었어요 💾");
       }
     } catch (e) {
-      if (e && e.name === "AbortError") { setBusy(false); return; } // 사용자가 취소 → 조용히
+      if (e && e.name === "AbortError") { setBusy(false); setBusyLabel(null); return; } // 사용자가 취소 → 조용히
       // NotAllowedError(제스처 만료) 등 → 저장 화면으로 폴백(무반응 방지)
       setPreview({ url: URL.createObjectURL(blob) });
       setToast("공유가 안 돼서 저장 화면을 열었어요 💾");
     } finally {
       setBusy(false);
+      setBusyLabel(null);
     }
   };
 
   return (
     <>
       <button style={btn} onClick={capture} disabled={busy}>
-        {busy ? "📸 찍는 중…" : "📸 방 공유"}
+        {busy ? busyLabel || "📸 찍는 중…" : "📸 방 공유"}
       </button>
       {preview && (
         <SharePopup

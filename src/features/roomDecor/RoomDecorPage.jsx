@@ -9,9 +9,14 @@ export default function RoomDecorPage({ decor, onBack }) {
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+  // "(으)로" 템플릿 노출(Codex §5) → 마지막 글자 받침 유무로 조사를 확정한다.
+  const roJosa = (w) => {
+    const c = (w || "").charCodeAt((w || "").length - 1);
+    return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0 ? "으로" : "로";
+  };
   const pickRoom = (room) => {
     decor.selectRoom(room.key);
-    setToast(`«${room.label}»(으)로 바꿨어요 ✨`);
+    setToast(`«${room.label}»${roJosa(room.label)} 바꿨어요 ✨`);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 2200);
   };

@@ -303,7 +303,8 @@ export function usePetBrain() {
     }
     const why = res.rerankReason || top._emotionWhy || "";
     // 카드 탭이 '상세 진입'이 아니라 '펫 추천'임을 분명히(리포트 3.5 모호성 해소).
-    const text = `🐾 이 가게에서 추천! ${shop.name}이라면 «${top.name}» 어때?${why ? " " + why : ""}`;
+    // "가게명이라면"의 조사 오류(Codex §4) → 받침과 무관한 "에서는"으로 교체.
+    const text = `🐾 이 가게에서 추천! ${shop.name}에서는 «${top.name}» 어때?${why ? " " + why : ""}`;
     setBubble({ text });
     setShopReco({ shopId: shop.id, menuName: top.name });
     if (voiceChatRef.current) speak(text);
