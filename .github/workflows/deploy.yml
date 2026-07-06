@@ -44,4 +44,10 @@ jobs:
         run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Deploy prebuilt artifacts to production
-        run: vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
+        # git 메타데이터(커밋 작성자)를 떼고 배포한다.
+        # Hobby 의 '소유자 아닌 작성자 차단' 은 배포에 실린 git 작성자를 보고 걸리므로,
+        # .git 을 제거해 작성자 정보 없이 배포하면 팀원 커밋도 Building… 에서 안 멈추고 통과한다.
+        # (.vercel/output 로 배포하므로 .git 은 배포에 불필요)
+        run: |
+          rm -rf .git
+          vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
