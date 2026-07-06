@@ -125,7 +125,7 @@ const s = {
   img: { width: "100%", borderRadius: 14, display: "block", border: "1px solid #f1f5f9" },
   hint: { fontSize: 11, color: "#94a3b8", textAlign: "center", padding: "10px 0 12px" },
   actions: { display: "flex", gap: 8 },
-  download: { flex: 1, textAlign: "center", textDecoration: "none", background: "#FF5A5F", color: "#fff", fontWeight: 700, fontSize: 14, padding: "11px 0", borderRadius: 12 },
+  download: { flex: 1, textAlign: "center", textDecoration: "none", background: "#FA0050", color: "#fff", fontWeight: 700, fontSize: 14, padding: "11px 0", borderRadius: 12 },
   close: { border: "1px solid #e2e8f0", background: "#fff", color: "#64748b", fontWeight: 600, fontSize: 14, padding: "11px 16px", borderRadius: 12, cursor: "pointer" },
   toast: { position: "fixed", left: "50%", bottom: 90, transform: "translateX(-50%)", background: "rgba(15,23,42,0.92)", color: "#fff", fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 12, zIndex: 70, boxShadow: "0 8px 24px rgba(0,0,0,0.3)", whiteSpace: "nowrap", maxWidth: "90vw" },
 };

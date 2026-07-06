@@ -233,7 +233,7 @@ const W = {
   pointer: {
     position: "absolute", top: -2, left: "50%", transform: "translateX(-50%)", zIndex: 2,
     width: 0, height: 0, borderLeft: "10px solid transparent", borderRight: "10px solid transparent",
-    borderTop: "18px solid #FF5A5F", filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.25))",
+    borderTop: "18px solid #FA0050", filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.25))",
   },
   center: {
     position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 2,
@@ -266,7 +266,7 @@ const W = {
   shopLine: { fontSize: 12, fontWeight: 600, color: "#475569", marginBottom: 8 },
   shopMeta: { color: "#f59e0b" },
   badges: { display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginBottom: 6 },
-  kcal: { fontSize: 12, fontWeight: 700, color: "#FF5A5F", background: "#FFF1F1", border: "1px solid #fecaca", padding: "4px 9px", borderRadius: 12 },
+  kcal: { fontSize: 12, fontWeight: 700, color: "#FA0050", background: "#FFF1F1", border: "1px solid #fecaca", padding: "4px 9px", borderRadius: 12 },
   badge: { fontSize: 12, fontWeight: 600, color: "#475569", background: "#f1f5f9", padding: "4px 9px", borderRadius: 12 },
   cat: { fontSize: 11, color: "#94a3b8" },
 };

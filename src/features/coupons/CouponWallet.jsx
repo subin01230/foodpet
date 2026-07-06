@@ -25,7 +25,7 @@ const ROW = { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 };
 const CHIP = {
   fontSize: 11,
   fontWeight: 700,
-  color: "#FF5A5F",
+  color: "#FA0050",
   background: "#FFF1F1",
   border: "1px solid #FFD9D9",
   padding: "4px 9px",

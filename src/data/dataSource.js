@@ -7,7 +7,8 @@
 
    ⚠️ 키/시크릿은 코드에 하드코딩하지 않습니다. .env(=.gitignore) 로만 주입.
 ============================================================================ */
-import { GWANGJU_FOODS, GWANGJU_ORDERS, GWANGJU_SHOPS } from "./gwangjuShops.js";
+import { GWANGJU_ORDERS } from "./gwangjuShops.js";
+import { ALL_FOODS, ALL_SHOPS } from "./shopCatalog.js"; // 가상 + 공공데이터 실가게 병합(FEATURES.publicShops)
 import { enrichFood } from "./nutritionApi.js";
 
 const SUPABASE_URL = import.meta.env?.VITE_SUPABASE_URL;
@@ -20,13 +21,13 @@ export const USING_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_KEY);
    (이전 일반 카탈로그는 foods.js 에 그대로 보존되어 있습니다.) */
 const mockSource = {
   async getFoods() {
-    return GWANGJU_FOODS.slice();
+    return ALL_FOODS.slice();
   },
   async getOrders() {
     return GWANGJU_ORDERS.slice();
   },
   async getShops() {
-    return GWANGJU_SHOPS.slice();
+    return ALL_SHOPS.slice();
   },
 };
 

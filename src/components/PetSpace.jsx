@@ -8,7 +8,7 @@ import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
 import { USING_SUPABASE } from "../data/dataSource.js";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { getAIProvider } from "../ai/index.js";
-import { FEATURES } from "../config.js";
+import { FEATURES, AI_PROVIDER_IDS, resolveAIProvider, setAIProviderOverride } from "../config.js";
 import { getRoomTheme, roomBackgroundStyle } from "../features/roomDecor/roomThemes.js";
 import CaptureButton from "../features/capture/CaptureButton.jsx";
 import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
@@ -33,6 +33,13 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
     return () => clearTimeout(t);
   }, [orderToast]);
   const ai = getAIProvider();
+  // [테스트 브랜치] 두뇌 스왑 시연 — 다음 provider 로 순환 저장 후 새로고침 적용
+  const onCycleAI = () => {
+    const cur = resolveAIProvider();
+    const next = AI_PROVIDER_IDS[(AI_PROVIDER_IDS.indexOf(cur) + 1) % AI_PROVIDER_IDS.length];
+    setAIProviderOverride(next);
+    window.location.reload();
+  };
   const spaceRef = useRef(null);
   const roomTheme = getRoomTheme(decor.roomTheme);
 
@@ -140,7 +147,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
             )}
 
             <div style={S.hint}>
-              부족: <b style={{ color: "#FF5A5F" }}>{DEF_KO[analyzeDeficiency(stats.totals)]}</b> · 펫을 탭하면 말을 걸어요
+              부족: <b style={{ color: "#FA0050" }}>{DEF_KO[analyzeDeficiency(stats.totals)]}</b> · 펫을 탭하면 말을 걸어요
             </div>
 
             <UserProfilePanel />
@@ -159,6 +166,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           capture: <CaptureButton targetRef={spaceRef} />,
           sendOut: <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>,
           reset: <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>,
+          cycleAI: <button style={S.devBtnGhost} onClick={onCycleAI} title="두뇌 전환(스왑 시연) — 새로고침 적용">AI 전환</button>,
         }}
       />
 
@@ -312,6 +320,11 @@ function DemoAccordion({ aiLabel, usingSupabase, voiceEnabled, actions }) {
               action={actions.reset}
             />
             <DemoFeatureRow
+              title="AI 전환"
+              desc="두뇌 스왑 시연(rule → gemini → oci) — 새로고침 적용"
+              action={actions.cycleAI}
+            />
+            <DemoFeatureRow
               title="AI 추천"
               desc={`${aiLabel} 추천 사용`}
               meta={voiceEnabled ? null : "음성 OFF"}
@@ -378,7 +391,7 @@ const healthAccordion = {
   summary: {
     fontSize: 11,
     fontWeight: 800,
-    color: "#FF5A5F",
+    color: "#FA0050",
     background: "#FFF1F1",
     borderRadius: 12,
     padding: "4px 8px",

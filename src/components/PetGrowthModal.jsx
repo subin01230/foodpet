@@ -88,7 +88,7 @@ const styles = {
   eyebrow: {
     fontSize: 11,
     fontWeight: 800,
-    color: "#FF5A5F",
+    color: "#FA0050",
     marginBottom: 4,
   },
   title: {
@@ -157,7 +157,7 @@ const styles = {
     right: 8,
     padding: "3px 7px",
     borderRadius: 999,
-    background: "#FF5A5F",
+    background: "#FA0050",
     color: "#fff",
     fontSize: 10,
     fontWeight: 900,

@@ -22,13 +22,13 @@ export const KEYFRAMES = `
 `;
 
 export const S = {
-  root: { display: "flex", justifyContent: "center", padding: 16, background: "#0f172a", minHeight: "100vh", fontFamily: "system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif" },
+  root: { display: "flex", justifyContent: "center", padding: 16, background: "#0f172a", minHeight: "100vh", fontFamily: "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif" },
   phone: { width: 390, margin: "0 auto", background: "#fff", borderRadius: 28, overflow: "hidden", boxShadow: "0 20px 50px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column", WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" },
   header: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 18px 12px" },
   brandRow: { display: "flex", alignItems: "center", gap: 8 },
-  brandDot: { width: 10, height: 10, borderRadius: 5, background: "#FF5A5F" },
+  brandDot: { width: 10, height: 10, borderRadius: 5, background: "#FA0050" },
   brandName: { fontWeight: 800, fontSize: 17, color: "#1e293b", letterSpacing: 0 },
-  levelChip: { fontSize: 12, fontWeight: 700, color: "#FF5A5F", background: "#FFF1F1", padding: "5px 11px", borderRadius: 20, border: "none", cursor: "pointer", fontFamily: "inherit" },
+  levelChip: { fontSize: 12, fontWeight: 700, color: "#FA0050", background: "#FFF1F1", padding: "5px 11px", borderRadius: 20, border: "none", cursor: "pointer", fontFamily: "inherit" },
 
   space: { position: "relative", height: 300, margin: "0 14px", borderRadius: 20, background: "linear-gradient(180deg,#FCEFF0 0%,#FFF7ED 100%)", overflow: "hidden", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" },
   roomAccent: { position: "absolute", left: 20, top: 20, width: 72, height: 48, borderRadius: 14, opacity: 0.42, zIndex: 1, pointerEvents: "none" },
@@ -50,7 +50,7 @@ export const S = {
   xpRow: { display: "flex", alignItems: "center", gap: 8, marginBottom: 12 },
   xpLabel: { fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap" },
   xpBarOuter: { flex: 1, height: 10, borderRadius: 6, background: "#f1f5f9", overflow: "hidden" },
-  xpBarInner: { height: "100%", background: "linear-gradient(90deg,#FF5A5F,#FF8A5B)", borderRadius: 6, transition: "width 0.6s" },
+  xpBarInner: { height: "100%", background: "linear-gradient(90deg,#FA0050,#FF5A7E)", borderRadius: 6, transition: "width 0.6s" },
   xpNum: { fontSize: 11, color: "#64748b", fontWeight: 600, whiteSpace: "nowrap" },
   macroGrid: { display: "flex", gap: 10, marginBottom: 12 },
   statsRow: { display: "flex", gap: 6, padding: "10px 0", borderTop: "1px solid #f1f5f9", borderBottom: "1px solid #f1f5f9" },
@@ -71,7 +71,7 @@ export const S = {
 
   fallback: { display: "flex", gap: 8, padding: "10px 16px 6px" },
   input: { flex: 1, border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 12px", fontSize: 13, outline: "none", WebkitUserSelect: "text", userSelect: "text" },
-  sendBtn: { border: "none", background: "#FF5A5F", color: "#fff", fontWeight: 700, fontSize: 13, padding: "0 16px", borderRadius: 10, cursor: "pointer" },
+  sendBtn: { border: "none", background: "#FA0050", color: "#fff", fontWeight: 700, fontSize: 13, padding: "0 16px", borderRadius: 10, cursor: "pointer" },
   chips: { display: "flex", gap: 6, padding: "4px 16px 16px", flexWrap: "wrap" },
   chip: { fontSize: 11, border: "1px solid #fecaca", background: "#fff5f5", color: "#e11d48", padding: "6px 10px", borderRadius: 16, cursor: "pointer" },
 
@@ -80,8 +80,8 @@ export const S = {
   modalTitle: { fontSize: 17, fontWeight: 800, color: "#1e293b", textAlign: "center", marginBottom: 16 },
   wheel: { display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 },
   wheelItem: { padding: "10px 14px", borderRadius: 10, background: "#f8fafc", color: "#94a3b8", fontWeight: 600, fontSize: 14, textAlign: "center", transition: "all 0.1s" },
-  wheelActive: { background: "#FF5A5F", color: "#fff", transform: "scale(1.05)", boxShadow: "0 6px 16px rgba(255,90,95,0.4)" },
+  wheelActive: { background: "#FA0050", color: "#fff", transform: "scale(1.05)", boxShadow: "0 6px 16px rgba(250,0,80,0.4)" },
   modalActions: { display: "flex", gap: 8 },
-  modalPrimary: { flex: 1, border: "none", background: "#FF5A5F", color: "#fff", fontWeight: 700, fontSize: 14, padding: "12px 0", borderRadius: 12, cursor: "pointer" },
+  modalPrimary: { flex: 1, border: "none", background: "#FA0050", color: "#fff", fontWeight: 700, fontSize: 14, padding: "12px 0", borderRadius: 12, cursor: "pointer" },
   modalGhost: { border: "1px solid #e2e8f0", background: "#fff", color: "#64748b", fontWeight: 600, fontSize: 14, padding: "12px 16px", borderRadius: 12, cursor: "pointer" },
 };

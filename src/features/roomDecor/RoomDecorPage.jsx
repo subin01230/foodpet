@@ -73,7 +73,7 @@ const styles = {
   sectionHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 14, fontWeight: 900, color: "#1e293b", marginBottom: 9 },
   roomGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 },
   roomCard: { display: "flex", alignItems: "center", gap: 9, border: "1px solid #e2e8f0", background: "#fff", borderRadius: 12, padding: 8, cursor: "pointer", textAlign: "left" },
-  roomSelected: { borderColor: "#FF5A5F", background: "#FFF1F1", boxShadow: "0 0 0 2px rgba(255,90,95,0.12)" },
+  roomSelected: { borderColor: "#FA0050", background: "#FFF1F1", boxShadow: "0 0 0 2px rgba(250,0,80,0.12)" },
   roomThumb: { position: "relative", width: 64, height: 48, borderRadius: 9, overflow: "hidden", flexShrink: 0, boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.75)" },
   roomEmoji: { position: "absolute", left: 6, top: 5, fontSize: 16 },
   roomLabel: { fontSize: 12, fontWeight: 800, color: "#334155" },

@@ -177,7 +177,7 @@ const s = {
     width: 22,
     height: 22,
     borderRadius: "50%",
-    background: "#FF5A5F",
+    background: "#FA0050",
     color: "#fff",
     display: "inline-flex",
     alignItems: "center",
