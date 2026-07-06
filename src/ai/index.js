@@ -3,7 +3,7 @@
    에 따라 provider 를 돌려줍니다.
    앱은 getAIProvider().respond(...) 만 호출하므로, 어떤 두뇌인지 몰라도 됩니다.
 ============================================================================ */
-import { resolveAIProvider } from "../config.js";
+import { AI_PROVIDER_IDS, resolveAIProvider } from "../config.js";
 import { ruleProvider } from "./ruleProvider.js";
 import { geminiProvider } from "./geminiProvider.js";
 import { ociProvider } from "./ociProvider.js";
@@ -16,4 +16,11 @@ const PROVIDERS = {
 
 export function getAIProvider() {
   return PROVIDERS[resolveAIProvider()] || ruleProvider;
+}
+
+export function getAIProviderOptions() {
+  return AI_PROVIDER_IDS.map((id) => ({
+    id,
+    label: PROVIDERS[id]?.label || id,
+  }));
 }

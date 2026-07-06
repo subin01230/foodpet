@@ -7,8 +7,8 @@ import { S, MACRO_KO, DEF_KO } from "./styles.js";
 import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
 import { USING_SUPABASE } from "../data/dataSource.js";
 import { voiceOn } from "../hooks/usePetBrain.js";
-import { getAIProvider } from "../ai/index.js";
-import { FEATURES, AI_PROVIDER_IDS, resolveAIProvider, setAIProviderOverride } from "../config.js";
+import { getAIProvider, getAIProviderOptions } from "../ai/index.js";
+import { FEATURES, resolveAIProvider, setAIProviderOverride } from "../config.js";
 import { getRoomTheme, roomBackgroundStyle } from "../features/roomDecor/roomThemes.js";
 import CaptureButton from "../features/capture/CaptureButton.jsx";
 import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
@@ -20,6 +20,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
   const [textInput, setTextInput] = useState("");
   const [growthOpen, setGrowthOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [aiPickerOpen, setAiPickerOpen] = useState(false);
   const [orderToast, setOrderToast] = useState(null); // 주문 추가 요약(#13)
 
   const addOrder = () => {
@@ -31,13 +32,23 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
     const t = setTimeout(() => setOrderToast(null), 2600);
     return () => clearTimeout(t);
   }, [orderToast]);
+  const activeAIId = resolveAIProvider();
   const ai = getAIProvider();
-  // [테스트 브랜치] 두뇌 스왑 시연 — 다음 provider 로 순환 저장 후 새로고침 적용
-  const onCycleAI = () => {
-    const cur = resolveAIProvider();
-    const next = AI_PROVIDER_IDS[(AI_PROVIDER_IDS.indexOf(cur) + 1) % AI_PROVIDER_IDS.length];
-    setAIProviderOverride(next);
-    window.location.reload();
+  const aiOptions = getAIProviderOptions();
+  // [테스트 브랜치] 두뇌 스왑 시연 — provider 는 마운트 시 고정되므로 선택 후 새로고침.
+  const selectAIProvider = (id) => {
+    if (id === activeAIId) {
+      setAiPickerOpen(false);
+      return;
+    }
+    setAIProviderOverride(id);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("ai", id);
+      window.location.assign(url.toString());
+    } catch {
+      window.location.reload();
+    }
   };
   const spaceRef = useRef(null);
   const roomTheme = getRoomTheme(decor.roomTheme);
@@ -155,6 +166,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
 
       <DemoAccordion
         aiLabel={ai.label}
+        onOpenAI={() => setAiPickerOpen(true)}
         usingSupabase={USING_SUPABASE}
         voiceEnabled={voiceOn}
         actions={{
@@ -162,7 +174,6 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           capture: <CaptureButton targetRef={spaceRef} />,
           sendOut: <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>,
           reset: <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>,
-          cycleAI: <button style={S.devBtnGhost} onClick={onCycleAI} title="두뇌 전환(스왑 시연) — 새로고침 적용">AI 전환</button>,
         }}
       />
 
@@ -241,6 +252,45 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           </div>
         </div>
       )}
+
+      {aiPickerOpen && (
+        <div style={S.modalBg} onClick={() => setAiPickerOpen(false)}>
+          <div
+            style={{ ...S.modal, width: 330 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="AI 선택"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={S.modalTitle}>AI 선택</div>
+            <div style={aiPicker.list}>
+              {aiOptions.map((option) => {
+                const active = option.id === activeAIId;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    style={{ ...aiPicker.option, ...(active ? aiPicker.optionActive : null) }}
+                    onClick={() => selectAIProvider(option.id)}
+                    aria-current={active ? "true" : undefined}
+                  >
+                    <span style={aiPicker.optionText}>
+                      <span style={aiPicker.optionLabel}>{option.label}</span>
+                      <span style={aiPicker.optionId}>{option.id}</span>
+                    </span>
+                    <span style={active ? aiPicker.activeBadge : aiPicker.selectBadge}>
+                      {active ? "사용 중" : "선택"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div style={S.modalActions}>
+              <button style={S.modalGhost} onClick={() => setAiPickerOpen(false)}>닫기</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -272,7 +322,7 @@ function HealthInfoAccordion({ balancePct, children }) {
   );
 }
 
-function DemoAccordion({ aiLabel, usingSupabase, voiceEnabled, actions }) {
+function DemoAccordion({ aiLabel, onOpenAI, usingSupabase, voiceEnabled, actions }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -317,8 +367,8 @@ function DemoAccordion({ aiLabel, usingSupabase, voiceEnabled, actions }) {
             />
             <DemoFeatureRow
               title="AI 전환"
-              desc="두뇌 스왑 시연(rule → gemini → oci) — 새로고침 적용"
-              action={actions.cycleAI}
+              desc={`현재 활성: ${aiLabel}`}
+              action={<button style={S.devBtnGhost} onClick={onOpenAI} title="AI 전환">AI 전환</button>}
             />
             <DemoFeatureRow
               title="AI 추천"
@@ -494,6 +544,55 @@ const demoAccordion = {
     fontWeight: 600,
     color: "#94a3b8",
     lineHeight: 1.45,
+  },
+};
+
+const aiPicker = {
+  list: { display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 },
+  option: {
+    width: "100%",
+    minHeight: 58,
+    border: "1px solid #e2e8f0",
+    background: "#fff",
+    borderRadius: 12,
+    padding: "10px 12px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    cursor: "pointer",
+    fontFamily: "inherit",
+    textAlign: "left",
+  },
+  optionActive: {
+    borderColor: "#FA0050",
+    background: "#FFF1F1",
+    boxShadow: "0 8px 18px rgba(250,0,80,0.12)",
+  },
+  optionText: { minWidth: 0, display: "flex", flexDirection: "column", gap: 3 },
+  optionLabel: { fontSize: 13, fontWeight: 800, color: "#1e293b", lineHeight: 1.25 },
+  optionId: { fontSize: 11, fontWeight: 700, color: "#94a3b8", lineHeight: 1.2 },
+  activeBadge: {
+    flex: "0 0 auto",
+    fontSize: 11,
+    fontWeight: 800,
+    color: "#FA0050",
+    background: "#fff",
+    border: "1px solid #fecaca",
+    borderRadius: 12,
+    padding: "5px 9px",
+    whiteSpace: "nowrap",
+  },
+  selectBadge: {
+    flex: "0 0 auto",
+    fontSize: 11,
+    fontWeight: 800,
+    color: "#475569",
+    background: "#f8fafc",
+    border: "1px solid #e2e8f0",
+    borderRadius: 12,
+    padding: "5px 9px",
+    whiteSpace: "nowrap",
   },
 };
 
