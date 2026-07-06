@@ -9,11 +9,11 @@ import { USING_SUPABASE } from "../data/dataSource.js";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { getAIProvider } from "../ai/index.js";
 import { FEATURES, AI_PROVIDER_IDS, resolveAIProvider, setAIProviderOverride } from "../config.js";
-import BadgeShelf from "../features/badges/BadgeShelf.jsx";
 import { getRoomTheme, roomBackgroundStyle } from "../features/roomDecor/roomThemes.js";
 import CaptureButton from "../features/capture/CaptureButton.jsx";
 import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
 import CouponWallet from "../features/coupons/CouponWallet.jsx";
+import AchievementPicker from "../features/achievements/AchievementPicker.jsx";
 
 export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
   const { stats } = pet;
@@ -43,6 +43,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
   const roomTheme = getRoomTheme(decor.roomTheme);
 
   const xpPct = Math.round((stats.xpIntoLevel / stats.xpForNext) * 100);
+  const balancePct = Math.round(stats.avgBalance * 100);
   const ratios = macroRatios(stats.totals);
   const flags = stats.health.flags;
 
@@ -75,7 +76,12 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
         context={pet.context}
         allergies={pet.allergies}
         allergens={pet.ALLERGENS}
-        action={<button style={S.ctxAction} onClick={onOpenDecor}>방꾸미기</button>}
+        action={(
+          <div style={topActions}>
+            <button style={S.ctxAction} onClick={onOpenDecor}>방꾸미기</button>
+            <AchievementPicker />
+          </div>
+        )}
       />
 
       <div style={{ ...S.space, ...roomBackgroundStyle(roomTheme) }} ref={spaceRef}>
@@ -108,57 +114,57 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
             성장 포인트는 주문 금액만큼 쌓여요 (1원 = 1P)
           </div>
 
-          <div style={S.macroGrid}>
-            <MacroBar label="탄수" pct={ratios.carbs} color="#FBBF24" />
-            <MacroBar label="단백" pct={ratios.protein} color="#F87171" />
-            <MacroBar label="지방" pct={ratios.fat} color="#818CF8" />
-          </div>
+          <HealthInfoAccordion balancePct={balancePct}>
+            <div style={S.macroGrid}>
+              <MacroBar label="탄수" pct={ratios.carbs} color="#FBBF24" />
+              <MacroBar label="단백" pct={ratios.protein} color="#F87171" />
+              <MacroBar label="지방" pct={ratios.fat} color="#818CF8" />
+            </div>
 
-          <div style={S.statsRow}>
-            <Stat k="누적 주문" v={`${stats.orderCount}건`} />
-            <Stat k="총 칼로리" v={`${stats.totals.kcal.toLocaleString("ko-KR")}kcal`} />
-            <Stat k="식습관" v={MACRO_KO[stats.personality]} />
-            <Stat k="균형도" v={`${Math.round(stats.avgBalance * 100)}%`} />
-          </div>
+            <div style={S.statsRow}>
+              <Stat k="누적 주문" v={`${stats.orderCount}건`} />
+              <Stat k="총 칼로리" v={`${stats.totals.kcal.toLocaleString("ko-KR")}kcal`} />
+              <Stat k="식습관" v={MACRO_KO[stats.personality]} />
+              <Stat k="균형도" v={`${balancePct}%`} />
+            </div>
 
-          <div style={{ fontSize: 10.5, color: "#94a3b8", marginTop: 6 }}>
-            영양 수치는 식약처 DB 기준 1인분 추정치예요
-          </div>
+            <div style={{ fontSize: 10.5, color: "#94a3b8", marginTop: 6 }}>
+              영양 수치는 식약처 DB 기준 1인분 추정치예요
+            </div>
 
-          <BadgeShelf stats={stats} />
+            {FEATURES.healthFlags && (
+              <div style={S.flagRow}>
+                {flags.length ? (
+                  flags.map((f) => <span key={f.key} style={S.flagChip}>주의 {f.label}</span>)
+                ) : (
+                  <span style={S.flagOk}>최근 식사 균형이 좋아요</span>
+                )}
+              </div>
+            )}
+
+            <div style={S.hint}>
+              부족: <b style={{ color: "#FA0050" }}>{DEF_KO[analyzeDeficiency(stats.totals)]}</b> · 펫을 탭하면 말을 걸어요
+            </div>
+
+            <UserProfilePanel />
+          </HealthInfoAccordion>
 
           {FEATURES.rewards && <CouponWallet coupons={pet.coupons} />}
-
-          {FEATURES.healthFlags && (
-            <div style={S.flagRow}>
-              {flags.length ? (
-                flags.map((f) => <span key={f.key} style={S.flagChip}>주의 {f.label}</span>)
-              ) : (
-                <span style={S.flagOk}>최근 식사 균형이 좋아요</span>
-              )}
-            </div>
-          )}
-
-          <div style={S.hint}>
-            부족: <b style={{ color: "#FA0050" }}>{DEF_KO[analyzeDeficiency(stats.totals)]}</b> · 펫을 탭하면 말을 걸어요
-          </div>
         </div>
       )}
 
-      <UserProfilePanel />
-
-      <div style={S.devBar}>
-        <span style={S.devTag}>DEMO</span>
-        <button style={S.devBtn} onClick={addOrder}>+ 주문 추가</button>
-        <CaptureButton targetRef={spaceRef} />
-        <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>
-        <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>
-        <button style={S.devBtnGhost} onClick={onCycleAI} title="두뇌 전환(스왑 시연) — 새로고침 적용">AI 전환</button>
-        <span style={S.srNote}>
-          {USING_SUPABASE ? "Supabase 연결" : "시연용 가상 데이터"} · AI: {ai.label}
-          {!voiceOn && " · 음성 OFF"}
-        </span>
-      </div>
+      <DemoAccordion
+        aiLabel={ai.label}
+        usingSupabase={USING_SUPABASE}
+        voiceEnabled={voiceOn}
+        actions={{
+          addOrder: <button style={S.devBtn} onClick={addOrder}>+ 주문 추가</button>,
+          capture: <CaptureButton targetRef={spaceRef} />,
+          sendOut: <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>,
+          reset: <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>,
+          cycleAI: <button style={S.devBtnGhost} onClick={onCycleAI} title="두뇌 전환(스왑 시연) — 새로고침 적용">AI 전환</button>,
+        }}
+      />
 
       {orderToast && (
         <div style={{ position: "fixed", left: "50%", bottom: 150, transform: "translateX(-50%)", background: "rgba(15,23,42,0.92)", color: "#fff", fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 12, zIndex: 70, boxShadow: "0 8px 24px rgba(0,0,0,0.3)", whiteSpace: "nowrap" }}>
@@ -238,3 +244,257 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
     </div>
   );
 }
+
+function HealthInfoAccordion({ balancePct, children }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div style={healthAccordion.card}>
+      <button
+        type="button"
+        style={healthAccordion.trigger}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+      >
+        <span style={healthAccordion.left}>
+          <span style={healthAccordion.icon}>👤</span>
+          <span style={healthAccordion.title}>건강 정보 한눈에 보기</span>
+        </span>
+        <span style={healthAccordion.right}>
+          <span style={healthAccordion.summary}>균형도 {balancePct}%</span>
+          <span style={{ ...healthAccordion.arrow, transform: open ? "rotate(180deg)" : "rotate(0deg)" }}>⌄</span>
+        </span>
+      </button>
+      <div style={{ ...healthAccordion.body, maxHeight: open ? 900 : 0, opacity: open ? 1 : 0 }}>
+        <div style={healthAccordion.inner}>{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function DemoAccordion({ aiLabel, usingSupabase, voiceEnabled, actions }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div style={demoAccordion.wrap}>
+      <div style={demoAccordion.card}>
+        <button
+          type="button"
+          style={demoAccordion.trigger}
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+        >
+          <span style={demoAccordion.left}>
+            <span style={demoAccordion.icon}>⚙️</span>
+            <span style={demoAccordion.title}>데모 기능</span>
+          </span>
+          <span style={demoAccordion.right}>
+            <span style={demoAccordion.badge}>발표용</span>
+            <span style={{ ...demoAccordion.arrow, transform: open ? "rotate(180deg)" : "rotate(0deg)" }}>⌄</span>
+          </span>
+        </button>
+        <div style={{ ...demoAccordion.body, maxHeight: open ? 720 : 0, opacity: open ? 1 : 0 }}>
+          <div style={demoAccordion.inner}>
+            <DemoFeatureRow
+              title="+ 주문 추가"
+              desc="음식을 추가하여 XP와 펫 성장 시뮬레이션"
+              action={actions.addOrder}
+            />
+            <DemoFeatureRow
+              title="방 공유"
+              desc="현재 펫 방을 이미지로 저장 및 공유"
+              action={actions.capture}
+            />
+            <DemoFeatureRow
+              title="요기요로 보내기"
+              desc="추천 메뉴를 요기요 주문 화면으로 전달"
+              action={actions.sendOut}
+            />
+            <DemoFeatureRow
+              title="초기화"
+              desc="현재 저장된 데이터를 초기화"
+              action={actions.reset}
+            />
+            <DemoFeatureRow
+              title="AI 전환"
+              desc="두뇌 스왑 시연(rule → gemini → oci) — 새로고침 적용"
+              action={actions.cycleAI}
+            />
+            <DemoFeatureRow
+              title="AI 추천"
+              desc={`${aiLabel} 추천 사용`}
+              meta={voiceEnabled ? null : "음성 OFF"}
+            />
+            <div style={demoAccordion.note}>
+              {usingSupabase ? "Supabase 연결 상태입니다." : "시연용 가상 데이터입니다."} AI는 Gemini 실패 시 Rule 기반으로 자동 전환됩니다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DemoFeatureRow({ title, desc, action, meta }) {
+  return (
+    <div style={demoAccordion.row}>
+      <div style={demoAccordion.rowText}>
+        <div style={demoAccordion.rowTitle}>{title}</div>
+        <div style={demoAccordion.rowDesc}>{desc}</div>
+      </div>
+      {action ? <div style={demoAccordion.rowAction}>{action}</div> : <span style={demoAccordion.meta}>{meta || "사용 중"}</span>}
+    </div>
+  );
+}
+
+const healthAccordion = {
+  card: {
+    background: "#fff",
+    border: "1px solid #eef2f7",
+    borderRadius: 16,
+    boxShadow: "0 8px 22px rgba(15,23,42,0.06)",
+    marginBottom: 8,
+    overflow: "hidden",
+  },
+  trigger: {
+    width: "100%",
+    minHeight: 52,
+    border: "none",
+    background: "#fff",
+    padding: "12px 14px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    cursor: "pointer",
+    fontFamily: "inherit",
+    textAlign: "left",
+  },
+  left: { display: "flex", alignItems: "center", gap: 8, minWidth: 0 },
+  icon: {
+    width: 26,
+    height: 26,
+    borderRadius: "50%",
+    background: "#FFF1F1",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: 13,
+    flex: "0 0 auto",
+  },
+  title: { fontSize: 13, fontWeight: 800, color: "#1e293b", lineHeight: 1.25 },
+  right: { display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto" },
+  summary: {
+    fontSize: 11,
+    fontWeight: 800,
+    color: "#FA0050",
+    background: "#FFF1F1",
+    borderRadius: 12,
+    padding: "4px 8px",
+    whiteSpace: "nowrap",
+  },
+  arrow: {
+    color: "#94a3b8",
+    fontSize: 17,
+    lineHeight: 1,
+    transition: "transform 0.22s ease",
+  },
+  body: {
+    overflow: "hidden",
+    transition: "max-height 0.28s ease, opacity 0.2s ease",
+  },
+  inner: { padding: "0 14px 14px" },
+};
+
+const demoAccordion = {
+  wrap: { padding: "0 18px 8px" },
+  card: {
+    background: "#fff",
+    border: "1px solid #eef2f7",
+    borderRadius: 16,
+    boxShadow: "0 8px 22px rgba(15,23,42,0.06)",
+    overflow: "hidden",
+  },
+  trigger: {
+    width: "100%",
+    minHeight: 52,
+    border: "none",
+    background: "#fff",
+    padding: "12px 14px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    cursor: "pointer",
+    fontFamily: "inherit",
+    textAlign: "left",
+  },
+  left: { display: "flex", alignItems: "center", gap: 8, minWidth: 0 },
+  icon: {
+    width: 26,
+    height: 26,
+    borderRadius: "50%",
+    background: "#f8fafc",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: 13,
+    flex: "0 0 auto",
+  },
+  title: { fontSize: 13, fontWeight: 800, color: "#1e293b", lineHeight: 1.25 },
+  right: { display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto" },
+  badge: {
+    fontSize: 11,
+    fontWeight: 800,
+    color: "#64748b",
+    background: "#f8fafc",
+    border: "1px solid #e2e8f0",
+    borderRadius: 12,
+    padding: "4px 8px",
+    whiteSpace: "nowrap",
+  },
+  arrow: {
+    color: "#94a3b8",
+    fontSize: 17,
+    lineHeight: 1,
+    transition: "transform 0.22s ease",
+  },
+  body: {
+    overflow: "hidden",
+    transition: "max-height 0.28s ease, opacity 0.2s ease",
+  },
+  inner: { display: "flex", flexDirection: "column", gap: 8, padding: "0 14px 14px" },
+  row: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    padding: "11px 0",
+    borderTop: "1px solid #f1f5f9",
+  },
+  rowText: { minWidth: 0, flex: 1 },
+  rowTitle: { fontSize: 13, fontWeight: 800, color: "#1e293b", marginBottom: 3 },
+  rowDesc: { fontSize: 10.5, fontWeight: 600, color: "#94a3b8", lineHeight: 1.35 },
+  rowAction: { flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "flex-end" },
+  meta: {
+    flex: "0 0 auto",
+    fontSize: 11,
+    fontWeight: 800,
+    color: "#0f766e",
+    background: "#f0fdfa",
+    border: "1px solid #99f6e4",
+    borderRadius: 12,
+    padding: "5px 9px",
+    whiteSpace: "nowrap",
+  },
+  note: {
+    borderTop: "1px solid #f1f5f9",
+    paddingTop: 10,
+    fontSize: 10.5,
+    fontWeight: 600,
+    color: "#94a3b8",
+    lineHeight: 1.45,
+  },
+};
+
+const topActions = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" };
