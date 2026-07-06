@@ -48,7 +48,7 @@ src/
 ├─ config.js           # 기능 토글 + AI provider 선택 (★ 모든 켜고끄기는 여기서)
 ├─ ai/                 # AI 두뇌 어댑터 (rule / local 교체)
 ├─ engine/             # 순수 로직 (영양·성장·진화·추천·룰렛 — 테스트 가능)
-├─ data/               # 음식 카탈로그 (지역 식당으로 교체할 자리)
+├─ data/               # 데이터 어댑터 (데모=mock / 실서비스=요기요 커머스 API)
 ├─ hooks/              # usePetBrain · useAutoContext(시간·날씨 자동)
 └─ components/         # PetAvatar / PetCharacter / PetSpace / YogiyoDemo / RouletteModal …
 ```
@@ -56,4 +56,15 @@ src/
 핵심 원칙: **외형은 외형끼리, 로직은 로직끼리, 데이터는 데이터끼리.**
 캐릭터 디자인 바꾸려면 `PetAvatar.jsx`만, 추천 규칙은 `engine/`만, 음식은 `data/`만.
 
-자세한 내용은 [`docs/MANUAL.md`](./docs/MANUAL.md) 참고.
+### 데이터 소스 (데모 vs 실서비스)
+
+푸드펫은 **요기요 위에 얹히는 리텐션 레이어**입니다. 데이터는 소유자가 다른 두 종류로 나뉩니다:
+
+| 데이터 | 소유자 | 데모(지금) | 실서비스 |
+|---|---|---|---|
+| 가게·메뉴·**주문 내역** | 요기요 | mock (가상 가맹점 + 북구 공공데이터 실가게) | 요기요 내부 API (읽기 전용) |
+| 펫 상태(레벨·감정·뱃지 등) | 푸드펫 | localStorage | 소유 저장소(요기요 프로필 / OCI Autonomous DB) |
+
+식당·주문 데이터는 요기요가 소유하므로 **별도 DB(Supabase 등)에 복제하지 않습니다** —
+`dataSource.js` 어댑터가 데모에선 mock, 실서비스에선 요기요 커머스 API로 전환됩니다.
+자세한 내용은 [`docs/MANUAL.md` §10](./docs/MANUAL.md) 참고.

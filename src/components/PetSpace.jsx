@@ -5,7 +5,7 @@ import RouletteModal from "./RouletteModal.jsx";
 import { ContextChip, MacroBar, Stat } from "./ui.jsx";
 import { S, MACRO_KO, DEF_KO } from "./styles.js";
 import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
-import { USING_SUPABASE } from "../data/dataSource.js";
+import { USING_REMOTE } from "../data/dataSource.js";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { getAIProvider, getAIProviderOptions } from "../ai/index.js";
 import { FEATURES, resolveAIProvider, setAIProviderOverride } from "../config.js";
@@ -14,6 +14,7 @@ import CaptureButton from "../features/capture/CaptureButton.jsx";
 import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
 import CouponWallet from "../features/coupons/CouponWallet.jsx";
 import AchievementPicker from "../features/achievements/AchievementPicker.jsx";
+import PetDesignPicker from "../features/petDesigns/PetDesignPicker.jsx";
 
 export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
   const { stats } = pet;
@@ -71,16 +72,19 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           <span style={S.brandDot} />
           <span style={S.brandName}>마이 푸드펫</span>
         </div>
-        {FEATURES.dashboard && (
-          <button
-            type="button"
-            style={S.levelChip}
-            onClick={() => setGrowthOpen(true)}
-            aria-label="펫 성장 단계 보기"
-          >
-            Lv.{stats.level} · {petStageLabel(stats.stage)}
-          </button>
-        )}
+        <div style={headerActions}>
+          <PetDesignPicker />
+          {FEATURES.dashboard && (
+            <button
+              type="button"
+              style={S.levelChip}
+              onClick={() => setGrowthOpen(true)}
+              aria-label="펫 성장 단계 보기"
+            >
+              Lv.{stats.level} · {petStageLabel(stats.stage)}
+            </button>
+          )}
+        </div>
       </div>
 
       <ContextChip
@@ -118,6 +122,9 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
             <span style={S.xpNum} title="주문 금액 1원 = 1P">
               {stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}P
             </span>
+          </div>
+          <div style={orderActionWrap}>
+            <button style={S.devBtn} onClick={addOrder}>주문하기</button>
           </div>
           {/* 단위 확정(3차, primary User 결정): 성장 포인트(P) + 환산 규칙 명시 — "원" 단독
               표기는 결제금액으로 오독(Codex §4), 규칙 없는 "P"는 2차에서 회귀 지적. 절충으로 병기. */}
@@ -167,10 +174,9 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
       <DemoAccordion
         aiLabel={ai.label}
         onOpenAI={() => setAiPickerOpen(true)}
-        usingSupabase={USING_SUPABASE}
+        usingRemote={USING_REMOTE}
         voiceEnabled={voiceOn}
         actions={{
-          addOrder: <button style={S.devBtn} onClick={addOrder}>+ 주문 추가</button>,
           capture: <CaptureButton targetRef={spaceRef} />,
           sendOut: <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>,
           reset: <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>,
@@ -322,7 +328,7 @@ function HealthInfoAccordion({ balancePct, children }) {
   );
 }
 
-function DemoAccordion({ aiLabel, onOpenAI, usingSupabase, voiceEnabled, actions }) {
+function DemoAccordion({ aiLabel, onOpenAI, usingRemote, voiceEnabled, actions }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -345,11 +351,6 @@ function DemoAccordion({ aiLabel, onOpenAI, usingSupabase, voiceEnabled, actions
         </button>
         <div style={{ ...demoAccordion.body, maxHeight: open ? 720 : 0, opacity: open ? 1 : 0 }}>
           <div style={demoAccordion.inner}>
-            <DemoFeatureRow
-              title="+ 주문 추가"
-              desc="음식을 추가하여 XP와 펫 성장 시뮬레이션"
-              action={actions.addOrder}
-            />
             <DemoFeatureRow
               title="방 공유"
               desc="현재 펫 방을 이미지로 저장 및 공유"
@@ -376,7 +377,7 @@ function DemoAccordion({ aiLabel, onOpenAI, usingSupabase, voiceEnabled, actions
               meta={voiceEnabled ? null : "음성 OFF"}
             />
             <div style={demoAccordion.note}>
-              {usingSupabase ? "Supabase 연결 상태입니다." : "시연용 가상 데이터입니다."} AI는 Gemini 실패 시 Rule 기반으로 자동 전환됩니다.
+              {usingRemote ? "원격 커머스 데이터 연결 상태입니다." : "시연용 데이터입니다 (가상 가맹점 + 북구 공공데이터 실가게). 실서비스에선 요기요 주문 데이터가 연동됩니다."} AI는 Gemini 실패 시 Rule 기반으로 자동 전환됩니다.
             </div>
           </div>
         </div>
@@ -597,3 +598,5 @@ const aiPicker = {
 };
 
 const topActions = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" };
+const headerActions = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" };
+const orderActionWrap = { display: "flex", justifyContent: "flex-end", margin: "14px 0 6px" };

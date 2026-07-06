@@ -105,7 +105,7 @@ export function usePetBrain() {
     try { localStorage.setItem(COUPON_KEY, JSON.stringify(coupons)); } catch { /* noop */ }
   }, [coupons]);
 
-  // 데이터 로드 (mock 또는 Supabase — dataSource 가 추상화)
+  // 데이터 로드 (데모=mock / 실서비스=요기요 커머스 API — dataSource 가 추상화)
   useEffect(() => {
     let alive = true;
     Promise.all([dataSource.getFoods(), dataSource.getOrders()]).then(([f, o]) => {
