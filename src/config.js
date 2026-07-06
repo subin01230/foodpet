@@ -27,6 +27,7 @@ export const FEATURES = {
   capture: true,      // P-1: 펫 전용 공간(S.space) 스크린샷 → 공유 팝업 (html2canvas 지연 로드)
   rewards: true,      // P-2: 레벨업마다 랜덤 쿠폰 발행(정액 1~5천원·정률 5~10%, 금액 대비 차등)
   costumes: false,    // P-4: 주문 기반 코스튬 언락 (스캐폴드 예정)
+  publicShops: true,  // [테스트 브랜치] 북구 공공데이터 실가게 36곳 합류(bukguShops.js) — 평점 날조 금지·예시 메뉴 표기
 };
 
 // AI "두뇌" 선택: 'rule'(규칙 기반, 기본) | 'gemini'(Gemini 재정렬+대사)

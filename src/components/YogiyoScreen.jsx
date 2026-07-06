@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { GWANGJU_SHOPS } from "../data/gwangjuShops.js";
+import { ALL_SHOPS, PUBLIC_SHOP_COUNT, BUKGU_STATS } from "../data/shopCatalog.js";
 
 /* ============================================================================
    YogiyoScreen — 요기요 홈 "가게 리스트" 목업 (광주광역시 / 가상 가맹점)
@@ -49,14 +49,15 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
   // 카테고리·검색·정렬을 실제로 반영한 목록(정적 데이터 위 client-side).
   const etaNum = (e) => parseInt(String(e), 10) || 999;
   const q = query.trim();
-  const shops = GWANGJU_SHOPS
+  // 공공데이터 실가게는 평점·배달정보가 null(날조 금지) → 정렬에선 뒤로 보낸다.
+  const shops = ALL_SHOPS
     .filter((s) => cat === "전체" || s.menu.some((m) => m.cat === cat))
     .filter((s) => !q || s.name.includes(q) || s.menu.some((m) => m.name.includes(q)))
     .slice()
     .sort((a, b) => {
-      if (sortBy === "⭐ 별점높은순") return b.rating - a.rating;
+      if (sortBy === "⭐ 별점높은순") return (b.rating ?? -1) - (a.rating ?? -1);
       if (sortBy === "🛵 빠른배달") return etaNum(a.eta) - etaNum(b.eta);
-      if (sortBy === "💸 배달비낮은순") return a.fee - b.fee;
+      if (sortBy === "💸 배달비낮은순") return (a.fee ?? Infinity) - (b.fee ?? Infinity);
       return 0; // 추천순 = 원래 순서
     });
 
@@ -113,6 +114,11 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
         <div style={Y.secTitle}>
           {cat === "전체" ? "광주 인기 가게" : `${cat} 가게`} <b style={{ color: "#FF5A5F" }}>{shops.length}</b>곳
         </div>
+        {PUBLIC_SHOP_COUNT > 0 && (
+          <div style={Y.pubNote}>
+            북구 공공데이터 실가게 {PUBLIC_SHOP_COUNT}곳 포함 · 인허가 {BUKGU_STATS.total.toLocaleString("ko-KR")}곳 연동(기준일 {BUKGU_STATS.dataDate}) · 실가게 메뉴·가격은 시연용 예시
+          </div>
+        )}
 
         {/* 가게 리스트 */}
         <div style={{ paddingBottom: 150 }}>
@@ -143,15 +149,28 @@ export default function YogiyoScreen({ highlightShopIds = [], recoShopId = null,
                     <span style={Y.shopName}>{s.name}</span>
                     {on && <span style={Y.petTag}>🐾 펫 추천</span>}
                   </div>
-                  <div style={Y.meta}>
-                    <span style={{ color: "#f59e0b", fontWeight: 700 }}>⭐ {s.rating}</span>
-                    <span style={Y.metaDim}>({won(s.reviews)})</span>
-                    <span style={Y.dot}>·</span>
-                    <span>🛵 {s.eta}분</span>
-                    <span style={Y.dot}>·</span>
-                    <span style={{ color: s.fee === 0 ? "#16a34a" : "#475569", fontWeight: s.fee === 0 ? 700 : 500 }}>{feeText(s.fee)}</span>
+                  {s.public ? (
+                    // 실존 상호(공공데이터) — 평점·배달정보 날조 금지, 없음 그대로 표기
+                    <div style={Y.meta}>
+                      <span style={Y.pubTag}>공공데이터 실가게</span>
+                      <span style={Y.metaDim}>평점·배달정보 없음</span>
+                    </div>
+                  ) : (
+                    <div style={Y.meta}>
+                      <span style={{ color: "#f59e0b", fontWeight: 700 }}>⭐ {s.rating}</span>
+                      <span style={Y.metaDim}>({won(s.reviews)})</span>
+                      <span style={Y.dot}>·</span>
+                      <span>🛵 {s.eta}분</span>
+                      <span style={Y.dot}>·</span>
+                      <span style={{ color: s.fee === 0 ? "#16a34a" : "#475569", fontWeight: s.fee === 0 ? 700 : 500 }}>{feeText(s.fee)}</span>
+                    </div>
+                  )}
+                  <div style={Y.metaDim2}>
+                    📍 {s.area}
+                    {s.public
+                      ? `${s.since ? ` · ${s.since}년 개업` : ""} · 메뉴·가격은 시연용 예시`
+                      : ` · 최소주문 ${won(s.minOrder)}원`}
                   </div>
-                  <div style={Y.metaDim2}>📍 {s.area} · 최소주문 {won(s.minOrder)}원</div>
                   <div style={Y.menuRow}>
                     {recoItem && (
                       <span style={Y.recoChip}>🐾 {recoItem.name} <b>{won(recoItem.price)}</b></span>
@@ -212,6 +231,8 @@ const Y = {
   cardTop: { display: "flex", alignItems: "center", gap: 6, marginBottom: 4 },
   shopName: { fontSize: 15, fontWeight: 800, color: "#1e293b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   petTag: { flexShrink: 0, fontSize: 10, fontWeight: 800, color: "#fff", background: "#FF5A5F", padding: "2px 7px", borderRadius: 10 },
+  pubTag: { flexShrink: 0, fontSize: 10, fontWeight: 800, color: "#0369a1", background: "#E0F2FE", padding: "2px 7px", borderRadius: 10 },
+  pubNote: { fontSize: 10.5, color: "#94a3b8", padding: "0 16px 8px", lineHeight: 1.5 },
 
   meta: { display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, color: "#475569", flexWrap: "wrap", marginBottom: 3 },
   metaDim: { color: "#94a3b8", fontSize: 11.5 },
