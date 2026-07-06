@@ -34,6 +34,32 @@ export const FEATURES = {
 //    (안전·점수·prior 는 항상 결정론 엔진. Gemini 는 안전 후보 위에서 재정렬·표현만.)
 export const AI_PROVIDER = "gemini";
 
+// [테스트 브랜치 test/oci-swap-demo] 두뇌 런타임 오버라이드 — OCI 스왑 시연(C안)용.
+// 우선순위: URL ?ai= > localStorage > 위 AI_PROVIDER 상수. 잘못된 값은 무시.
+// (usePetBrain 이 provider 를 마운트 시 1회 고정하므로 변경 적용은 새로고침.)
+export const AI_PROVIDER_IDS = ["rule", "gemini", "oci"];
+const AI_OVERRIDE_KEY = "foodpet.ai.provider";
+export function resolveAIProvider() {
+  try {
+    if (typeof location !== "undefined") {
+      const q = new URLSearchParams(location.search).get("ai");
+      if (AI_PROVIDER_IDS.includes(q)) return q;
+    }
+    if (typeof localStorage !== "undefined") {
+      const s = localStorage.getItem(AI_OVERRIDE_KEY);
+      if (AI_PROVIDER_IDS.includes(s)) return s;
+    }
+  } catch { /* 비브라우저(테스트)·저장소 접근 불가 → 상수 사용 */ }
+  return AI_PROVIDER;
+}
+export function setAIProviderOverride(id) {
+  try {
+    if (typeof localStorage === "undefined") return;
+    if (AI_PROVIDER_IDS.includes(id)) localStorage.setItem(AI_OVERRIDE_KEY, id);
+    else localStorage.removeItem(AI_OVERRIDE_KEY);
+  } catch { /* 저장 불가 환경 무시 */ }
+}
+
 /* ----------------------------------------------------------------------------
    Gemini 설정 — "고빈도 3.1 Flash-Lite + 저빈도·고가치 3.1 Flash" 이원 티어링.
    (Primary User 결정 2026-06-24: 고빈도=3.1 Flash-Lite, 특별=3.5 Flash. 협의문서 §13 참조)
@@ -69,6 +95,24 @@ export const GEMINI = {
 
 // Gemini 두뇌를 실제로 쓸 수 있는 상태인지(키 또는 프록시 중 하나라도 있으면 true)
 export const geminiAvailable = () => Boolean(GEMINI.apiKey || GEMINI.proxyUrl);
+
+/* ----------------------------------------------------------------------------
+   [테스트 브랜치] OCI Generative AI 설정 — 스왑 시연(C안)용 스텁.
+   ▸ OCI 는 요청 서명 인증이라 브라우저 직접 호출 불가 → 서명 프록시 필수.
+     프록시(api/oci-genai)는 계정 개설 후 별도 구현 — 지금은 경로만 예약.
+   ▸ 모델 ID 는 [미확정] 플레이스홀더 — 계정 개설 후 OCI 카탈로그 실 ID 로 교체.
+   ▸ mock: 프록시 없이 "스왑 성공 장면"을 재현 — 응답에 모의 라벨 명시(정직 표시).
+---------------------------------------------------------------------------- */
+export const OCI = {
+  models: {
+    dialogue: "google.gemini-2.5-flash-lite", // [미확정]
+    rerank: "google.gemini-2.5-flash-lite",   // [미확정]
+    special: "google.gemini-2.5-flash",       // [미확정]
+  },
+  proxyUrl: env.VITE_OCI_GENAI_PROXY || "", // 서명 프록시 URL(미구축=빈값 → 규칙 폴백)
+  mock: env.VITE_OCI_MOCK === "1",          // 시연용 모의 응답 모드
+};
+export const ociAvailable = () => Boolean(OCI.proxyUrl);
 
 /* ----------------------------------------------------------------------------
    영양정보 — 식약처 식품영양성분 OpenAPI(전국통합식품영양성분정보-음식).

@@ -20,7 +20,7 @@ import { geminiAvailable } from "../config.js";
 
 // ── 시스템 프롬프트 ─────────────────────────────────────────────────────────
 // 재정렬: 후보 외 창작·드롭·안전판정 금지. 순서 + 1줄 근거만.
-const RERANK_SYSTEM = [
+export const RERANK_SYSTEM = [
   "너는 음식 추천 '재정렬기'다. 입력 candidates 의 순서만 사용자 감정·상황에 맞게 재배열한다.",
   "규칙(반드시 준수):",
   "1) rankedIds 에는 입력 candidates 의 id 만 쓴다. 새 음식/새 id 창작 금지.",
@@ -34,7 +34,7 @@ const RERANK_SYSTEM = [
 // 대사: 펫 페르소나(자유 대화 + 공감). ※ PERSONA.md → 시스템프롬프트 전면 전환은 MS-5(별도).
 //    지금은 합의된 컨셉을 담은 간이 프롬프트(키 발급 후 PERSONA.md 사양으로 교체).
 //    userMessage(사용자가 실제로 한 말)에 자연스럽게 대화하도록 한다(음성 핸즈프리 대화 지원).
-const PERSONA_SYSTEM = [
+export const PERSONA_SYSTEM = [
   "너는 사용자의 주문 영양으로 자라는 다정한 음식펫이다. 사용자의 말(userMessage)에 자연스럽게 반응하며 짧게 대화한다.",
   "규칙: 한국어 1~2문장, 다정한 반말. userMessage 에 실제로 반응하고(가벼운 질문엔 답) 공감한다.",
   "금지: 잔소리·죄책감 유발·의학적 단정·알레르기 언급. 음식 추천이나 안전 판정은 하지 않는다(그건 앱이 담당).",
@@ -42,7 +42,7 @@ const PERSONA_SYSTEM = [
 ].join("\n");
 
 // 재정렬 구조화 출력 스키마 (Gemini responseSchema)
-const RERANK_SCHEMA = {
+export const RERANK_SCHEMA = {
   type: "object",
   properties: {
     rankedIds: { type: "array", items: { type: "integer" } },

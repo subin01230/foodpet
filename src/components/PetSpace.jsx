@@ -8,7 +8,7 @@ import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
 import { USING_SUPABASE } from "../data/dataSource.js";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { getAIProvider } from "../ai/index.js";
-import { FEATURES } from "../config.js";
+import { FEATURES, AI_PROVIDER_IDS, resolveAIProvider, setAIProviderOverride } from "../config.js";
 import BadgeShelf from "../features/badges/BadgeShelf.jsx";
 import { getRoomTheme, roomBackgroundStyle } from "../features/roomDecor/roomThemes.js";
 import CaptureButton from "../features/capture/CaptureButton.jsx";
@@ -32,6 +32,13 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
     return () => clearTimeout(t);
   }, [orderToast]);
   const ai = getAIProvider();
+  // [테스트 브랜치] 두뇌 스왑 시연 — 다음 provider 로 순환 저장 후 새로고침 적용
+  const onCycleAI = () => {
+    const cur = resolveAIProvider();
+    const next = AI_PROVIDER_IDS[(AI_PROVIDER_IDS.indexOf(cur) + 1) % AI_PROVIDER_IDS.length];
+    setAIProviderOverride(next);
+    window.location.reload();
+  };
   const spaceRef = useRef(null);
   const roomTheme = getRoomTheme(decor.roomTheme);
 
@@ -146,6 +153,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
         <CaptureButton targetRef={spaceRef} />
         <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>
         <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>
+        <button style={S.devBtnGhost} onClick={onCycleAI} title="두뇌 전환(스왑 시연) — 새로고침 적용">AI 전환</button>
         <span style={S.srNote}>
           {USING_SUPABASE ? "Supabase 연결" : "시연용 가상 데이터"} · AI: {ai.label}
           {!voiceOn && " · 음성 OFF"}
