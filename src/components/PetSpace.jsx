@@ -14,6 +14,7 @@ import CaptureButton from "../features/capture/CaptureButton.jsx";
 import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
 import CouponWallet from "../features/coupons/CouponWallet.jsx";
 import AchievementPicker from "../features/achievements/AchievementPicker.jsx";
+import PetDesignPicker from "../features/petDesigns/PetDesignPicker.jsx";
 
 export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
   const { stats } = pet;
@@ -53,16 +54,19 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           <span style={S.brandDot} />
           <span style={S.brandName}>마이 푸드펫</span>
         </div>
-        {FEATURES.dashboard && (
-          <button
-            type="button"
-            style={S.levelChip}
-            onClick={() => setGrowthOpen(true)}
-            aria-label="펫 성장 단계 보기"
-          >
-            Lv.{stats.level} · {petStageLabel(stats.stage)}
-          </button>
-        )}
+        <div style={headerActions}>
+          <PetDesignPicker />
+          {FEATURES.dashboard && (
+            <button
+              type="button"
+              style={S.levelChip}
+              onClick={() => setGrowthOpen(true)}
+              aria-label="펫 성장 단계 보기"
+            >
+              Lv.{stats.level} · {petStageLabel(stats.stage)}
+            </button>
+          )}
+        </div>
       </div>
 
       <ContextChip
@@ -485,3 +489,4 @@ const demoAccordion = {
 };
 
 const topActions = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" };
+const headerActions = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" };
