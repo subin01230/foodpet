@@ -1,7 +1,10 @@
 export const PET_DESIGNS = [
-  { id: "rain", name: "비", icon: "🌧" },
-  { id: "snow", name: "눈", icon: "❄" },
-  { id: "thunder", name: "번개", icon: "⛈" },
+  { id: "default", name: "기본", icon: "☁️", group: "basic" },
+  { id: "rain", name: "비", icon: "🌧", group: "basic" },
+  { id: "snow", name: "눈", icon: "❄", group: "basic" },
+  { id: "thunder", name: "천둥", icon: "⛈", group: "basic" },
+  { id: "beach", name: "해변", icon: "🏄", group: "subscription" },
+  { id: "santa", name: "산타", icon: "🎅", group: "subscription" },
 ];
 
 export const DEFAULT_PET_DESIGN_ID = PET_DESIGNS[0].id;

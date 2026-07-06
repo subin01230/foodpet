@@ -27,6 +27,20 @@ import thunderBag from "../../assets/cloud-pet/designs/thunder/stage-05-large-cl
 import thunderHelmet from "../../assets/cloud-pet/designs/thunder/stage-06-large-cloud-bag-helmet.png";
 import thunderRider from "../../assets/cloud-pet/designs/thunder/stage-07-final-cloud-rider.png";
 
+import beachSmall from "../../assets/cloud-pet/designs/beach/stage-02-small-cloud.png";
+import beachMedium from "../../assets/cloud-pet/designs/beach/stage-03-medium-cloud.png";
+import beachLarge from "../../assets/cloud-pet/designs/beach/stage-04-large-cloud.png";
+import beachBag from "../../assets/cloud-pet/designs/beach/stage-05-large-cloud-bag.png";
+import beachHelmet from "../../assets/cloud-pet/designs/beach/stage-06-large-cloud-bag-helmet.png";
+import beachRider from "../../assets/cloud-pet/designs/beach/stage-07-final-cloud-rider.png";
+
+import santaSmall from "../../assets/cloud-pet/designs/santa/stage-02-small-cloud.png";
+import santaMedium from "../../assets/cloud-pet/designs/santa/stage-03-medium-cloud.png";
+import santaLarge from "../../assets/cloud-pet/designs/santa/stage-04-large-cloud.png";
+import santaBag from "../../assets/cloud-pet/designs/santa/stage-05-large-cloud-bag.png";
+import santaHelmet from "../../assets/cloud-pet/designs/santa/stage-06-large-cloud-bag-helmet.png";
+import santaRider from "../../assets/cloud-pet/designs/santa/stage-07-final-cloud-rider.png";
+
 export const DEFAULT_PET_IMAGES = {
   egg: defaultEgg,
   smallCloud: defaultSmall,
@@ -62,9 +76,26 @@ export const PET_IMAGES_BY_DESIGN = {
     helmetCloud: thunderHelmet,
     riderCloud: thunderRider,
   },
+  beach: {
+    smallCloud: beachSmall,
+    mediumCloud: beachMedium,
+    largeCloud: beachLarge,
+    bagCloud: beachBag,
+    helmetCloud: beachHelmet,
+    riderCloud: beachRider,
+  },
+  santa: {
+    smallCloud: santaSmall,
+    mediumCloud: santaMedium,
+    largeCloud: santaLarge,
+    bagCloud: santaBag,
+    helmetCloud: santaHelmet,
+    riderCloud: santaRider,
+  },
 };
 
 export function getPetImage(stageKey, designId) {
   if (stageKey === "egg") return DEFAULT_PET_IMAGES.egg;
+  if (designId === "default") return DEFAULT_PET_IMAGES[stageKey] || DEFAULT_PET_IMAGES.egg;
   return PET_IMAGES_BY_DESIGN[designId]?.[stageKey] || DEFAULT_PET_IMAGES[stageKey] || DEFAULT_PET_IMAGES.egg;
 }
