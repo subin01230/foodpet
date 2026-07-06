@@ -112,6 +112,9 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
               {stats.xpIntoLevel.toLocaleString("ko-KR")} / {stats.xpForNext.toLocaleString("ko-KR")}P
             </span>
           </div>
+          <div style={orderActionWrap}>
+            <button style={S.devBtn} onClick={addOrder}>주문하기</button>
+          </div>
           {/* 단위 확정(3차, primary User 결정): 성장 포인트(P) + 환산 규칙 명시 — "원" 단독
               표기는 결제금액으로 오독(Codex §4), 규칙 없는 "P"는 2차에서 회귀 지적. 절충으로 병기. */}
           <div style={{ fontSize: 10, color: "#94a3b8", margin: "2px 0 8px", textAlign: "right" }}>
@@ -162,7 +165,6 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
         usingSupabase={USING_SUPABASE}
         voiceEnabled={voiceOn}
         actions={{
-          addOrder: <button style={S.devBtn} onClick={addOrder}>+ 주문 추가</button>,
           capture: <CaptureButton targetRef={spaceRef} />,
           sendOut: <button style={S.devBtnGhost} onClick={onSendOut}>요기요로 보내기</button>,
           reset: <button style={S.devBtnGhost} onClick={() => setResetOpen(true)}>초기화</button>,
@@ -299,11 +301,6 @@ function DemoAccordion({ aiLabel, usingSupabase, voiceEnabled, actions }) {
         </button>
         <div style={{ ...demoAccordion.body, maxHeight: open ? 720 : 0, opacity: open ? 1 : 0 }}>
           <div style={demoAccordion.inner}>
-            <DemoFeatureRow
-              title="+ 주문 추가"
-              desc="음식을 추가하여 XP와 펫 성장 시뮬레이션"
-              action={actions.addOrder}
-            />
             <DemoFeatureRow
               title="방 공유"
               desc="현재 펫 방을 이미지로 저장 및 공유"
@@ -503,3 +500,4 @@ const demoAccordion = {
 
 const topActions = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" };
 const headerActions = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" };
+const orderActionWrap = { display: "flex", justifyContent: "flex-end", margin: "14px 0 6px" };
