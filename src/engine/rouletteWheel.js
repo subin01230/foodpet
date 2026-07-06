@@ -11,7 +11,7 @@ export const WHEEL_THEME = {
   slotB: "#FFF4EF",
   text: "#9f1239",
   divider: "rgba(0,0,0,0.06)",
-  ring: "#FF5A5F",
+  ring: "#FA0050",
 };
 
 // 12시(위쪽) 고정 포인터 기준으로 최종 각도에서 당첨 인덱스 산출 (순수)

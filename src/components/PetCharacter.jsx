@@ -197,7 +197,7 @@ export default function PetCharacter({ stats, flash, bubble, listening, roaming 
           {voiceEnabled && (
             <div style={S.micRow}>
               <button
-                style={{ ...S.micMini, background: listening ? "#EF4444" : "#FF5A5F" }}
+                style={{ ...S.micMini, background: listening ? "#EF4444" : "#FA0050" }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={onStartVoice}
                 title={listening ? "듣는 중" : "말하기"}

@@ -409,6 +409,30 @@ export function usePetBrain() {
     return { name: f.name, price: f.price ?? 0, kcal: n.kcal }; // 주문 추가 요약(#13)
   };
 
+  /* 장바구니 결제(시연) — 선택한 메뉴들을 실제 주문으로 기록(펫 XP·영양 반영).
+     items: [{ food, qty, optionPrice }] — qty 만큼 개별 행 기록(주문 통계 스키마 유지). */
+  const orderItems = (items) => {
+    if (!items?.length) return null;
+    const rows = [];
+    let total = 0, kcal = 0, count = 0;
+    const today = new Date().toISOString().slice(0, 10);
+    for (const { food, qty = 1, optionPrice = 0 } of items) {
+      const n = normalizeNutrition(food);
+      for (let i = 0; i < qty; i++) {
+        rows.push({
+          id: "o" + Date.now() + "_" + rows.length, date: today,
+          name: food.name, price: (food.price ?? 0) + optionPrice,
+          carbs: n.carbs, protein: n.protein, fat: n.fat, kcal: n.kcal,
+          sodium: n.sodium, sugar: n.sugar, fiber: n.fiber,
+          shopId: food.shopId ?? null, shop: food.shop ?? null,
+        });
+        total += (food.price ?? 0) + optionPrice; kcal += n.kcal; count++;
+      }
+    }
+    setOrders((prev) => [...prev, ...rows]);
+    return { count, total, kcal };
+  };
+
   const resetOrders = () => dataSource.getOrders().then(setOrders);
 
   // 전체 초기화(#5): 주문(레벨)·알레르기·쿠폰·꾸미기·건강기준을 모두 지운다.
@@ -427,7 +451,7 @@ export function usePetBrain() {
     foods, orders, loaded, stats, flash,
     bubble, setBubble, listening, voiceChat, roulettePool, setRoulettePool,
     shopReco, recommendInShop,
-    handleTap, handleUtterance, startVoice, stopVoice, simulateOrder, resetOrders, resetAll,
+    handleTap, handleUtterance, startVoice, stopVoice, simulateOrder, orderItems, resetOrders, resetAll,
     context, allergies, toggleAllergy, ALLERGENS,
     mood, selectMood,
     coupons,

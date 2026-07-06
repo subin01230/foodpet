@@ -57,7 +57,7 @@ const s = {
   popTitle: { fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 8, textAlign: "center" },
   grid: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 },
   opt: { display: "flex", flexDirection: "column", alignItems: "center", gap: 2, padding: "8px 2px", border: "1px solid #eef2f7", background: "#f8fafc", borderRadius: 10, cursor: "pointer" },
-  optOn: { border: "1px solid #FF5A5F", background: "#FFF1F1" },
+  optOn: { border: "1px solid #FA0050", background: "#FFF1F1" },
   optLabel: { fontSize: 10, fontWeight: 700, color: "#475569" },
   none: { width: "100%", marginTop: 8, fontSize: 11, fontWeight: 600, color: "#64748b", border: "1px solid #eef2f7", background: "#f8fafc", padding: "8px 0", borderRadius: 10, cursor: "pointer" },
   noneOn: { border: "1px solid #94a3b8", background: "#f1f5f9", color: "#475569" },

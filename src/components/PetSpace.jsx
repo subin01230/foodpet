@@ -140,7 +140,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
           )}
 
           <div style={S.hint}>
-            부족: <b style={{ color: "#FF5A5F" }}>{DEF_KO[analyzeDeficiency(stats.totals)]}</b> · 펫을 탭하면 말을 걸어요
+            부족: <b style={{ color: "#FA0050" }}>{DEF_KO[analyzeDeficiency(stats.totals)]}</b> · 펫을 탭하면 말을 걸어요
           </div>
         </div>
       )}

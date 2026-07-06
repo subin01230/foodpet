@@ -113,7 +113,7 @@ function Metric({ k, v, sub }) {
 const s = {
   collapsed: { display: "flex", alignItems: "center", justifyContent: "space-between", margin: "0 18px 6px", padding: "10px 14px", background: "#f8fafc", border: "1px solid #eef2f7", borderRadius: 14 },
   collapsedLabel: { fontSize: 13, fontWeight: 700, color: "#475569" },
-  toggleOn: { fontSize: 12, fontWeight: 700, border: "none", background: "#FF5A5F", color: "#fff", padding: "6px 14px", borderRadius: 16, cursor: "pointer" },
+  toggleOn: { fontSize: 12, fontWeight: 700, border: "none", background: "#FA0050", color: "#fff", padding: "6px 14px", borderRadius: 16, cursor: "pointer" },
 
   box: { margin: "0 18px 8px", padding: "12px 14px", background: "#f8fafc", border: "1px solid #eef2f7", borderRadius: 16 },
   head: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
@@ -126,13 +126,13 @@ const s = {
   flabel: { fontSize: 10, color: "#94a3b8", fontWeight: 600 },
   segwrap: { display: "flex", gap: 4 },
   seg: { flex: 1, fontSize: 13, fontWeight: 700, border: "1px solid #e2e8f0", background: "#fff", color: "#64748b", padding: "7px 0", borderRadius: 9, cursor: "pointer" },
-  segOn: { background: "#FF5A5F", color: "#fff", border: "1px solid #FF5A5F" },
+  segOn: { background: "#FA0050", color: "#fff", border: "1px solid #FA0050" },
   num: { width: "100%", boxSizing: "border-box", border: "1px solid #e2e8f0", borderRadius: 9, padding: "7px 9px", fontSize: 13, fontWeight: 600, color: "#1e293b", outline: "none" },
 
   metrics: { display: "flex", gap: 6 },
   metric: { flex: 1, textAlign: "center", background: "#fff", border: "1px solid #f1f5f9", borderRadius: 12, padding: "9px 4px" },
   mk: { fontSize: 10, color: "#94a3b8", marginBottom: 3 },
-  mv: { fontSize: 14, fontWeight: 800, color: "#FF5A5F", marginBottom: 2 },
+  mv: { fontSize: 14, fontWeight: 800, color: "#FA0050", marginBottom: 2 },
   msub: { fontSize: 9, color: "#cbd5e1", lineHeight: 1.2 },
   note: { fontSize: 9.5, color: "#cbd5e1", textAlign: "center", marginTop: 8 },
   warn: { background: "#FFF7ED", border: "1px solid #fed7aa", borderRadius: 12, padding: "12px 14px", fontSize: 12.5, fontWeight: 700, color: "#c2410c", textAlign: "center", lineHeight: 1.5 },
