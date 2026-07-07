@@ -33,6 +33,7 @@ export default function App() {
           pet={pet}
           decor={decor}
           onOpenDecor={() => setView("decor")}
+          onGoToYogiyo={() => setView("yogiyo")}
           onSendOut={() => {
             setPetOut(true);
             setView("yogiyo");
