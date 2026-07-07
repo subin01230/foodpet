@@ -246,14 +246,15 @@ export function usePetBrain() {
     if (res.pool?.length) res.pool = filterByNegation(res.pool, text).foods;
     // 태그는 실제로 후보가 제거된 경우에만 부착된다(filterByNegation 정직 표시 가드).
     const negNote = neg.tags.length ? ` (${neg.tags.join(" · ")} 반영)` : "";
-    // 폴백 안내(3차 P1): Gemini 실패·타임아웃으로 규칙 기반 전환 시 사용자에게 정직하게 알림.
-    const fbNote = res.aiFallback ? "\n(AI 응답이 늦어서 기본 추천으로 골랐어요)" : "";
+    // 폴백은 캐릭터가 발화하지 않는다 — 펫이 자기 AI 설정을 말하면 몰입·매력이 깨진다.
+    //   대신 실제 폴백 여부는 데모 패널의 AI 상태 배지(config.aiConfigStatus + lastAiFallback)로
+    //   개발/발표 맥락에서만 드러낸다. (기존 "AI 응답이 늦어서…" 말풍선 문구 제거)
     let spoken; // 음성으로 읽어줄 본문(핸즈프리 대화용) — 호출부가 TTS 로 사용
     if (res.intent === "roulette" && FEATURES.roulette) {
       // 룰렛이 뜨면 메인 펫 말풍선은 비우고, 모달 안 펫이 공감 멘트(intro)를 이어받음
       // rerankReason = Gemini 가 이 순서로 정한 "왜"(감정 반영). 모달에 근거로 노출.
       setBubble(null);
-      const introText = res.reply + (res.aiFallback ? " (AI 응답이 늦어서 기본 추천으로 골랐어)" : "");
+      const introText = res.reply;
       const reason = [neg.tags.length ? neg.tags.join(" · ") + " 반영" : "", res.rerankReason || ""].filter(Boolean).join(" · ") || null;
       // 알레르기로 제외된 후보 수(#11) — 안전 가드가 실제로 걸러냈음을 투명하게 노출.
       const allergyExcluded = allergies.length ? foods.filter((f) => isUnsafe(f, allergies)).length : 0;
@@ -266,10 +267,10 @@ export function usePetBrain() {
     } else if (res.intent === "roulette") {
       const names = (res.pool || []).slice(0, 3).map((f) => f.name).join(" · ");
       spoken = names ? `이건 어때? ${names}` : res.reply;
-      setBubble({ text: spoken + negNote + fbNote });
+      setBubble({ text: spoken + negNote });
     } else {
       // 추천(recommend) 등: Gemini 재정렬 근거가 있으면 "왜 이 순서인지" 한 줄 덧붙여 노출
-      const display = (res.rerankReason ? `${res.reply}\n\n🤖 ${res.rerankReason}` : res.reply) + negNote + fbNote;
+      const display = (res.rerankReason ? `${res.reply}\n\n🤖 ${res.rerankReason}` : res.reply) + negNote;
       setBubble({ text: display });
       spoken = res.reply; // 음성은 본문만(🤖 라벨·예시 제외)
       if (res.suggestion) {
