@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ociProvider, mockRankedIds, MOCK_RERANK_REASON } from "./ociProvider.js";
+import { ociProvider, mockRankedIds, MOCK_RERANK_REASON, parseRerankJson } from "./ociProvider.js";
 import { applyRerank } from "./geminiProvider.js";
 import { getAIProvider } from "./index.js";
 import { OCI, resolveAIProvider, AI_PROVIDER } from "../config.js";
@@ -56,4 +56,12 @@ test("선택기에 'oci' 가 동일 인터페이스로 등록되어 있다", () 
   assert.equal(ociProvider.id, "oci");
   assert.equal(typeof ociProvider.respond, "function");
   assert.ok(getAIProvider()); // 등록 맵 로드가 깨지지 않음(현재 환경 기본값 반환)
+});
+
+test("parseRerankJson: 순수 JSON·코드펜스·서두 섞임 모두 추출, 실패는 {}", () => {
+  assert.deepEqual(parseRerankJson('{"rankedIds":[3,1],"reason":"따뜻"}'), { rankedIds: [3, 1], reason: "따뜻" });
+  // 모델이 서두·코드펜스를 붙여도 첫 { … } 블록을 파싱
+  assert.deepEqual(parseRerankJson('네 결과는:\n```json\n{"rankedIds":[2],"reason":"r"}\n```').rankedIds, [2]);
+  assert.deepEqual(parseRerankJson("설명만 하고 JSON 없음"), {});
+  assert.deepEqual(parseRerankJson(""), {});
 });
