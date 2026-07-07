@@ -8,7 +8,7 @@ import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
 import { USING_REMOTE } from "../data/dataSource.js";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { getAIProvider, getAIProviderOptions } from "../ai/index.js";
-import { FEATURES, resolveAIProvider, setAIProviderOverride } from "../config.js";
+import { FEATURES, resolveAIProvider, setAIProviderOverride, aiConfigStatus } from "../config.js";
 import { getRoomTheme, roomBackgroundStyle } from "../features/roomDecor/roomThemes.js";
 import CaptureButton from "../features/capture/CaptureButton.jsx";
 import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
@@ -40,6 +40,18 @@ export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSend
   const activeAIId = resolveAIProvider();
   const ai = getAIProvider();
   const aiOptions = getAIProviderOptions();
+  // 선택한 두뇌의 "현재 상태" — 설정 연결 여부(결정적) + 직전 호출 폴백(런타임)을 합쳐
+  // "OCI 활성처럼 보이지만 실제로는 규칙으로 도는" 상태를 동적으로 드러낸다.
+  const aiCfg = aiConfigStatus(activeAIId);
+  const aiFellBack = activeAIId !== "rule" && (!aiCfg.connected || pet.lastAiFallback);
+  const aiState =
+    activeAIId === "rule"
+      ? { tone: "rule", text: "규칙 엔진 사용 중" }
+      : aiCfg.mode === "mock"
+        ? { tone: "info", text: "모의 응답 모드 (시연)" }
+        : aiFellBack
+          ? { tone: "warn", text: aiCfg.connected ? "규칙 엔진으로 응답 중 (직전 호출 폴백)" : `규칙 엔진으로 응답 중 (${aiCfg.note})` }
+          : { tone: "ok", text: "연결됨" };
   // [테스트 브랜치] 두뇌 스왑 시연 — provider 는 마운트 시 고정되므로 선택 후 새로고침.
   const selectAIProvider = (id) => {
     if (id === activeAIId) {
@@ -177,6 +189,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSend
 
       <DemoAccordion
         aiLabel={ai.label}
+        aiState={aiState}
         onOpenAI={() => setAiPickerOpen(true)}
         usingRemote={USING_REMOTE}
         voiceEnabled={voiceOn}
@@ -332,8 +345,20 @@ function HealthInfoAccordion({ balancePct, children }) {
   );
 }
 
-function DemoAccordion({ aiLabel, onOpenAI, usingRemote, voiceEnabled, actions }) {
+function AiStatusPill({ state }) {
+  const COLORS = { ok: "#21C17A", warn: "#F59E0B", info: "#2563EB", rule: "#64748b" };
+  const c = COLORS[state.tone] || "#64748b";
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 4, fontSize: 10.5, fontWeight: 700, color: c, background: c + "1A", borderRadius: 999, padding: "2px 9px" }}>
+      <span style={{ width: 6, height: 6, borderRadius: "50%", background: c }} />
+      {state.text}
+    </span>
+  );
+}
+
+function DemoAccordion({ aiLabel, aiState, onOpenAI, usingRemote, voiceEnabled, actions }) {
   const [open, setOpen] = useState(false);
+  const falling = aiState?.tone === "warn";
 
   return (
     <div style={demoAccordion.wrap}>
@@ -372,16 +397,21 @@ function DemoAccordion({ aiLabel, onOpenAI, usingRemote, voiceEnabled, actions }
             />
             <DemoFeatureRow
               title="AI 전환"
-              desc={`현재 활성: ${aiLabel}`}
+              desc={
+                <>
+                  선택: {aiLabel}
+                  {aiState && <div><AiStatusPill state={aiState} /></div>}
+                </>
+              }
               action={<button style={S.devBtnGhost} onClick={onOpenAI} title="AI 전환">AI 전환</button>}
             />
             <DemoFeatureRow
               title="AI 추천"
-              desc={`${aiLabel} 추천 사용`}
+              desc={falling ? "규칙 엔진이 추천 중 (AI 미연결·폴백)" : `${aiLabel} 추천 사용`}
               meta={voiceEnabled ? null : "음성 OFF"}
             />
             <div style={demoAccordion.note}>
-              {usingRemote ? "원격 커머스 데이터 연결 상태입니다." : "시연용 데이터입니다 (가상 가맹점 + 북구 공공데이터 실가게). 실서비스에선 요기요 주문 데이터가 연동됩니다."} AI는 Gemini 실패 시 Rule 기반으로 자동 전환됩니다.
+              {usingRemote ? "원격 커머스 데이터 연결 상태입니다." : "시연용 데이터입니다 (가상 가맹점 + 북구 공공데이터 실가게). 실서비스에선 요기요 주문 데이터가 연동됩니다."} AI는 키·프록시가 없거나 호출이 실패하면 규칙 엔진으로 자동 전환되며, 위 상태 배지가 실제 동작을 실시간으로 보여줍니다.
             </div>
           </div>
         </div>

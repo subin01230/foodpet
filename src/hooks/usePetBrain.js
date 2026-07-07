@@ -135,6 +135,7 @@ export function usePetBrain() {
   const [listening, setListening] = useState(false);
   const [roulettePool, setRoulettePool] = useState(null);
   const [shopReco, setShopReco] = useState(null); // 가게 안 추천 { shopId, menuName }
+  const [lastAiFallback, setLastAiFallback] = useState(false); // 직전 AI 응답이 규칙으로 폴백했나(동적 상태 표시)
   const [mood, setMood] = useState(null); // 감정 1탭 입력(DE-2) — 추천 감정 축
   const recogRef = useRef(null);
   const [voiceChat, setVoiceChat] = useState(false); // 핸즈프리 연속 대화 on/off
@@ -239,6 +240,7 @@ export function usePetBrain() {
     const neg = filterByNegation(foods, text);
     const res = await ai.respond({ text, stats, foods: neg.foods, context, allergies, mood });
     clearTimeout(fillerTimer);
+    setLastAiFallback(Boolean(res.aiFallback)); // 직전 호출의 실제 폴백 여부(동적 상태 표시)
     // post-filter(P0-1 ③): 화면 표시 직전 최종 후보를 같은 부정조건으로 2차 검증.
     // provider 가 무엇을 돌려주든 조건 위반 후보는 화면에 오르지 못한다(전멸 시 원본 유지 내장).
     if (res.pool?.length) res.pool = filterByNegation(res.pool, text).foods;
@@ -295,6 +297,7 @@ export function usePetBrain() {
     // 2단계: LLM 결과 도착 후 패치
     const res = await ai.respond({ text: "메뉴 추천", stats, foods: shopFoods, context, allergies, mood });
     if (seq !== recoSeqRef.current) return; // 더 최신 클릭이 있음 — 늦은 응답 폐기
+    setLastAiFallback(Boolean(res.aiFallback)); // 직전 호출의 실제 폴백 여부(동적 상태 표시)
     const top = (res.pool || [])[0];
     if (!top) {
       setBubble({ text: `${shop.name}엔 안전한 메뉴가 없네… 헬스케어에서 알레르기 확인해줄래? 🛡️` });
@@ -450,7 +453,7 @@ export function usePetBrain() {
   return {
     foods, orders, loaded, stats, flash,
     bubble, setBubble, listening, voiceChat, roulettePool, setRoulettePool,
-    shopReco, recommendInShop,
+    shopReco, recommendInShop, lastAiFallback,
     handleTap, handleUtterance, startVoice, stopVoice, simulateOrder, orderItems, resetOrders, resetAll,
     context, allergies, toggleAllergy, ALLERGENS,
     mood, selectMood,

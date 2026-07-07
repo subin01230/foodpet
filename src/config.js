@@ -116,6 +116,30 @@ export const OCI = {
 export const ociAvailable = () => Boolean(OCI.proxyUrl);
 
 /* ----------------------------------------------------------------------------
+   AI 두뇌 "현재 상태" — 선택한 provider 가 실제로 연결됐는지 vs 규칙으로 폴백 중인지.
+   각 provider 내부 폴백 규칙(키·프록시 없으면 규칙 엔진)을 그대로 반영해, UI 가
+   "OCI 활성"처럼 보이지만 실제로는 규칙으로 도는 상태를 동적으로 드러낸다.
+   ▸ config 레벨(결정적): OCI 는 프록시(또는 mock) 없으면 확정적으로 폴백.
+     Gemini 는 proxyUrl 기본값(/api/gemini)이 있어 available=true → 런타임 호출
+     실패(404 등)로 인한 폴백은 usePetBrain 의 lastAiFallback 으로 보강 판정한다.
+   반환: { connected, mode: "live"|"mock"|"fallback"|"rule", note }
+---------------------------------------------------------------------------- */
+export function aiConfigStatus(id) {
+  if (id === "oci") {
+    if (OCI.mock) return { connected: true, mode: "mock", note: "모의 응답 모드" };
+    return OCI.proxyUrl
+      ? { connected: true, mode: "live", note: "프록시 연결됨" }
+      : { connected: false, mode: "fallback", note: "프록시 미연결" };
+  }
+  if (id === "gemini") {
+    return geminiAvailable()
+      ? { connected: true, mode: "live", note: "프록시/키 연결됨" }
+      : { connected: false, mode: "fallback", note: "키·프록시 없음" };
+  }
+  return { connected: true, mode: "rule", note: "규칙 엔진" };
+}
+
+/* ----------------------------------------------------------------------------
    영양정보 — 식약처 식품영양성분 OpenAPI(전국통합식품영양성분정보-음식).
    ▸ data.go.kr 키는 절대 클라에 두지 않는다 → 항상 동일출처 프록시(/api/nutrition)로만.
      (브라우저 직접호출은 CORS 차단 + 키 노출 → 프록시 필수. 키는 서버 NUTRITION_API_KEY.)
