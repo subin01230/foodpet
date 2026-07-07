@@ -148,7 +148,7 @@ src/
 ├─ data/                    # 데이터 레이어 — 지역 식당 연결 자리
 │  ├─ gwangjuShops.js       #   ★ 시연 데이터: 광주 가상 가맹점 + 메뉴 (현재 기본)
 │  ├─ foods.js              #   일반 음식 카탈로그 템플릿 + 알레르기 라벨 (보존)
-│  └─ dataSource.js         #   어댑터: 광주 가게 mock 기본 / Supabase 환경변수 있으면 그쪽
+│  └─ dataSource.js         #   어댑터: 데모=mock / 실서비스=요기요 커머스 API
 │
 ├─ hooks/
 │  ├─ usePetBrain.js        #   펫의 "두뇌" 한 곳에 모음 (재사용 훅)
@@ -259,15 +259,34 @@ export const AI_PROVIDER = "rule"; // 'rule'(기본) | 'local'(로컬 모델, �
 }
 ```
 
-### Supabase 연결
-`.env.example` 을 보고 `.env` 파일을 만든 뒤 채우면 자동 전환됩니다.
+### 데이터 소스 — 데모 vs 실서비스
+
+데이터는 두 종류이고, 소유자가 다릅니다.
+
+| 데이터 | 소유자 | 데모(지금) | 실서비스(요기요 앱 내) |
+|---|---|---|---|
+| 커머스 = 가게·메뉴·**주문 내역** | **요기요** | mock (가상 가맹점 + 북구 공공데이터) | **요기요 내부 서비스 API**(읽기 전용) |
+| 펫 상태 = 레벨·감정·뱃지·방꾸미기 | **푸드펫** | localStorage | 소유 저장소(요기요 프로필 / OCI Autonomous DB) |
+
+푸드펫은 **요기요 위에 얹히는 리텐션 레이어**입니다. 그래서 실서비스에서 식당·주문
+데이터는 *우리가 별도 DB에 복제하는 게 아니라* 요기요 것을 읽습니다("당신의 실제 요기요
+주문이 펫을 키운다"가 제품의 핵심이므로 주문 데이터는 반드시 요기요에서 옵니다).
+
+> 이전 버전은 이 자리에 "Supabase 어댑터"를 뒀지만, Supabase는 *푸드펫이 자기 식당
+> 카탈로그 DB를 소유한 독립 앱*이라는 그림이라 리텐션 레이어 정체성과 어긋납니다. 그래서
+> 폐기하고, 어댑터를 요기요 커머스 API 연결 자리(`dataSource.js` 의 `remoteSource`)로
+> 바꿨습니다.
+
+**연결 방법(실서비스 통합 시):** `.env` 에 커머스 API 엔드포인트를 지정하면 `dataSource`
+가 원격 어댑터로 전환됩니다.
 ```bash
 # foodpet/.env  (반드시 .gitignore, 절대 커밋 금지)
-VITE_SUPABASE_URL=https://xxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=...
+VITE_COMMERCE_API_URL=https://api.yogiyo.internal/...
 ```
-- 키가 채워져 있으면 `data/dataSource.js` 가 자동으로 Supabase 어댑터로 전환됩니다.
-- 실제 쿼리는 `dataSource.js` 의 `supabaseSource` 자리에 작성하면 됩니다 (`@supabase/supabase-js` 설치 후).
+- 값이 있으면 `data/dataSource.js` 가 `remoteSource`(요기요 커머스 어댑터)로 전환됩니다.
+- 실제 요청은 `remoteSource` 의 getShops/getOrders/getFoods 자리에 작성합니다(반환 스키마만
+  mock 과 맞추면 앱·엔진은 무변경).
+- 펫 상태 저장소는 이 커머스 채널과 **별개**입니다(위 표 ② — 지금은 localStorage).
 
 > 키/시크릿은 **절대 코드에 하드코딩하지 마세요.** `.env` 만 사용.
 

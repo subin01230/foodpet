@@ -67,7 +67,7 @@ export const MOCK_FOODS = [
   { id: 33, name: "비빔국수", cat: "분식", carbs: 78, protein: 12, fat: 8, kcal: 470, sodium: 1100, sugar: 14, fiber: 4, warm: false, meals: ["lunch"], weather: ["hot"], mood: ["더움", "심심"], allergens: ["gluten", "egg"], price: 7000 },
 ];
 
-// INTEGRATION: Supabase 주문 내역으로 교체. order.items[].nutrition 합산만 맞으면 됨.
+// INTEGRATION: 실서비스에선 요기요 주문 내역 API로 교체. order.items[].nutrition 합산만 맞으면 됨.
 export const MOCK_ORDERS = [
   { id: "o1", date: "2026-06-10", name: "김치찌개", price: 9000, carbs: 40, protein: 24, fat: 18, kcal: 520, sodium: 1650, sugar: 7, fiber: 5 },
   { id: "o2", date: "2026-06-12", name: "치즈 떡볶이", price: 7500, carbs: 78, protein: 14, fat: 22, kcal: 640, sodium: 1420, sugar: 18, fiber: 4 },
