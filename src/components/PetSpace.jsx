@@ -16,7 +16,7 @@ import CouponWallet from "../features/coupons/CouponWallet.jsx";
 import AchievementPicker from "../features/achievements/AchievementPicker.jsx";
 import PetDesignPicker from "../features/petDesigns/PetDesignPicker.jsx";
 
-export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
+export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSendOut }) {
   const { stats } = pet;
   const [textInput, setTextInput] = useState("");
   const [growthOpen, setGrowthOpen] = useState(false);
@@ -27,6 +27,10 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
     const o = pet.simulateOrder();
     if (o) setOrderToast(`+${o.name} · ${o.price.toLocaleString("ko-KR")}원 · ${o.kcal}kcal`);
   };
+  const handleGoToYogiyo = () => {
+    onGoToYogiyo?.();
+  };
+
   useEffect(() => {
     if (!orderToast) return;
     const t = setTimeout(() => setOrderToast(null), 2600);
@@ -113,7 +117,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onSendOut }) {
             </span>
           </div>
           <div style={orderActionWrap}>
-            <button style={S.devBtn} onClick={addOrder}>주문하기</button>
+            <button style={S.devBtn} onClick={handleGoToYogiyo}>주문하러 가기</button>
           </div>
           {/* 단위 확정(3차, primary User 결정): 성장 포인트(P) + 환산 규칙 명시 — "원" 단독
               표기는 결제금액으로 오독(Codex §4), 규칙 없는 "P"는 2차에서 회귀 지적. 절충으로 병기. */}
