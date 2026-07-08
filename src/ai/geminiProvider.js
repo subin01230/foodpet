@@ -102,14 +102,19 @@ export function buildRerankPayload(pool, { emotion = null, context = null } = {}
 ---------------------------------------------------------------------------- */
 export function applyRerank(pool, rankedIds) {
   if (!Array.isArray(pool) || !Array.isArray(rankedIds)) return pool;
-  const byId = new Map(pool.map((f) => [f.id, f]));
+  // id 는 문자열로 정규화해 비교한다 — mock 은 숫자 id, ADB(ociDbSource)는 varchar2
+  // 문자열 id 인데 모델은 '정수 id'로 답하므로, 타입 엄격 비교면 재정렬이 전부
+  // 빗나가(환각 취급) 순서가 원본 그대로가 된다(검증 지적 반영).
+  const key = (id) => String(id);
+  const byId = new Map(pool.map((f) => [key(f.id), f]));
   const ordered = [];
   const used = new Set();
   for (const id of rankedIds) {
-    const f = byId.get(id);
-    if (f && !used.has(id)) { ordered.push(f); used.add(id); }
+    const k = key(id);
+    const f = byId.get(k);
+    if (f && !used.has(k)) { ordered.push(f); used.add(k); }
   }
-  for (const f of pool) if (!used.has(f.id)) ordered.push(f);
+  for (const f of pool) if (!used.has(key(f.id))) ordered.push(f);
   return ordered;
 }
 

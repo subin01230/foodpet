@@ -413,7 +413,7 @@ function DemoAccordion({ aiLabel, aiState, onOpenAI, usingRemote, usingOciDb, vo
             />
             <div style={demoAccordion.note}>
               {usingOciDb
-                ? "원격 검수 데이터(OCI ADB) 연결 상태입니다 — APEX 검수 콘솔이 승인한 데이터를 사용하며, 실패 시 시연용 데이터로 자동 폴백합니다."
+                ? "원격 검수 데이터(OCI ADB) 경로가 설정되어 있습니다 — APEX 검수 콘솔이 승인한 데이터를 사용하며, 서버 미연결·조회 실패 시 매 호출 시연용 데이터로 자동 폴백합니다(폴백 시 화면 데이터는 시연용)."
                 : usingRemote
                   ? "원격 커머스 데이터 연결 상태입니다."
                   : "시연용 데이터입니다 (가상 가맹점 + 북구 공공데이터 실가게). 실서비스에선 요기요 주문 데이터가 연동됩니다."} AI는 키·프록시가 없거나 호출이 실패하면 규칙 엔진으로 자동 전환되며, 위 상태 배지가 실제 동작을 실시간으로 보여줍니다.

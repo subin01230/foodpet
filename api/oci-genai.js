@@ -26,6 +26,7 @@ import {
   bodySha256, buildSigningString, signString, authHeader,
   ociChatBody, extractText, resolveVariantModel,
 } from "./_oci-core.js";
+import { originAllowed, maskUpstreamError } from "./_http-guard.js";
 
 // 기존 소비자(oci-genai.test.js 등)의 import 경로 유지 — 공개 표면 불변
 export {
@@ -37,6 +38,7 @@ const MAX_BODY_BYTES = 64 * 1024; // 요청 본문 상한 — 추천 payload 대
 
 export default async function handler(req, res) {
   if (req.method !== "POST") { res.status(405).json({ error: "POST only" }); return; }
+  if (!originAllowed(req)) { res.status(403).json({ error: "origin not allowed" }); return; }
   const env = process.env;
 
   // 본문 파싱 + 크기 가드(§8-4) — 문자열/객체 양쪽 수용(Vercel 파서 설정 무관)
@@ -88,10 +90,11 @@ export default async function handler(req, res) {
     });
     const raw = await r.text();
     if (!r.ok) {
-      // 오류 detail 마스킹(§8-4): OCI 오류 코드/메시지 요지만 — 원문 장문 에코 금지
-      let code = "";
-      try { code = JSON.parse(raw)?.code || ""; } catch { /* 비 JSON 오류면 코드 없음 */ }
-      res.status(r.status).json({ error: "OCI inference error", status: r.status, code, detail: raw.slice(0, 200) });
+      // 오류 마스킹(§8-4): OCI 오류 code 만 화이트리스트 — 원문 message 에는 실 모델
+      // ID·compartment OCID 가 담길 수 있어 클라 에코 금지(원문은 서버 로그로만).
+      console.warn(`[oci-genai] inference ${r.status}: ${raw.slice(0, 500)}`);
+      const { code } = maskUpstreamError(raw);
+      res.status(r.status).json({ error: "OCI inference error", status: r.status, code });
       return;
     }
     res.status(200).json({ text: extractText(JSON.parse(raw), apiFormat) });

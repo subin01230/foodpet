@@ -34,6 +34,8 @@
      OCI_VECTOR_TABLE           벡터 테이블명 (선택, 기본 FOODPET_MENU_EMBEDDING)
 ============================================================================ */
 
+import { originAllowed } from "./_http-guard.js";
+
 const MAX_BODY_BYTES = 64 * 1024; // 요청 본문 상한 — oci-genai.js 와 동일(§8-4)
 const MAX_TOP_K = 20;             // 후보는 보조 신호 — 상한을 좁게 유지
 const DEFAULT_VECTOR_TABLE = "FOODPET_MENU_EMBEDDING";
@@ -78,6 +80,7 @@ async function searchVectors(_env, _table, _queryVector, _topK) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") { res.status(405).json({ error: "POST only" }); return; }
+  if (!originAllowed(req)) { res.status(403).json({ error: "origin not allowed" }); return; }
   const env = process.env;
 
   // 본문 파싱 + 크기 가드 — oci-genai.js 와 동일(문자열/객체 양쪽 수용)
@@ -114,6 +117,8 @@ export default async function handler(req, res) {
     // ⚠️ 계약: 이 목록은 후보 "보조 신호" — 안전·알레르기 필터는 클라가 재적용(§3-3)
     res.status(200).json({ results, topK });
   } catch (e) {
-    res.status(502).json({ error: "vector search proxy failed", detail: String(e?.message || e) });
+    // 오류 마스킹(§8-4) — 원문은 서버 로그로만, 클라엔 일반 메시지(다른 프록시와 일관)
+    console.warn(`[vector-search] proxy error: ${String(e?.message || e).slice(0, 300)}`);
+    res.status(502).json({ error: "vector search proxy failed" });
   }
 }

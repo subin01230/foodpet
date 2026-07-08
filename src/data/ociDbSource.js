@@ -20,8 +20,9 @@
      평점·배달정보 등을 지어내지 않고 null 그대로 통과, shopCatalog 와 동일).
    · 배열 필드(meals/weather/mood/allergens/badges/menu)만은 null 대신 빈 배열 —
      추천 엔진이 .includes() 로 바로 순회하므로 null 이면 크래시(안전측 기본값).
-   · id 는 DDL 이 varchar2 라 문자열로 통일(mock 숫자 id 와 혼용 금지 — 원천이
-     다른 데이터를 섞지 않는 한 rerank 순열 게이트의 id 동등성엔 영향 없음).
+   · id 는 DDL 이 varchar2 라 문자열로 통일한다. rerank 게이트(applyRerank)는
+     id 를 String 정규화해 비교하므로, 모델이 '정수 id'로 답해도 문자열 id 와
+     매칭된다(mock 숫자 id·ADB 문자열 id 양쪽 안전 — geminiProvider.applyRerank).
    · review_status='approved' 필터는 프록시/SQL 측 계약 — 여기서 재필터하지
      않는다(ADB/APEX 는 "버릴 수 있는 검수 콘솔", 비즈니스 로직 반입 금지 원칙).
 
@@ -107,8 +108,12 @@ export function mapMenuRow(row = {}) {
 }
 
 // FOODPET_SHOP row → gwangjuShops.js 가게 스키마. 평점·배달정보 누락은 null 통과
-// (날조 금지). menu 는 ORDS 평면 응답에선 보통 없음 → [] — 메뉴↔가게 조립은
-// 배선 단계(P1-4, dataSource)의 몫이다.
+// (날조 금지). menu 는 ORDS 평면 응답에선 보통 없음 → [].
+// ⚠️ 스캐폴드 한계(검증 지적): 스토어프론트(YogiyoScreen)는 아직 정적 ALL_SHOPS
+//    를 쓰므로 이 getShops 경로의 소비자가 없다. ADB 경로는 현재 추천 엔진이
+//    쓰는 foods/orders 만 실제 공급하며, 가게 화면의 ADB 전환은 후속 작업이다
+//    (메뉴↔가게 shopId 정합 필요). PetSpace 데모 노트는 이를 "경로 설정됨 +
+//    폴백 가능"으로만 표기해 과대 표기하지 않는다.
 export function mapShopRow(row = {}) {
   return {
     id: toStr(row.shop_id ?? row.id),
@@ -127,8 +132,11 @@ export function mapShopRow(row = {}) {
   };
 }
 
-// FOODPET_ORDER_META row → 주문 스키마(gwangjuShops.js orderOf 참조).
+// FOODPET_ORDER_ENRICHED 뷰 row → 주문 스키마(주문+메뉴 조인, ddl.sql §6).
 // 사용자 식별은 익명 UUID 원칙 — 실명/연락처류 컬럼은 매핑 자체를 두지 않는다.
+// ⚠️ 스캐폴드 한계(검증 지적): 프록시 orders 조회에 user_uuid 스코프가 없어
+//    데모(단일 시드 사용자)를 넘어 다중 사용자 적재 시 승인된 전체 주문이 섞인다.
+//    실서비스 전환 시 프록시에 user_uuid 필터를 추가한다(현재는 데모 한정 계약).
 export function mapOrderRow(row = {}) {
   return {
     id: toStr(row.order_id ?? row.id),

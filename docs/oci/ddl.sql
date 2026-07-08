@@ -71,6 +71,16 @@ CREATE TABLE foodpet_menu (
   sodium         NUMBER(8, 1),                  -- 나트륨(mg)
   sugar          NUMBER(7, 1),                  -- 당류(g)
   fiber          NUMBER(7, 1),                  -- 식이섬유(g)
+  -- ── 추천 엔진이 소비하는 앱 스키마 컬럼 (mock foods.js 와 1:1) ──────────────
+  --    ⚠️ 이 컬럼들이 없으면 ociDbSource.mapMenuRow 가 전부 null/[] 로 매핑되어
+  --    ADB 경로 활성화 순간 알레르기 가드레일·가격 XP·감정/날씨/끼니 축이 조용히
+  --    죽는다(검증 지적 반영). 특히 allergens 는 안전 가드레일이므로 필수.
+  price          NUMBER(10),                    -- 1인분 가격(원) — 주문 XP 입력(petEngine.xpOf)
+  warm           CHAR(1)        DEFAULT 'N',     -- 따뜻한 음식 여부 'Y'/'N'(온도 축)
+  allergens      VARCHAR2(400),                 -- 알레르겐 키 JSON 배열 예: ["dairy","gluten"] — 안전 가드레일(필수)
+  meals          VARCHAR2(200),                 -- 어울리는 끼니 JSON 예: ["breakfast","lunch"]
+  weather        VARCHAR2(200),                 -- 어울리는 날씨 JSON 예: ["cold","rain","any"]
+  mood           VARCHAR2(400),                 -- 감정/상황 태그 JSON 예: ["위로","추움"]
   source         VARCHAR2(40)   DEFAULT 'mock' NOT NULL,
   review_status  VARCHAR2(20)   DEFAULT 'pending' NOT NULL,
   created_at     TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
@@ -79,12 +89,20 @@ CREATE TABLE foodpet_menu (
   CONSTRAINT fk_foodpet_menu_shop
     FOREIGN KEY (shop_id) REFERENCES foodpet_shop (shop_id),
   CONSTRAINT ck_foodpet_menu_review
-    CHECK (review_status IN ('pending', 'approved', 'rejected'))
+    CHECK (review_status IN ('pending', 'approved', 'rejected')),
+  CONSTRAINT ck_foodpet_menu_warm CHECK (warm IN ('Y', 'N')),
+  -- 배열 컬럼은 JSON 으로 저장(23ai IS JSON 검증). mapMenuRow 는 JSON·CSV 모두 수용.
+  CONSTRAINT ck_foodpet_menu_allergens CHECK (allergens IS NULL OR allergens IS JSON),
+  CONSTRAINT ck_foodpet_menu_meals     CHECK (meals     IS NULL OR meals     IS JSON),
+  CONSTRAINT ck_foodpet_menu_weather   CHECK (weather   IS NULL OR weather   IS JSON),
+  CONSTRAINT ck_foodpet_menu_mood      CHECK (mood      IS NULL OR mood      IS JSON)
 );
 
 COMMENT ON TABLE  foodpet_menu IS
-  '메뉴 + 영양값. LLM 생성 영양값은 review_status=pending 으로 들어와 APEX 검수 후 approved 로 승격.';
+  '메뉴 + 영양값 + 추천 축(끼니/날씨/감정/알레르겐). LLM 생성분은 pending → APEX 검수 후 approved 로 승격.';
 COMMENT ON COLUMN foodpet_menu.menu_id       IS '메뉴 식별자(내부). 요기요 원본 메뉴 키 아님.';
+COMMENT ON COLUMN foodpet_menu.allergens     IS '알레르겐 키 JSON 배열(dairy/gluten/nuts/egg/shellfish/soy/sesame). 안전 가드레일 — approved 행은 반드시 채운다(빈 배열=알레르겐 없음, NULL=미검수).';
+COMMENT ON COLUMN foodpet_menu.price         IS '1인분 가격(원). 주문 시 펫 성장 XP 의 입력값.';
 COMMENT ON COLUMN foodpet_menu.source        IS '영양값 출처: mock / mfds-api(식약처) / llm / manual 등.';
 COMMENT ON COLUMN foodpet_menu.review_status IS '검수 상태: pending(기본) / approved / rejected.';
 
@@ -174,6 +192,30 @@ COMMENT ON TABLE  foodpet_menu_embedding IS
 COMMENT ON COLUMN foodpet_menu_embedding.embedding_text  IS '임베딩 입력 원문(CLOB). 어떤 텍스트로 만든 벡터인지 추적하는 근거.';
 COMMENT ON COLUMN foodpet_menu_embedding.embedding_model IS '임베딩 생성 모델명. 서로 다른 모델의 벡터를 섞어 검색하지 않기 위한 구분 키.';
 COMMENT ON COLUMN foodpet_menu_embedding.embedding       IS '23ai VECTOR 타입. 차원은 임베딩 모델 확정 후 VECTOR(차원, FLOAT32) 로 지정.';
+
+-- ----------------------------------------------------------------------------
+-- 6. FOODPET_ORDER_ENRICHED — 주문 + 메뉴 조인 뷰 (프록시 orders 리소스가 조회)
+--    order_meta 에는 menu_id·price·감정만 있고 메뉴명·영양값은 menu 에 있다.
+--    ociDbSource.mapOrderRow 는 주문 1건에 이름+영양을 기대하므로(펫 성장 통계),
+--    프록시가 이 뷰를 읽어 평면 행으로 내려준다(클라 조인 불필요).
+--    ⚠️ ORDS AutoREST 로 뷰를 노출하려면 ORDS.ENABLE_OBJECT 로 활성화할 것.
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE VIEW foodpet_order_enriched AS
+  SELECT
+    o.order_meta_id        AS order_id,
+    o.user_uuid            AS user_uuid,
+    o.menu_id              AS menu_id,
+    m.name                 AS menu_name,
+    o.ordered_at           AS ordered_at,
+    o.price                AS price,        -- 주문 금액(없으면 메뉴 정가로 보정은 앱 몫)
+    o.emotion              AS emotion,
+    m.kcal, m.carbs, m.protein, m.fat, m.sodium, m.sugar, m.fiber,
+    o.review_status        AS review_status
+  FROM foodpet_order_meta o
+  JOIN foodpet_menu m ON m.menu_id = o.menu_id;
+
+COMMENT ON TABLE foodpet_order_enriched IS
+  '주문 메타 + 메뉴(이름·영양) 조인 뷰. 프록시 orders 리소스가 이 뷰를 읽어 평면 주문행으로 반환.';
 
 -- ----------------------------------------------------------------------------
 -- 인덱스 — FK(menu_id/shop_id) 조인 경로 + 검수 콘솔의 review_status 필터.

@@ -12,7 +12,7 @@
    설치(로컬 훅 — .git/hooks 는 커밋되지 않으므로 clone 마다 1회):
      printf '#!/bin/sh\nnode scripts/check-secrets.mjs --staged || exit 1\n' > .git/hooks/pre-commit
 ============================================================================ */
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
 const PATTERNS = [
   { re: /-----BEGIN[A-Z ]*PRIVATE KEY-----/, name: "PEM 개인키 헤더" },
@@ -29,20 +29,41 @@ function sh(cmd) {
 const mode = process.argv[2] || "--staged";
 const hits = [];
 
+// 키 파일은 내용이 아니라 "존재" 자체가 사고 — 확장자로 즉시 차단(바이너리 월렛 포함).
+// (.pem/.p12/.pfx/.key/.jks/.keystore/.sso, oci api key/월렛 관용 파일명)
+const KEYFILE_RE = /\.(pem|p12|pfx|key|jks|keystore|sso|ppk)$|(^|\/)(ewallet\.p12|cwallet\.sso|oci_api_key|.*_private\.pem)$/i;
+
 if (mode === "--all") {
-  // 추적 파일 전수 — 바이너리 제외를 위해 텍스트 계열 확장자만
-  const files = sh("git ls-files").split("\n").filter((f) =>
-    /\.(js|jsx|mjs|cjs|ts|json|md|sql|ya?ml|env|example|html|css|txt)$/i.test(f)
-  );
-  for (const f of files) {
-    let text;
-    try { text = sh(`git show :"${f}"`); } catch { continue; }
-    for (const p of PATTERNS) {
-      if (p.re.test(text)) hits.push(`${f}: ${p.name}`);
+  // 추적 파일 전수. 확장자 화이트리스트(구 방식)는 .pem/.env.local 등을 놓쳤다 →
+  // git grep -I(바이너리 자동 제외)로 전 텍스트 파일을 스캔하고, 바이너리 키파일은
+  // 파일명 규칙으로 별도 차단(검증 지적 반영).
+  const tracked = sh("git ls-files").split("\n").filter(Boolean);
+  for (const f of tracked) {
+    if (KEYFILE_RE.test(f)) hits.push(`${f}: 키/월렛 파일(추적 금지)`);
+  }
+  for (const p of PATTERNS) {
+    // -I: 바이너리 제외, -l: 파일명만, -P: PCRE(\b·(?:) 지원), -e: 선행 '-' 패턴 안전 전달.
+    // git grep 종료코드: 0=매치, 1=매치없음, >1=에러. 1 은 정상(무매치), 그 외는 크래시로 처리
+    // (구 버전은 에러를 catch 로 삼켜 조용히 통과 — 잡으려던 바로 그 실패였다).
+    const r = spawnSync("git", ["grep", "-I", "-l", "-P", "-e", p.re.source], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    if (r.status > 1 || r.error) {
+      console.error(`✖ check-secrets: git grep 실행 실패 (${p.name}) — ${r.stderr || r.error}`);
+      process.exit(2);
     }
+    for (const f of (r.stdout || "").split("\n").filter(Boolean)) hits.push(`${f}: ${p.name}`);
   }
 } else {
-  // 스테이징된 diff 의 "추가된 줄"만 검사 — 기존 줄로 인한 오탐 없음
+  // 스테이징 파일: 바이너리는 diff 에 '추가 줄'이 안 잡히므로 numstat 로 먼저 검사.
+  // '-\t-\tpath' = 바이너리. 키파일 확장자거나 바이너리면 내용과 무관하게 차단.
+  const numstat = sh("git diff --cached --numstat --no-color");
+  for (const line of numstat.split("\n").filter(Boolean)) {
+    const m = line.match(/^(\S+)\t(\S+)\t(.+)$/);
+    if (!m) continue;
+    const [, added, , path] = m;
+    if (KEYFILE_RE.test(path)) hits.push(`${path}: 키/월렛 파일(추적 금지)`);
+    else if (added === "-") hits.push(`${path}: 바이너리 신규/변경 — 내용 검사 불가(수동 확인 필요)`);
+  }
+  // 텍스트 추가 줄 패턴 검사(기존 줄 오탐 없음)
   const diff = sh("git diff --cached --unified=0 --no-color");
   let file = "?";
   for (const line of diff.split("\n")) {

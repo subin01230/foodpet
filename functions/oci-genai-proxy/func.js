@@ -143,13 +143,16 @@ fdk.handle(async (input, ctx) => {
     });
     const raw = await r.text();
     if (!r.ok) {
-      // 오류 detail 마스킹(§8-4): OCI 오류 코드/메시지 요지만 — 원문 장문 에코 금지
+      // 오류 마스킹(§8-4): OCI 오류 code 만 — 원문 message 에 실 모델 ID·OCID 가
+      // 담길 수 있어 클라 에코 금지(원문은 함수 로그로만). Vercel 판과 동일 원칙.
+      console.warn(`[fn oci-genai] inference ${r.status}: ${raw.slice(0, 500)}`);
       let code = "";
       try { code = JSON.parse(raw)?.code || ""; } catch { /* 비 JSON 오류면 코드 없음 */ }
-      return respond(ctx, r.status, { error: "OCI inference error", status: r.status, code, detail: raw.slice(0, 200) });
+      return respond(ctx, r.status, { error: "OCI inference error", status: r.status, code });
     }
     return respond(ctx, 200, { text: extractText(JSON.parse(raw), apiFormat) });
   } catch (e) {
-    return respond(ctx, 502, { error: "OCI proxy fetch failed", detail: String(e?.message || e) });
+    console.warn(`[fn oci-genai] fetch failed: ${String(e?.message || e).slice(0, 300)}`);
+    return respond(ctx, 502, { error: "OCI proxy fetch failed" });
   }
 });
