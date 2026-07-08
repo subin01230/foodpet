@@ -11,13 +11,14 @@
 4. [펫과 어떻게 대화하나요?](#4-펫과-어떻게-대화하나요)
 5. [헬스케어 (알레르기 안전 가드레일)](#5-헬스케어-알레르기-안전-가드레일)
 6. [추천·룰렛이 매번 다른 이유 (컨텍스트 가중 랜덤)](#6-추천룰렛이-매번-다른-이유-컨텍스트-가중-랜덤)
-7. [코드 구조 한눈에 (4-레이어)](#7-코드-구조-한눈에-4-레이어)
+7. [코드 구조 한눈에](#7-코드-구조-한눈에)
 8. [기능 켜고 끄기 (`config.js`)](#8-기능-켜고-끄기-configjs)
 9. [캐릭터 디자인 바꾸기](#9-캐릭터-디자인-바꾸기)
 10. [데이터 교체 — 지역 식당 메뉴 연결](#10-데이터-교체--지역-식당-메뉴-연결)
-11. [AI 두뇌 교체 (규칙 → 로컬 모델)](#11-ai-두뇌-교체-규칙--로컬-모델)
-12. [테스트 · 빌드 · 검증](#12-테스트--빌드--검증)
-13. [자주 묻는 질문 / 트러블슈팅](#13-자주-묻는-질문--트러블슈팅)
+11. [AI 두뇌 교체 (규칙 / Gemini / OCI)](#11-ai-두뇌-교체-규칙--gemini--oci)
+12. [OCI 통합 (이원 모델 + ADB/Vector/Functions)](#12-oci-통합-이원-모델--adbvectorfunctions)
+13. [테스트 · 빌드 · 검증](#13-테스트--빌드--검증)
+14. [자주 묻는 질문 / 트러블슈팅](#14-자주-묻는-질문--트러블슈팅)
 
 ---
 
@@ -129,44 +130,66 @@ npm run dev      # 개발 서버 → http://localhost:5173
 
 ---
 
-## 7. 코드 구조 한눈에 (4-레이어)
+## 7. 코드 구조 한눈에
 
 ```
-src/
-├─ config.js                # ★ 중앙 기능 스위치 + AI 두뇌 선택
-├─ ai/                      # AI "두뇌" 어댑터 (같은 인터페이스로 갈아끼움)
-│  ├─ index.js              #   getAIProvider() — config 보고 provider 반환
-│  ├─ ruleProvider.js       #   기본: 규칙 기반 (LLM 없이 동작)
-│  └─ localModelProvider.js #   추후: 로컬 소형 모델 연동 자리 (실패 시 규칙 폴백)
+foodpet/
+├─ src/
+│  ├─ config.js             # ★ 중앙 기능 스위치 + AI 두뇌 선택
+│  ├─ ai/                   # AI "두뇌" 어댑터 (같은 인터페이스로 갈아끼움)
+│  │  ├─ index.js           #   getAIProvider() — config/URL 보고 provider 반환
+│  │  ├─ ruleProvider.js    #   기본: 규칙 기반 (LLM 없이 동작 — 항상 폴백처)
+│  │  ├─ geminiProvider.js  #   Gemini 재정렬 + 대사 (geminiClient.js 사용)
+│  │  └─ ociProvider.js     #   OCI GenAI 이원(Gemini·Cohere) — 프록시 없으면 규칙 폴백
+│  │
+│  ├─ engine/               # ① ENGINE — 순수 로직 (테스트 가능)
+│  │  ├─ petEngine.js       #   영양 누적 → XP/레벨/진화, 알레르기 가드레일
+│  │  ├─ rouletteEngine.js  #   의도 분류 + 컨텍스트 가중 추천 풀
+│  │  ├─ foodFeatures.js    #   음식 → 질감/온도/포만감 특징 파생
+│  │  ├─ emotionPrior.js    #   감정 → 메뉴 prior
+│  │  ├─ rouletteWheel.js   #   캔버스 룰렛 그리기 + 당첨 계산(순수)
+│  │  └─ *.test.js          #   유닛 테스트
+│  │
+│  ├─ data/                 # 데이터 레이어 — 어댑터가 소스를 감춤
+│  │  ├─ gwangjuShops.js    #   시연 데이터: 광주 가상 가맹점 + 메뉴
+│  │  ├─ bukguShops.js      #   북구 공공데이터 실가게(publicShops 토글)
+│  │  ├─ shopCatalog.js     #   가상 + 공공데이터 병합 카탈로그
+│  │  ├─ foods.js           #   일반 음식 템플릿 + 알레르기 라벨(ALLERGENS)
+│  │  ├─ nutritionApi.js    #   식약처 영양 API 보강(프록시 경유)
+│  │  ├─ ociDbSource.js     #   OCI ADB 읽기 전용 어댑터(검수 승인 데이터)
+│  │  └─ dataSource.js      #   어댑터: OCI ADB > 요기요 커머스 API > mock
+│  │
+│  ├─ features/             # 독립 제품 기능 모듈 (config 플래그로 자기 자신 on/off)
+│  │  └─ badges · coupons · roomDecor · moodInput · proactiveTalk · userProfile …
+│  │
+│  ├─ hooks/
+│  │  ├─ usePetBrain.js     #   펫의 "두뇌" 한 곳에 모음 (재사용 훅)
+│  │  └─ useAutoContext.js  #   자동 시간·날씨 (사용자는 기분만)
+│  │
+│  ├─ components/
+│  │  ├─ PetAvatar.jsx      # ② AVATAR — 외형 (팀 아트 교체 자리)
+│  │  ├─ PetCharacter.jsx   # ③ PET — 로밍/탭/드래그/음성 오버레이
+│  │  ├─ PetSpace.jsx       # ④ SPACE — 코지룸 + 대시보드 (AI 선택 모달·상태 배지)
+│  │  ├─ YogiyoScreen.jsx   #   요기요 홈 목업 (yogiyo/ 하위 화면들)
+│  │  ├─ RouletteModal.jsx  #   회전판 룰렛 + 펫 응원
+│  │  ├─ HealthcareModal.jsx#   알레르기 입력
+│  │  └─ styles.js / ui.jsx #   스타일·색 매핑 · 작은 UI 조각
+│  │
+│  ├─ App.jsx               # 탭 전환 + 같은 펫 두뇌 공유
+│  └─ main.jsx              # 엔트리
 │
-├─ engine/                  # ① ENGINE — 순수 로직 (테스트 가능)
-│  ├─ petEngine.js          #   영양 누적 → XP/레벨/진화, 알레르기 가드레일
-│  ├─ rouletteEngine.js     #   의도 분류 + 컨텍스트 가중 추천 풀
-│  ├─ rouletteWheel.js      #   캔버스 룰렛 그리기 + 당첨 계산(순수)
-│  └─ *.test.js             #   유닛 테스트
+├─ api/                     # Vercel 서버리스 프록시 (브라우저에 secret 미노출)
+│  ├─ gemini.js             #   Gemini 프록시(키 은닉)
+│  ├─ nutrition.js          #   식약처 영양 API 프록시
+│  ├─ oci-genai.js          #   OCI GenAI 서명 프록시(이원 variant)
+│  ├─ foodpet-data.js       #   OCI ADB ORDS 프록시(검수 데이터)
+│  ├─ vector-search.js      #   OCI Vector Search 프록시(골격)
+│  ├─ _oci-core.js          #   서명·본문·모델매핑 공통 모듈(_ = 라우팅 제외)
+│  └─ _http-guard.js        #   origin allowlist + 오류 마스킹 공통 가드
 │
-├─ data/                    # 데이터 레이어 — 지역 식당 연결 자리
-│  ├─ gwangjuShops.js       #   ★ 시연 데이터: 광주 가상 가맹점 + 메뉴 (현재 기본)
-│  ├─ foods.js              #   일반 음식 카탈로그 템플릿 + 알레르기 라벨 (보존)
-│  └─ dataSource.js         #   어댑터: 데모=mock / 실서비스=요기요 커머스 API
-│
-├─ hooks/
-│  ├─ usePetBrain.js        #   펫의 "두뇌" 한 곳에 모음 (재사용 훅)
-│  └─ useAutoContext.js     #   자동 시간·날씨 (사용자는 기분만)
-│
-├─ components/
-│  ├─ PetAvatar.jsx         # ② AVATAR — 외형 (팀 아트 교체 자리)
-│  ├─ PetCharacter.jsx      # ③ PET — 로밍/탭/드래그/음성 오버레이
-│  ├─ PetSpace.jsx          # ④ SPACE — 코지룸 + 대시보드 (조율자)
-│  ├─ YogiyoScreen.jsx      #   요기요 홈 목업 = 광주 가게 리스트 (gwangjuShops 사용)
-│  ├─ YogiyoDemo.jsx        #   요기요 + 펫 오버레이 + 드롭존
-│  ├─ RouletteModal.jsx     #   회전판 룰렛 + 펫 응원
-│  ├─ HealthcareModal.jsx   #   알레르기 입력
-│  ├─ ui.jsx                #   작은 UI 조각 (MacroBar/Stat/MicIcon/ContextChip)
-│  └─ styles.js             #   스타일·키프레임·색 매핑
-│
-├─ App.jsx                  # 탭 전환 + 같은 펫 두뇌 공유
-└─ main.jsx                 # 엔트리
+├─ functions/oci-genai-proxy/  # OCI Functions 이전 경로 skeleton
+├─ docs/oci/                #   OCI 산출물 (ddl.sql · apex-console.md · functions-gateway-vault.md)
+└─ scripts/check-secrets.mjs   # 커밋 시 시크릿 자동 차단(pre-commit 훅)
 ```
 
 ### 한 가지 원칙
@@ -181,7 +204,7 @@ src/
 화면/동작에서 깔끔히 사라집니다 (다른 코드 수정 불필요).
 
 ```js
-// src/config.js
+// src/config.js (일부)
 export const FEATURES = {
   voice: true,        // 음성 인식(말하기 버튼)
   roaming: true,      // 캐릭터 자유 로밍
@@ -189,13 +212,19 @@ export const FEATURES = {
   dashboard: true,    // 영양 대시보드
   healthFlags: true,  // 확장 영양 플래그(나트륨/당류/식이섬유)
   growthFx: true,     // 레벨업/진화 연출
+  // … 이 외에도 features/ 모듈 토글(badges·roomDecor·moodInput·coupons 등) 다수
 };
 
-export const AI_PROVIDER = "rule"; // 'rule'(기본) | 'local'(로컬 모델, 추후)
+// AI "두뇌" 선택: 'rule' | 'gemini'(기본) | 'oci'(OCI·Gemini) | 'oci-cohere'(OCI·Cohere)
+//  - 키/프록시가 없거나 호출이 실패하면 어떤 provider 든 규칙 기반으로 자동 폴백.
+export const AI_PROVIDER = "gemini";
+export const AI_PROVIDER_IDS = ["rule", "gemini", "oci", "oci-cohere"];
 ```
 
 > 예: 로밍이 거슬리면 `roaming: false` → 펫이 가만히 있음.
 > 룰렛을 빼고 싶으면 `roulette: false` → 룰렛 모달 자체가 안 뜸.
+> AI 두뇌는 `AI_PROVIDER` 상수 외에 **URL `?ai=oci-cohere`** 나 화면의 **AI 선택 모달**로도
+> 런타임 전환됩니다(마운트 시 1회 고정 → 전환 후 새로고침). 자세한 내용은 11·12장.
 
 ---
 
@@ -268,6 +297,10 @@ export const AI_PROVIDER = "rule"; // 'rule'(기본) | 'local'(로컬 모델, �
 | 커머스 = 가게·메뉴·**주문 내역** | **요기요** | mock (가상 가맹점 + 북구 공공데이터) | **요기요 내부 서비스 API**(읽기 전용) |
 | 펫 상태 = 레벨·감정·뱃지·방꾸미기 | **푸드펫** | localStorage | 소유 저장소(요기요 프로필 / OCI Autonomous DB) |
 
+`dataSource.js` 의 소스 선택 우선순위는 **OCI ADB(검수 승인 데이터) > 요기요 커머스 API > mock**
+입니다. 데모에선 env 가 전부 비어 있어 mock 으로 동작하고, 어떤 원격 소스든 실패하면
+호출 단위로 mock 폴백합니다(데모 무중단). OCI ADB 경로는 12장 참고.
+
 푸드펫은 **요기요 위에 얹히는 리텐션 레이어**입니다. 그래서 실서비스에서 식당·주문
 데이터는 *우리가 별도 DB에 복제하는 게 아니라* 요기요 것을 읽습니다("당신의 실제 요기요
 주문이 펫을 키운다"가 제품의 핵심이므로 주문 데이터는 반드시 요기요에서 옵니다).
@@ -292,41 +325,107 @@ VITE_COMMERCE_API_URL=https://api.yogiyo.internal/...
 
 ---
 
-## 11. AI 두뇌 교체 (규칙 → 로컬 모델)
+## 11. AI 두뇌 교체 (규칙 / Gemini / OCI)
 
-지금은 **규칙 기반 라이트 분류기**가 펫의 두뇌(`ai/ruleProvider.js`)예요. 학습한 로컬 모델이
-준비되면 **한 줄 바꿔** 갈아끼울 수 있게 인터페이스를 표준화했습니다.
+펫의 두뇌는 **같은 인터페이스를 따르는 provider** 를 갈아끼우는 구조입니다. 앱은 누가
+답하는지 모르고 이것만 호출합니다:
 
-### 인터페이스
-앱은 누가 답하는지 모르고 이것만 호출합니다:
 ```js
-const ai = getAIProvider();
+const ai = getAIProvider();               // config/URL/모달 선택에 따라 provider 반환
 const res = await ai.respond({ text, stats, foods, context, allergies });
-// res = { intent, emotion, reply, pool?, suggestion? }
+// res = { intent, emotion, reply, pool?, rerankReason? }
 ```
 
-### 로컬 모델로 교체하는 순서
-1. **모델 띄우기** — 로컬에 Ollama 등으로 모델 서버 가동 (예: `http://localhost:11434`)
-2. **엔드포인트 설정** — `.env` 에:
-   ```
-   VITE_AI_ENDPOINT=http://localhost:11434/api/generate
-   ```
-3. **`ai/localModelProvider.js` 의 fetch 블록 채우기** — 모델 출력에서 `intent/reply/pool` 형태로 정규화
-4. **`config.js` 에서 한 줄**:
-   ```js
-   export const AI_PROVIDER = "local";
-   ```
-실패 시 자동으로 규칙 기반으로 폴백하므로 데모가 안 끊깁니다.
+### 현재 provider 4종 (`src/ai/`)
+
+| id | 파일 | 설명 | 연결 조건 |
+|---|---|---|---|
+| `rule` | `ruleProvider.js` | 규칙 기반 라이트 분류기 — **항상 동작하는 최종 폴백처** | 없음(LLM 불필요) |
+| `gemini` | `geminiProvider.js` | Gemini 재정렬 + 공감 대사 (기본 두뇌) | `VITE_GEMINI_PROXY`(또는 키) |
+| `oci` | `ociProvider.js` | OCI GenAI · **Gemini** 경로 | `VITE_OCI_GENAI_PROXY` + 서버 env |
+| `oci-cohere` | `ociProvider.js` | OCI GenAI · **Cohere** 경로 | `VITE_OCI_GENAI_PROXY` + 서버 env |
+
+### 핵심 안전 원칙 — "판정은 코드, 표현은 모델"
+
+어떤 두뇌를 써도 **안전·후보 확정은 결정론 엔진(`ruleProvider`)** 이 합니다. LLM 은 그 위에서
+재정렬·표현만 하고, 그 결과도 `applyRerank` **순열 게이트**를 통과합니다(모델이 없는 메뉴를
+지어내거나 후보를 누락시켜도 안전셋 불변). 알레르기 필터는 LLM 결과와 무관하게 항상 적용됩니다.
+
+### 두뇌 전환 방법 (3가지)
+1. **기본값** — `config.js` 의 `AI_PROVIDER` 상수.
+2. **런타임(발표 시연)** — 화면의 **AI 선택 모달** 또는 URL `?ai=oci-cohere`. 전환 후 새로고침.
+3. 어느 경우든 **키·프록시가 없거나 호출 실패 시 규칙 엔진으로 자동 폴백** → 데모 무중단.
+   화면의 상태 배지가 `연결됨 / 모의 / 규칙 폴백` 을 실시간으로 정직하게 표시합니다.
+
+> OCI 두 경로의 실제 활성화(자격증명 연결)는 12장을 참고하세요.
 
 ---
 
-## 12. 테스트 · 빌드 · 검증
+## 12. OCI 통합 (이원 모델 + ADB/Vector/Functions)
 
-### 엔진 유닛 테스트 (`npm test`)
-순수 함수만 골라 `node --test` 로 검증. 현재 21개:
-- **petEngine** — 매크로 비율, 균형 점수, 레벨/단계 매핑, 식습관 판정, 알레르기 가드레일
-- **rouletteEngine** — 의도 분류, 호출마다 다른 결과(가중 랜덤), 날씨/기분/끼니대 가중, 가드레일 차단
-- **rouletteWheel** — 룰렛판 당첨 인덱스 (순수 계산)
+요기요 X 오라클 해커톤을 위해, **기본 두뇌는 Gemini 로 유지하면서 OCI 를 대체 두뇌·데이터
+검수·보안 프록시 계층으로 차용**했습니다. 계정 자격증명을 연결하면 활성화되고, 미연결
+상태에선 전부 규칙 엔진·mock 으로 폴백하므로 데모가 끊기지 않습니다.
+
+### 12-1. OCI Generative AI — 이원 모델(Gemini · Cohere)
+
+- 클라이언트(`ociProvider`)는 **variant 별칭(`gemini`/`cohere`)만** 서명 프록시(`api/oci-genai.js`)에
+  보냅니다. 실제 모델 ID·요청 포맷은 **서버 env 가 단독 결정**합니다(시크릿·정책 서버 고정).
+- 서버 env: `OCI_GENAI_MODEL_ID_GEMINI`(GENERIC) / `OCI_GENAI_MODEL_ID_COHERE`(COHERE). 한쪽만
+  설정하면 그 경로만 켜지고 다른 쪽은 규칙 폴백합니다(부분 실패 격리).
+- OCI 는 요청 서명 인증이라 브라우저 직접 호출이 불가 → 서명은 서버리스 프록시가 담당합니다.
+
+### 12-2. Autonomous DB + APEX — 검수 콘솔
+
+- ADB/APEX 는 "버릴 수 있는 **검수 콘솔**"입니다 — 비즈니스 로직은 반입하지 않고, 메뉴/영양/
+  태그를 **사람이 승인/반려**하는 데만 씁니다. 스키마는 `docs/oci/ddl.sql`, 화면 명세는
+  `docs/oci/apex-console.md`.
+- 승인된 데이터는 `api/foodpet-data.js`(ORDS OAuth2 프록시) → `src/data/ociDbSource.js` 어댑터로
+  읽습니다. `VITE_FOODPET_DATA_PROXY` 를 설정하면 `dataSource` 가 이 경로를 1순위로 씁니다.
+
+### 12-3. AI Vector Search — 확장 골격
+
+- `api/vector-search.js` 는 "기분+상황+회피 조건" 의미 검색의 **확장 설계 자리**입니다(현 규모엔
+  과투자라 임베딩/검색 호출은 TODO 골격). 검색 결과는 **보조 신호**로만 쓰고, 안전·알레르기
+  필터는 결과 수신 후 반드시 재적용합니다.
+
+### 12-4. Functions + API Gateway + Vault — 네이티브 보안 프록시 이전 경로
+
+- `functions/oci-genai-proxy/` 는 Vercel 프록시를 **OCI 네이티브로 이전**하는 skeleton 입니다
+  (서명 로직은 `api/_oci-core.js` 공통 모듈 공유). Vault·Gateway 설계는
+  `docs/oci/functions-gateway-vault.md`. 발표에선 "브라우저에 secret 을 노출하지 않는다"가 핵심.
+
+### 12-5. 연결 방법 (요약)
+
+시크릿은 **절대 코드에 두지 마세요** — `.env.local`(비추적) 또는 Vercel 환경변수에만.
+(커밋 시 `scripts/check-secrets.mjs` pre-commit 훅이 실키 패턴을 차단합니다.)
+
+```bash
+# foodpet/.env.local  (또는 Vercel 환경변수, 전부 서버 전용 — VITE_ 접두사 금지)
+OCI_REGION=ap-osaka-1
+OCI_TENANCY_OCID=…   OCI_USER_OCID=…   OCI_KEY_FINGERPRINT=…   OCI_PRIVATE_KEY=…(PEM 전체)
+OCI_COMPARTMENT_OCID=…
+OCI_GENAI_MODEL_ID_GEMINI=google.gemini-2.5-flash
+OCI_GENAI_MODEL_ID_COHERE=cohere.command-a-03-2025
+# 클라가 보는 경로값만 VITE_ (공개 가능):
+VITE_OCI_GENAI_PROXY=/api/oci-genai
+```
+
+> 전체 절차(키 로테이션·compartment·IAM·리전·런타임 게이트)는 협의 공간의
+> `2026-07-08_FoodPet_OCI_콘솔작업_체크리스트` 문서를 따르세요.
+
+---
+
+## 13. 테스트 · 빌드 · 검증
+
+### 유닛 테스트 (`npm test`)
+순수 함수·어댑터·프록시를 `node --test` 로 검증. 현재 **127개**:
+- **petEngine / rouletteEngine / rouletteWheel / foodFeatures / emotionPrior** — 영양·성장·의도
+  분류·컨텍스트 가중·룰렛 당첨·알레르기 가드레일 등 엔진 순수 로직
+- **geminiProvider / ociProvider** — 재정렬 순열 게이트, 이원 variant 등록, 프록시 미연결 시 폴백
+- **oci-genai / foodpet-data / _http-guard** — variant→모델 매핑, ORDS 토큰 캐시·스키마 검증,
+  origin allowlist·오류 마스킹
+- **dataSource / ociDbSource / shopCatalog** — env 부재 시 mock 불변(회귀), row→앱 스키마 매핑
 
 ### 빌드 (`npm run build`)
 `dist/` 폴더에 정적 산출물 생성. `npm run preview` 로 빌드 결과를 로컬에서 확인.
@@ -341,10 +440,16 @@ const res = await ai.respond({ text, stats, foods, context, allergies });
 
 ---
 
-## 13. 자주 묻는 질문 / 트러블슈팅
+## 14. 자주 묻는 질문 / 트러블슈팅
 
 **Q. `npm install` 에서 멈춰요.**
 A. Node 버전을 확인하세요(`node -v` → 18 이상). 회사/학교 방화벽일 수도 있어요. 그래도 안 되면 화면 그대로 알려주세요.
+
+**Q. AI 선택에서 OCI 를 골랐는데 "규칙 엔진으로 응답 중" 이라고 떠요.**
+A. 정상입니다. OCI 자격증명(서버 env)이 연결되기 전에는 프록시가 501 을 돌려주고 규칙 엔진으로 폴백해요. 연결 절차는 12장·콘솔 작업 체크리스트를 참고하세요. 배지가 폴백을 정직하게 표시하는 것이 의도된 동작입니다.
+
+**Q. 커밋하려는데 "시크릿 의심 패턴 감지 — 커밋 차단" 이 떠요.**
+A. `scripts/check-secrets.mjs` pre-commit 훅이 실제 키/OCID/PEM/월렛 파일을 막은 것입니다. 실값은 `.env.local`(비추적)에만 두세요. 오탐이 확실하면 `git commit --no-verify`(비권장).
 
 **Q. 음성 인식 버튼이 안 나와요.**
 A. 브라우저가 Web Speech API 를 지원해야 해요(Chrome 권장). 미지원 시엔 자동으로 사라지고, 텍스트 입력칸/칩으로 같은 시연이 됩니다.
