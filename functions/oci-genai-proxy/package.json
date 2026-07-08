@@ -1,0 +1,10 @@
+{
+  "name": "oci-genai-proxy",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "func.js",
+  "dependencies": {
+    "@fnproject/fdk": ">=0.0.61"
+  }
+}
