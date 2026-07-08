@@ -38,7 +38,8 @@ export const AI_PROVIDER = "gemini";
 // [테스트 브랜치 test/oci-swap-demo] 두뇌 런타임 오버라이드 — OCI 스왑 시연(C안)용.
 // 우선순위: URL ?ai= > localStorage > 위 AI_PROVIDER 상수. 잘못된 값은 무시.
 // (usePetBrain 이 provider 를 마운트 시 1회 고정하므로 변경 적용은 새로고침.)
-export const AI_PROVIDER_IDS = ["rule", "gemini", "oci"];
+// 'oci'=OCI·Gemini(하위호환: 기존 ?ai=oci 링크 유지), 'oci-cohere'=OCI·Cohere — 이원 상시(계획서 §11).
+export const AI_PROVIDER_IDS = ["rule", "gemini", "oci", "oci-cohere"];
 const AI_OVERRIDE_KEY = "foodpet.ai.provider";
 export function resolveAIProvider() {
   try {
@@ -79,11 +80,12 @@ export const GEMINI = {
     rerank: "gemini-3.1-flash-lite",   // 고빈도: 추천 재정렬(JSON 순서+1줄 근거)
     special: "gemini-3.5-flash",       // 저빈도·고가치: 진화/기념일/배달지연 위로
   },
-  // 폴백 체인 (앞→뒤 순서로 시도). 2.5 계열은 비용 baseline 겸 단종 대비 후순위.
+  // 폴백 체인 (앞→뒤 순서로 시도). 2.5 계열은 2026-10-16 이후 종료 예정(Google 공식)이라
+  // 제거 — 살아있는 3.x 두 티어로 상호 폴백한다(모두 실패 시 provider 가 규칙 엔진 최종 폴백).
   fallback: {
-    dialogue: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
-    rerank: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
-    special: ["gemini-3.5-flash", "gemini-2.5-flash"],
+    dialogue: ["gemini-3.1-flash-lite", "gemini-3.5-flash"],
+    rerank: ["gemini-3.1-flash-lite", "gemini-3.5-flash"],
+    special: ["gemini-3.5-flash", "gemini-3.1-flash-lite"],
   },
   endpoint: "https://generativelanguage.googleapis.com/v1beta",
   apiKey: env.VITE_GEMINI_API_KEY || "",   // 데모용(클라 직접 호출)
@@ -98,17 +100,20 @@ export const GEMINI = {
 export const geminiAvailable = () => Boolean(GEMINI.apiKey || GEMINI.proxyUrl);
 
 /* ----------------------------------------------------------------------------
-   [테스트 브랜치] OCI Generative AI 설정 — 스왑 시연(C안)용 스텁.
+   [테스트 브랜치] OCI Generative AI 설정 — 이원 모델 스왑 시연(계획서 §11).
    ▸ OCI 는 요청 서명 인증이라 브라우저 직접 호출 불가 → 서명 프록시 필수.
-     프록시(api/oci-genai)는 계정 개설 후 별도 구현 — 지금은 경로만 예약.
-   ▸ 모델 ID 는 [미확정] 플레이스홀더 — 계정 개설 후 OCI 카탈로그 실 ID 로 교체.
+   ▸ 클라이언트는 variant 별칭(gemini|cohere)만 보낸다 — 실 모델 ID·apiFormat 은
+     서버 프록시의 env(OCI_GENAI_MODEL_ID_GEMINI/_COHERE)가 단독 결정(시크릿·정책 서버 고정).
+   ▸ 아래 referenceModels 는 표기/문서용 참고값(오사카 온디맨드, 2026-07 재검증):
+     - gemini: 본체 두뇌와 동일 계열(프롬프트 재검증 최소). ※ 2.5-flash-lite 는
+       2026-07-22 OCI 은퇴라 사용 금지, OCI 에 gemini-3.x 등재 시 env 교체로 승계.
+     - cohere: OCI 네이티브 호스팅(심사 정합성) + 한국어 공식 지원, 임박 은퇴 없음.
    ▸ mock: 프록시 없이 "스왑 성공 장면"을 재현 — 응답에 모의 라벨 명시(정직 표시).
 ---------------------------------------------------------------------------- */
 export const OCI = {
-  models: {
-    dialogue: "google.gemini-2.5-flash-lite", // [미확정]
-    rerank: "google.gemini-2.5-flash-lite",   // [미확정]
-    special: "google.gemini-2.5-flash",       // [미확정]
+  referenceModels: {
+    gemini: "google.gemini-2.5-flash",
+    cohere: "cohere.command-a-03-2025",
   },
   proxyUrl: env.VITE_OCI_GENAI_PROXY || "", // 서명 프록시 URL(미구축=빈값 → 규칙 폴백)
   mock: env.VITE_OCI_MOCK === "1",          // 시연용 모의 응답 모드
@@ -125,7 +130,7 @@ export const ociAvailable = () => Boolean(OCI.proxyUrl);
    반환: { connected, mode: "live"|"mock"|"fallback"|"rule", note }
 ---------------------------------------------------------------------------- */
 export function aiConfigStatus(id) {
-  if (id === "oci") {
+  if (id === "oci" || id === "oci-cohere") { // 이원 OCI 경로 공통(계획서 §11)
     if (OCI.mock) return { connected: true, mode: "mock", note: "모의 응답 모드" };
     return OCI.proxyUrl
       ? { connected: true, mode: "live", note: "프록시 연결됨" }

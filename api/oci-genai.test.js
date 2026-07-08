@@ -3,8 +3,22 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import {
   bodySha256, buildSigningString, signString, authHeader, SIGNED_HEADERS,
-  ociChatBody, extractText,
+  ociChatBody, extractText, resolveVariantModel,
 } from "./oci-genai.js";
+
+test("resolveVariantModel: variant→env 매핑, 레거시 폴백, 부분 실패 격리(계획서 §11)", () => {
+  const env = { OCI_GENAI_MODEL_ID_GEMINI: "g", OCI_GENAI_MODEL_ID_COHERE: "c" };
+  assert.deepEqual(resolveVariantModel(env, "gemini"), { modelId: "g", apiFormat: "GENERIC", missing: [] });
+  assert.deepEqual(resolveVariantModel(env, "cohere"), { modelId: "c", apiFormat: "COHERE", missing: [] });
+  assert.equal(resolveVariantModel(env).modelId, "g"); // variant 생략 = gemini(구 클라 하위호환)
+  assert.equal(resolveVariantModel({ OCI_GENAI_MODEL_ID: "legacy" }, "gemini").modelId, "legacy"); // 레거시 인정
+  // cohere env 미설정 → cohere 만 missing (gemini 경로 무영향 = 부분 실패 격리)
+  assert.deepEqual(resolveVariantModel({ OCI_GENAI_MODEL_ID_GEMINI: "g" }, "cohere").missing, ["OCI_GENAI_MODEL_ID_COHERE"]);
+  assert.equal(resolveVariantModel(env, "unknown"), null); // 미지 variant → 호출부 400
+  // 레거시 API_FORMAT 오버라이드는 gemini variant 한정
+  assert.equal(resolveVariantModel({ OCI_GENAI_MODEL_ID_GEMINI: "g", OCI_GENAI_API_FORMAT: "COHERE" }, "gemini").apiFormat, "COHERE");
+  assert.equal(resolveVariantModel({ ...env, OCI_GENAI_API_FORMAT: "GENERIC" }, "cohere").apiFormat, "COHERE");
+});
 
 test("bodySha256: 본문의 base64 SHA-256", () => {
   const b = JSON.stringify({ a: 1 });

@@ -6,12 +6,13 @@
 import { AI_PROVIDER_IDS, resolveAIProvider } from "../config.js";
 import { ruleProvider } from "./ruleProvider.js";
 import { geminiProvider } from "./geminiProvider.js";
-import { ociProvider } from "./ociProvider.js";
+import { ociProvider, ociCohereProvider } from "./ociProvider.js";
 
 const PROVIDERS = {
   rule: ruleProvider,
-  gemini: geminiProvider, // 키/프록시 없으면 내부에서 규칙 기반으로 자동 폴백
-  oci: ociProvider,       // [테스트 브랜치] OCI 스왑 시연 — 프록시 없으면 규칙 폴백
+  gemini: geminiProvider,        // 키/프록시 없으면 내부에서 규칙 기반으로 자동 폴백
+  oci: ociProvider,              // [테스트 브랜치] OCI·Gemini 스왑 시연 — 프록시 없으면 규칙 폴백
+  "oci-cohere": ociCohereProvider, // 이원 모델(계획서 §11) — OCI·Cohere 경로, 동일 폴백 규약
 };
 
 export function getAIProvider() {

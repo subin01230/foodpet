@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ociProvider, mockRankedIds, MOCK_RERANK_REASON, parseRerankJson } from "./ociProvider.js";
+import { ociProvider, ociCohereProvider, mockRankedIds, MOCK_RERANK_REASON, parseRerankJson } from "./ociProvider.js";
 import { applyRerank } from "./geminiProvider.js";
 import { getAIProvider } from "./index.js";
 import { OCI, resolveAIProvider, AI_PROVIDER } from "../config.js";
@@ -54,8 +54,19 @@ test("resolveAIProvider: 비브라우저 환경(오버라이드 소스 없음)�
 
 test("선택기에 'oci' 가 동일 인터페이스로 등록되어 있다", () => {
   assert.equal(ociProvider.id, "oci");
+  assert.equal(ociProvider.variant, "gemini"); // 이원: 기존 oci = Gemini 경로(하위호환)
   assert.equal(typeof ociProvider.respond, "function");
   assert.ok(getAIProvider()); // 등록 맵 로드가 깨지지 않음(현재 환경 기본값 반환)
+});
+
+test("이원 등록(계획서 §11): 'oci-cohere' 도 동일 인터페이스·동일 폴백 규약", async () => {
+  assert.equal(ociCohereProvider.id, "oci-cohere");
+  assert.equal(ociCohereProvider.variant, "cohere");
+  const res = await ociCohereProvider.respond({
+    text: "룰렛 돌려줘", stats, foods: MOCK_FOODS, context: null, allergies: [],
+  });
+  assert.equal(res.intent, "roulette");
+  assert.equal(res.aiFallback, true); // 프록시 없음 → 규칙 폴백 (gemini 경로와 동일 무중단)
 });
 
 test("parseRerankJson: 순수 JSON·코드펜스·서두 섞임 모두 추출, 실패는 {}", () => {
