@@ -5,7 +5,7 @@ import RouletteModal from "./RouletteModal.jsx";
 import { ContextChip, MacroBar, Stat } from "./ui.jsx";
 import { S, MACRO_KO, DEF_KO } from "./styles.js";
 import { macroRatios, analyzeDeficiency } from "../engine/petEngine.js";
-import { USING_REMOTE } from "../data/dataSource.js";
+import { USING_REMOTE, USING_OCI_DB } from "../data/dataSource.js";
 import { voiceOn } from "../hooks/usePetBrain.js";
 import { getAIProvider, getAIProviderOptions } from "../ai/index.js";
 import { FEATURES, resolveAIProvider, setAIProviderOverride, aiConfigStatus } from "../config.js";
@@ -192,6 +192,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSend
         aiState={aiState}
         onOpenAI={() => setAiPickerOpen(true)}
         usingRemote={USING_REMOTE}
+        usingOciDb={USING_OCI_DB}
         voiceEnabled={voiceOn}
         actions={{
           capture: <CaptureButton targetRef={spaceRef} />,
@@ -356,7 +357,7 @@ function AiStatusPill({ state }) {
   );
 }
 
-function DemoAccordion({ aiLabel, aiState, onOpenAI, usingRemote, voiceEnabled, actions }) {
+function DemoAccordion({ aiLabel, aiState, onOpenAI, usingRemote, usingOciDb, voiceEnabled, actions }) {
   const [open, setOpen] = useState(false);
   const falling = aiState?.tone === "warn";
 
@@ -411,7 +412,11 @@ function DemoAccordion({ aiLabel, aiState, onOpenAI, usingRemote, voiceEnabled, 
               meta={voiceEnabled ? null : "음성 OFF"}
             />
             <div style={demoAccordion.note}>
-              {usingRemote ? "원격 커머스 데이터 연결 상태입니다." : "시연용 데이터입니다 (가상 가맹점 + 북구 공공데이터 실가게). 실서비스에선 요기요 주문 데이터가 연동됩니다."} AI는 키·프록시가 없거나 호출이 실패하면 규칙 엔진으로 자동 전환되며, 위 상태 배지가 실제 동작을 실시간으로 보여줍니다.
+              {usingOciDb
+                ? "원격 검수 데이터(OCI ADB) 연결 상태입니다 — APEX 검수 콘솔이 승인한 데이터를 사용하며, 실패 시 시연용 데이터로 자동 폴백합니다."
+                : usingRemote
+                  ? "원격 커머스 데이터 연결 상태입니다."
+                  : "시연용 데이터입니다 (가상 가맹점 + 북구 공공데이터 실가게). 실서비스에선 요기요 주문 데이터가 연동됩니다."} AI는 키·프록시가 없거나 호출이 실패하면 규칙 엔진으로 자동 전환되며, 위 상태 배지가 실제 동작을 실시간으로 보여줍니다.
             </div>
           </div>
         </div>

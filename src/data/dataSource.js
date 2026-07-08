@@ -30,10 +30,13 @@
 import { GWANGJU_ORDERS } from "./gwangjuShops.js";
 import { ALL_FOODS, ALL_SHOPS } from "./shopCatalog.js"; // 가상 + 공공데이터 실가게 병합(FEATURES.publicShops)
 import { enrichFood } from "./nutritionApi.js";
+import { ociDbSource, ociDbAvailable } from "./ociDbSource.js";
 
 // 실서비스 커머스 API 엔드포인트(가게·메뉴·주문). 데모에선 미설정 → mock 사용.
 const COMMERCE_API = import.meta.env?.VITE_COMMERCE_API_URL;
 export const USING_REMOTE = Boolean(COMMERCE_API);
+// OCI ADB 검수 데이터 경로(구현계획서 P1) — APEX 가 승인한 데이터를 읽기 전용으로.
+export const USING_OCI_DB = ociDbAvailable();
 
 /* ---- mock 어댑터 (기본, 데모) ----
    시연 데이터: 광주 가상 가맹점(gwangjuShops.js) + 북구 공공데이터 실가게(bukguShops.js).
@@ -73,7 +76,26 @@ const remoteSource = {
   },
 };
 
-const baseSource = USING_REMOTE ? remoteSource : mockSource;
+/* ---- OCI ADB 어댑터 (검수 콘솔 경로, 구현계획서 P1-4) ----
+   호출 단위로 mock 폴백 — 프록시 501/타임아웃/스키마 오류 어느 경우에도 데모 무중단.
+   우선순위: OCI ADB(검수 데이터) > 요기요 원격(실서비스) > mock. 데모에선 env 를
+   설정한 경로만 켜지므로 충돌 없음. */
+const ociDbWithFallback = {
+  async getFoods() {
+    try { return await ociDbSource.getFoods(); }
+    catch (e) { console.warn("[dataSource] OCI ADB 실패 → mock 폴백:", e?.message); return mockSource.getFoods(); }
+  },
+  async getOrders() {
+    try { return await ociDbSource.getOrders(); }
+    catch (e) { console.warn("[dataSource] OCI ADB 실패 → mock 폴백:", e?.message); return mockSource.getOrders(); }
+  },
+  async getShops() {
+    try { return await ociDbSource.getShops(); }
+    catch (e) { console.warn("[dataSource] OCI ADB 실패 → mock 폴백:", e?.message); return mockSource.getShops(); }
+  },
+};
+
+const baseSource = USING_OCI_DB ? ociDbWithFallback : USING_REMOTE ? remoteSource : mockSource;
 
 // 영양값(kcal) 없는 음식만 식약처 API(프록시)로 보강. 데모 카탈로그는 전부 채워져 있어 호출 0.
 async function enrichFoods(foods) {
