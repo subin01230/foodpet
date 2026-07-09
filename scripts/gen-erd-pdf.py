@@ -142,17 +142,19 @@ rel([ref.edge("R", 0.70), emb.edge("L", 0.45)], "one", "zero_many", label="임�
 rel([ref.edge("B", 0.85), emo.edge("T", 0.85)], "one", "zero_many", label="주문 기록")
 
 # ── V_MENU_ENRICHMENT 뷰 박스 + 의존선(기수성 기호 없음, 열린 화살표) ──────
+# 박스를 아래로 내려(top=232) 의존선 수직 진입 여유 확보 — 선이 박스 상단
+# 경계선과 겹치지 않게 한다(시인성).
 c.setDash(3, 3); c.setStrokeColorRGB(0.3, 0.45, 0.35); c.setLineWidth(1)
 c.setFillColorRGB(0.95, 0.98, 0.95)
-c.roundRect(605, 178, 258, 74, 6, stroke=1, fill=1)
+c.roundRect(605, 150, 258, 82, 6, stroke=1, fill=1)
 c.setDash()
 c.setFillColorRGB(0.15, 0.35, 0.2); c.setFont("MalgunBd", 8.5)
-c.drawString(613, 240, "«view»  V_MENU_ENRICHMENT")
+c.drawString(613, 220, "«view»  V_MENU_ENRICHMENT")
 c.setFont("Malgun", 7.3); c.setFillColorRGB(0.2, 0.3, 0.25)
-c.drawString(613, 226, "approved 태그·영양 + active 사전만 조인")
-c.drawString(613, 214, "→ 앱의 단일 소비 표면 (읽기 전용)")
-c.drawString(613, 200, "읽음: menu_ref · menu_tag · dictionary · nutrition")
-c.drawString(613, 188, "(embedding 미포함)")
+c.drawString(613, 206, "approved 태그·영양 + active 사전만 조인")
+c.drawString(613, 194, "→ 앱의 단일 소비 표면 (읽기 전용)")
+c.drawString(613, 182, "읽음: menu_ref · menu_tag · dictionary · nutrition")
+c.drawString(613, 170, "(점선=대표 의존 3개 · embedding 미포함)")
 c.setFillColorRGB(0, 0, 0)
 
 def dep(points):
@@ -165,11 +167,11 @@ def dep(points):
     c.line(e[0], e[1], e[0] - ux * 7 + px * 4, e[1] - uy * 7 + py * 4)
     c.line(e[0], e[1], e[0] - ux * 7 - px * 4, e[1] - uy * 7 - py * 4)
     c.setStrokeColorRGB(0, 0, 0)
-vt = 252
-dep([(835, vt), (835, nut.bottom)])
-dep([(700, vt), (588, vt), (588, 510), (ref.x + ref.w, 510)])
-dep([(680, vt), (600, vt), (600, 680), (tag.x + tag.w, 680)])
-dep([(620, vt), (305, 258), (305, 700), (dic.x + dic.w, 700)])
+vt = 232  # 뷰 박스 상단 — 여기서 수직으로 빠져나와 상단 경계선과 분리
+dep([(838, vt), (838, 650), (nut.x + nut.w, 650)])                       # → nutrition(우측 마진 통로)
+dep([(720, vt), (720, 258), (590, 258), (590, 530), (ref.x + ref.w, 530)])  # → menu_ref
+dep([(700, vt), (700, 266), (578, 266), (578, 690), (tag.x + tag.w, 690)])  # → menu_tag
+# dictionary 의존선은 생략(하단 경계선 영역 교차 방지) — 박스 텍스트로 표기
 
 # ── 외부 커머스 경계 (요기요/mock) — FK 아님, 기수성 기호 금지 ─────────────
 c.setStrokeColorRGB(0.5, 0.5, 0.5); c.setLineWidth(1); c.setFillColorRGB(0.94, 0.94, 0.94)
@@ -179,15 +181,18 @@ c.setFillColorRGB(0.3, 0.3, 0.3); c.setFont("MalgunBd", 8.3)
 c.drawString(78, 236, "요기요 / mock  (커머스 — 소유 밖)")
 c.setFont("Malgun", 7.2)
 c.drawString(78, 222, "가게 · 메뉴 · 주문 · 가격")
-c.drawString(78, 210, "shop_ref · order_ref 는 논리 참조")
+c.drawString(78, 210, "shop_ref · order_ref = 논리 참조 (FK 아님)")
+# 경계 참조선(점선, 열린 화살표, 기수성 기호 금지) → EMOTION_EVENT(order_ref).
+# 이 선은 위 외부 박스와 EMOTION_EVENT 를 잇는 유일한 선이므로 라벨은 화살표 옆에.
 c.setStrokeColorRGB(0.5, 0.5, 0.5); c.setLineWidth(1); c.setDash(2, 3)
-bx0, by0 = 288, 232; bx1, by1 = emo.x, emo.top - emo.h * 0.30
+# order_ref 행(frac 0.44)에 연결 — dict→emotion 관계선(frac 0.30)과 겹치지 않게 분리
+bx0, by0 = 288, 226; bx1, by1 = emo.x, emo.top - emo.h * 0.44
 c.line(bx0, by0, bx1, by1); c.setDash()
 uxb, uyb = _unit((bx0, by0), (bx1, by1))
 c.line(bx1, by1, bx1 - uxb * 7 + (-uyb) * 4, by1 - uyb * 7 + uxb * 4)
 c.line(bx1, by1, bx1 - uxb * 7 - (-uyb) * 4, by1 - uyb * 7 - uxb * 4)
-c.setFillColorRGB(0.4, 0.4, 0.4); c.setFont("Malgun", 6.6)
-c.drawString(300, 262, "논리 참조 · FK 아님")
+c.setFillColorRGB(0.4, 0.4, 0.4); c.setFont("Malgun", 6.8)
+c.drawRightString(bx1 - 4, by1 + 5, "논리 참조 · FK 아님")  # 화살표(emotion) 바로 옆
 c.setFillColorRGB(0, 0, 0); c.setStrokeColorRGB(0, 0, 0)
 
 # ── 제목 ──────────────────────────────────────────────────────────────────
