@@ -54,14 +54,19 @@ if (mode === "--all") {
   }
 } else {
   // 스테이징 파일: 바이너리는 diff 에 '추가 줄'이 안 잡히므로 numstat 로 먼저 검사.
-  // '-\t-\tpath' = 바이너리. 키파일 확장자거나 바이너리면 내용과 무관하게 차단.
+  // '-\t-\tpath' = 바이너리. 키파일 확장자는 무조건 차단, 문서/이미지류 안전
+  // 확장자(내용에 텍스트 시크릿이 실릴 개연성 낮음 — ERD PDF·프리뷰 이미지 등)는
+  // 통과, 그 외 미지의 바이너리는 차단(월렛/키스토어 방어 유지).
+  const SAFE_BINARY_RE = /\.(pdf|png|jpe?g|gif|webp|ico|woff2?)$/i;
   const numstat = sh("git diff --cached --numstat --no-color");
   for (const line of numstat.split("\n").filter(Boolean)) {
     const m = line.match(/^(\S+)\t(\S+)\t(.+)$/);
     if (!m) continue;
     const [, added, , path] = m;
     if (KEYFILE_RE.test(path)) hits.push(`${path}: 키/월렛 파일(추적 금지)`);
-    else if (added === "-") hits.push(`${path}: 바이너리 신규/변경 — 내용 검사 불가(수동 확인 필요)`);
+    else if (added === "-" && !SAFE_BINARY_RE.test(path)) {
+      hits.push(`${path}: 미지의 바이너리 신규/변경 — 내용 검사 불가(수동 확인 필요)`);
+    }
   }
   // 텍스트 추가 줄 패턴 검사(기존 줄 오탐 없음)
   const diff = sh("git diff --cached --unified=0 --no-color");
