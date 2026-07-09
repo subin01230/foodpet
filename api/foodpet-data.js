@@ -1,19 +1,19 @@
 /* ============================================================================
    /api/foodpet-data — ADB ORDS REST 프록시 (Vercel 서버리스 함수, 계획서 P1-2)
    ----------------------------------------------------------------------------
-   목적: OCI Autonomous Database 의 ORDS AutoREST 는 OAuth2 클라이언트 자격이
-   필요해 브라우저에서 직접 호출할 수 없다(시크릿 노출). 클라 어댑터가
-   GET /api/foodpet-data?resource=foods|shops|orders 로 요청하면 이 함수가
-   토큰 발급 → 해당 테이블 조회 후 ORDS 표준 응답의 { items } 를 그대로 돌려준다.
+   목적: OCI Autonomous Database 의 ORDS 는 OAuth2 클라이언트 자격이 필요해
+   브라우저에서 직접 호출할 수 없다(시크릿 노출). 클라 어댑터가
+   GET /api/foodpet-data?resource=enrichment 로 요청하면 이 함수가 토큰 발급 →
+   v_menu_enrichment 뷰 조회 후 ORDS 표준 응답의 { items } 를 그대로 돌려준다.
 
-   ※ 스키마 매핑(ORDS 행 → 앱 Food/Shop/Order 모양)은 여기서 하지 않는다.
-     "데이터가 어디서 오는지"를 감추는 건 클라 어댑터(dataSource.js)의 몫이고,
-     이 프록시는 인증·필터·마스킹만 담당한다(관심사 분리).
+   재정리 개정판(개정안 §8-4/§10-3): ADB 는 커머스(가게·메뉴·주문)를 소유하지
+   않는다 — 이 프록시가 노출하는 것은 "의미화 보강" 뷰 하나뿐이다(검수 승인된
+   감성 태그 + 영양·알레르겐, menu_id 단위). 커머스는 클라가 mock/요기요에서 읽는다.
 
-   설계 근거(구현계획서 원칙):
-     · ADB/APEX 는 "버릴 수 있는 검수 콘솔" — 비즈니스 로직 반입 금지.
-       그래서 이 프록시도 review_status='approved' 필터(q=) + 패스스루가 전부다.
-     · 요기요 원본 매핑 외부키 최소화 — 테이블 3개(menu/shop/order_meta)만 노출.
+   ※ 행 그룹핑(menu×tag 행 → 메뉴별 보강 객체)은 여기서 하지 않는다.
+     "데이터가 어디서 오는지"를 감추는 건 클라 어댑터(ociDbSource.js)의 몫이고,
+     이 프록시는 인증·마스킹·패스스루만 담당한다(관심사 분리).
+     approved-only 규칙은 뷰 정의가 강제한다(비즈니스 로직 반입 금지 원칙 유지).
 
    OAuth2 (Client Credentials — Gemini 독립검토 지적 반영: 토큰 발급 명세 명시):
      · POST {BASE_URL}/oauth/token, Authorization: Basic base64(id:secret),
@@ -37,32 +37,28 @@ const REQUIRED_ENV = [
 ];
 const UPSTREAM_TIMEOUT_MS = 8_000;      // ORDS 응답 대기 상한 — Vercel 함수 기본 10초 안쪽
 const TOKEN_REFRESH_MARGIN_MS = 60_000; // 만료 60초 전 선제 갱신
-const PAGE_LIMIT = 500;                 // ORDS AutoREST 기본 25행 절단 방지 — 카탈로그(109~213) 수용
+const PAGE_LIMIT = 2000;                // ORDS 기본 25행 절단 방지 — 보강 뷰(menu×tag ≈ 1,000+행) 수용
 // 식별자(스키마명)는 SQL/URL 바인딩 불가 → env 값을 패턴 화이트리스트(vector-search 와 동일 원칙).
 const IDENT_RE = /^[A-Za-z][A-Za-z0-9_$]{0,127}$/;
 
-/* resource 별칭 → ORDS AutoREST 객체. 이 맵이 곧 허용 목록(그 외 400).
-   orders 는 원장(order_meta)이 아니라 메뉴 조인 뷰를 읽는다 — 주문 1건에
-   메뉴명·영양값이 실려야 펫 성장 통계가 성립(검증 지적 반영, ddl.sql §6 뷰). */
+/* resource 별칭 → ORDS 객체. 이 맵이 곧 허용 목록(그 외 400).
+   재정리 개정판(§8-4): 커머스(foods/shops/orders)는 ADB 소유가 아니므로 리소스에서
+   제거 — 프록시는 의미화 보강 뷰 하나만 노출한다. approved-only 필터는 뷰 정의가
+   강제하므로(v_menu_enrichment, ddl.sql §8) 여기서 q= 재필터하지 않는다. */
 export const RESOURCE_TABLE = {
-  foods: "foodpet_menu",
-  shops: "foodpet_shop",
-  orders: "foodpet_order_enriched",
+  enrichment: "v_menu_enrichment",
 };
 
-/* 검수 콘솔(APEX)에서 승인된 행만 통과 — ORDS 표준 q= 필터(JSON 조건식).
-   세 테이블 모두 review_status 컬럼을 가진다(검수 대상이라는 뜻이므로). */
-const APPROVED_FILTER = JSON.stringify({ review_status: "approved" });
-
-/* {BASE_URL}/{schema 소문자}/{table}/?q=...&limit=... — BASE_URL 꼬리 슬래시는 흡수.
+/* {BASE_URL}/{schema 소문자}/{object}/?limit=... — BASE_URL 꼬리 슬래시는 흡수.
    ⚠️ 스키마명은 식별자 검증 통과분만(그 외 null → 호출부 500). limit 로 기본
-   25행 페이지 절단을 막는다(검증 지적 — 카탈로그 조용한 1/4 축소 방지). */
+   25행 페이지 절단을 막는다. 뷰는 행 단위가 (menu × approved tag)라 카탈로그
+   (~500 메뉴 × 평균 2태그 ≈ 1,000+행) 대비 넉넉하게 2000. */
 export function buildResourceUrl(env, resource) {
   const rawSchema = env.OCI_ADB_SCHEMA || "FOODPET";
   if (!IDENT_RE.test(rawSchema)) return null;
   const base = env.OCI_ADB_ORDS_BASE_URL.replace(/\/+$/, "");
   const schema = rawSchema.toLowerCase();
-  return `${base}/${schema}/${RESOURCE_TABLE[resource]}/?q=${encodeURIComponent(APPROVED_FILTER)}&limit=${PAGE_LIMIT}`;
+  return `${base}/${schema}/${RESOURCE_TABLE[resource]}/?limit=${PAGE_LIMIT}`;
 }
 
 /* ---- OAuth2 토큰 (모듈 스코프 캐시) ----
@@ -124,7 +120,7 @@ export default async function handler(req, res) {
 
   const resource = typeof req.query?.resource === "string" ? req.query.resource : "";
   if (!RESOURCE_TABLE[resource]) {
-    res.status(400).json({ error: "resource must be one of foods|shops|orders" });
+    res.status(400).json({ error: "resource must be: enrichment" });
     return;
   }
 

@@ -1,180 +1,144 @@
 /* ============================================================================
-   ociDbSource — OCI Autonomous Database 원격 어댑터 (구현계획서 P1-3)
+   ociDbSource — OCI ADB "의미화 보강" 어댑터 (재정리 개정판, 개정안 §8-4/§10-3)
    ----------------------------------------------------------------------------
-   이 어댑터는 검수 콘솔(APEX)이 승인한 데이터를 읽는 **읽기 전용** 경로다.
-   dataSource.js 와 동일 인터페이스(getFoods / getOrders / getShops)를 구현하며,
-   DB 접근은 브라우저가 직접 하지 않고 서버리스 프록시(api/foodpet-data.js)를 경유:
+   역할 변경(중요): 이 어댑터는 더 이상 커머스 데이터(가게·메뉴 목록)를 "대체"
+   하지 않는다. 커머스는 요기요/mock 소유(dataSource 의 commerce 경로)이고,
+   ADB 는 요기요가 못 가진 **의미화 레이어**(검수 승인된 감성 태그·영양 보강)를
+   menu_id 로 얹는 **보강(enrichment) 오버레이**만 공급한다.
 
-     브라우저 → GET {PROXY}?resource=foods|shops|orders → 프록시 → ADB(ORDS)
-     프록시 응답 계약: 200 { items: [row…] } / env 미설정 501 { error, missing }
+     브라우저 → GET {PROXY}?resource=enrichment → 프록시 → v_menu_enrichment 뷰
+     뷰 계약: 행 단위 = (menu × approved tag), 영양은 각 행에 반복.
+              approved-only 는 뷰 정의가 강제(클라이언트 재필터 불필요).
 
-   폴백 규약(핵심):
-   · VITE_FOODPET_DATA_PROXY 미설정 → ociDbAvailable()=false, 각 메서드는 throw.
-   · fetch 실패·비 2xx(501 포함)·8초 타임아웃(abort)도 전부 throw.
-   · **실패는 여기서 삼키지 않는다** — 상위 dataSource 가 잡아서 mock 으로
-     폴백한다(oci-genai 프록시의 "env 미설정 → 501 → 클라 폴백" 패턴과 동일 구조).
+   폴백 규약(무정지 — Gemini 독립의견 P0 채택):
+   · 보강 실패(env 부재·501·타임아웃·스키마 위반)는 전부 throw → 상위 dataSource
+     가 잡아서 **보강 없이 커머스 원본만으로** 계속 동작(추천은 기준선으로 열화).
+     커머스 목록 자체는 절대 죽지 않는다.
 
-   스키마 매핑(mapMenuRow / mapShopRow / mapOrderRow — 순수함수, 테스트 대상):
-   · ADB DDL(docs/oci/ddl.sql, 소문자 컬럼) row → mock(foods.js/gwangjuShops.js)
-     스키마 키로 변환. 숫자는 Number 화, 누락 스칼라는 null(날조 금지 원칙 —
-     평점·배달정보 등을 지어내지 않고 null 그대로 통과, shopCatalog 와 동일).
-   · 배열 필드(meals/weather/mood/allergens/badges/menu)만은 null 대신 빈 배열 —
-     추천 엔진이 .includes() 로 바로 순회하므로 null 이면 크래시(안전측 기본값).
-   · id 는 DDL 이 varchar2 라 문자열로 통일한다. rerank 게이트(applyRerank)는
-     id 를 String 정규화해 비교하므로, 모델이 '정수 id'로 답해도 문자열 id 와
-     매칭된다(mock 숫자 id·ADB 문자열 id 양쪽 안전 — geminiProvider.applyRerank).
-   · review_status='approved' 필터는 프록시/SQL 측 계약 — 여기서 재필터하지
-     않는다(ADB/APEX 는 "버릴 수 있는 검수 콘솔", 비즈니스 로직 반입 금지 원칙).
+   어휘 하이브리드(§10-3): ADB 태그는 canonical 코드(EMO_*, SIT_*)로 오고,
+   엔진은 한국어 mood 어휘("위로","추움")로 매칭한다. CODE_TO_MOOD 역매핑으로
+   승인 태그를 엔진 어휘로 되돌려 mood[] 에 합류시킨다 — APEX 에서 태그를
+   승인/수정하면 앱 추천이 실제로 바뀌는 경로가 이것이다.
+   ⚠️ CODE_TO_MOOD 는 ddl.sql 사전·seed-adb-enrichment.mjs 의 MOOD_TO_CODE 와
+      동기 유지할 것.
 
-   ⚠️ 키/시크릿은 코드에 하드코딩하지 않는다. env 이름만 참조한다.
-      (ORDS 접속정보 OCI_ADB_* 는 전부 서버 전용 — 이 파일은 프록시 경로만 안다.)
+   ⚠️ 키/시크릿 없음 — 이 파일은 프록시 경로(VITE_FOODPET_DATA_PROXY)만 안다.
 ============================================================================ */
 
-// 데이터 프록시 엔드포인트(예: /api/foodpet-data). 미설정 → 상위에서 mock 사용.
+// 데이터 프록시 엔드포인트(예: /api/foodpet-data). 미설정 → 보강 경로 비활성.
 // import.meta.env 는 Node(테스트) 환경에서 undefined 이므로 ?. 가드 필수.
 const PROXY = import.meta.env?.VITE_FOODPET_DATA_PROXY || "";
 export const ociDbAvailable = () => Boolean(PROXY);
 
-const FETCH_TIMEOUT_MS = 8000; // ociProvider 와 동일한 8초 상한 — 데모 무중단 우선
+const FETCH_TIMEOUT_MS = 8000; // ociProvider 와 동일 상한 — 데모 무중단 우선
 
-/* ---- 매핑 유틸 (순수함수) ---- */
+// canonical 코드 → 엔진 mood 어휘(대표 alias). MOOD_TO_CODE 의 역방향.
+export const CODE_TO_MOOD = {
+  EMO_COMFORT_NEEDED: "위로",
+  EMO_GLOOMY: "우울",
+  EMO_STRESSED: "스트레스",
+  EMO_LOW_ENERGY: "피곤",
+  EMO_HAPPY: "기쁨",
+  EMO_BORED: "심심",
+  EMO_BALANCED: "균형",
+  EMO_POST_WORKOUT: "운동후",
+  EMO_REWARDING: "보상",
+  SIT_MORNING: "아침",
+  SIT_COLD: "추움",
+  SIT_HOT: "더움",
+};
 
-// 숫자화: number/숫자 문자열 → number, 판별 불가(누락 포함) → null
+/* ---- 순수 변환 함수 (테스트 대상) ---- */
+
+// 숫자화: number/숫자 문자열 → number, 판별 불가(누락) → null
 function toNum(v) {
   if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
+  const num = Number(v);
+  return Number.isFinite(num) ? num : null;
 }
 
-// 문자열화: 누락 → null
-function toStr(v) {
-  return v === null || v === undefined ? null : String(v);
-}
-
-// 불리언화: DB 는 'Y'/'N'/1/0/true 로 올 수 있다. 판별 불가(누락) → null
-function toBool(v) {
-  if (v === true || v === 1 || v === "1" || v === "Y" || v === "y" || v === "true") return true;
-  if (v === false || v === 0 || v === "0" || v === "N" || v === "n" || v === "false") return false;
-  return null;
-}
-
-// 배열화: 배열 그대로 / JSON 문자열("[…]") / CSV 문자열 수용. 누락 → [] (엔진 안전)
-function toArr(v) {
-  if (Array.isArray(v)) return v;
-  if (typeof v === "string" && v.trim()) {
-    const s = v.trim();
-    if (s.startsWith("[")) {
-      try { const parsed = JSON.parse(s); return Array.isArray(parsed) ? parsed : []; }
-      catch { /* JSON 아니면 CSV 로 재해석 */ }
+/* v_menu_enrichment 행 목록 → Map(menu_id → { tags, nutrition }).
+   · tags: [{ code, kind, label, valence, arousal, confidence }] (tag 없는 메뉴는 [])
+   · nutrition: { kcal…fiber, allergens[]|null } — 뷰가 각 행에 반복하므로 아무
+     행에서나 취하되, 전부 null 이면(승인 영양 없음) null.
+   · allergens: JSON 문자열 → 배열. 파싱 실패·null → null (미검수 — 덮어쓰기 금지) */
+export function groupEnrichment(rows) {
+  const map = new Map();
+  for (const r of rows || []) {
+    const id = r.menu_id === null || r.menu_id === undefined ? null : String(r.menu_id);
+    if (!id) continue;
+    let e = map.get(id);
+    if (!e) {
+      let allergens = null;
+      if (typeof r.allergens === "string" && r.allergens.trim()) {
+        try { const p = JSON.parse(r.allergens); allergens = Array.isArray(p) ? p : null; }
+        catch { allergens = null; }
+      } else if (Array.isArray(r.allergens)) allergens = r.allergens;
+      const nut = {
+        kcal: toNum(r.kcal), carbs: toNum(r.carbs), protein: toNum(r.protein), fat: toNum(r.fat),
+        sodium: toNum(r.sodium), sugar: toNum(r.sugar), fiber: toNum(r.fiber), allergens,
+      };
+      const hasNut = Object.entries(nut).some(([k, v]) => k !== "allergens" && v !== null) || allergens !== null;
+      e = { tags: [], nutrition: hasNut ? nut : null };
+      map.set(id, e);
     }
-    return s.split(",").map((x) => x.trim()).filter(Boolean);
+    if (r.tag_code) {
+      e.tags.push({
+        code: String(r.tag_code), kind: r.tag_kind ?? null, label: r.tag_label ?? null,
+        valence: toNum(r.valence), arousal: toNum(r.arousal), confidence: toNum(r.confidence),
+      });
+    }
   }
-  return [];
+  return map;
 }
 
-// 날짜: DB timestamp(ISO 문자열) → "YYYY-MM-DD" (mock 주문 date 표기와 동일)
-function toDateStr(v) {
-  const s = toStr(v);
-  return s ? s.slice(0, 10) : null;
-}
-
-/* ---- row 매핑 (DDL 소문자 컬럼 → 앱 스키마) ---- */
-
-// FOODPET_MENU row → foods.js 스키마. 태그류(meals/mood 등)는 FOODPET_MENU_TAG
-// 조인 여부에 따라 배열/CSV/누락일 수 있어 toArr 로 전부 수용한다.
-export function mapMenuRow(row = {}) {
-  return {
-    id: toStr(row.menu_id ?? row.id),
-    shopId: toStr(row.shop_id),
-    name: toStr(row.name),
-    cat: toStr(row.category ?? row.cat),
-    kcal: toNum(row.kcal),
-    carbs: toNum(row.carbs),
-    protein: toNum(row.protein),
-    fat: toNum(row.fat),
-    sodium: toNum(row.sodium),
-    sugar: toNum(row.sugar),
-    fiber: toNum(row.fiber),
-    price: toNum(row.price),
-    warm: toBool(row.warm),
-    meals: toArr(row.meals),
-    weather: toArr(row.weather),
-    mood: toArr(row.mood),
-    allergens: toArr(row.allergens),
-    // 검수 메타 통과(배지·디버그용) — 추천 엔진은 사용하지 않는다
-    source: toStr(row.source),
-    reviewStatus: toStr(row.review_status),
-  };
-}
-
-// FOODPET_SHOP row → gwangjuShops.js 가게 스키마. 평점·배달정보 누락은 null 통과
-// (날조 금지). menu 는 ORDS 평면 응답에선 보통 없음 → [].
-// ⚠️ 스캐폴드 한계(검증 지적): 스토어프론트(YogiyoScreen)는 아직 정적 ALL_SHOPS
-//    를 쓰므로 이 getShops 경로의 소비자가 없다. ADB 경로는 현재 추천 엔진이
-//    쓰는 foods/orders 만 실제 공급하며, 가게 화면의 ADB 전환은 후속 작업이다
-//    (메뉴↔가게 shopId 정합 필요). PetSpace 데모 노트는 이를 "경로 설정됨 +
-//    폴백 가능"으로만 표기해 과대 표기하지 않는다.
-export function mapShopRow(row = {}) {
-  return {
-    id: toStr(row.shop_id ?? row.id),
-    name: toStr(row.name),
-    area: toStr(row.area),
-    cat: toStr(row.category ?? row.cat),
-    rating: toNum(row.rating),
-    reviews: toNum(row.reviews),
-    eta: toStr(row.eta),
-    fee: toNum(row.fee),
-    minOrder: toNum(row.min_order),
-    badges: toArr(row.badges),
-    thumb: toStr(row.thumb),
-    tint: toStr(row.tint),
-    menu: Array.isArray(row.menu) ? row.menu.map(mapMenuRow) : [],
-  };
-}
-
-// FOODPET_ORDER_ENRICHED 뷰 row → 주문 스키마(주문+메뉴 조인, ddl.sql §6).
-// 사용자 식별은 익명 UUID 원칙 — 실명/연락처류 컬럼은 매핑 자체를 두지 않는다.
-// ⚠️ 스캐폴드 한계(검증 지적): 프록시 orders 조회에 user_uuid 스코프가 없어
-//    데모(단일 시드 사용자)를 넘어 다중 사용자 적재 시 승인된 전체 주문이 섞인다.
-//    실서비스 전환 시 프록시에 user_uuid 필터를 추가한다(현재는 데모 한정 계약).
-export function mapOrderRow(row = {}) {
-  return {
-    id: toStr(row.order_id ?? row.id),
-    date: toDateStr(row.ordered_at ?? row.order_date ?? row.created_at ?? row.date),
-    name: toStr(row.menu_name ?? row.name),
-    price: toNum(row.price),
-    carbs: toNum(row.carbs),
-    protein: toNum(row.protein),
-    fat: toNum(row.fat),
-    kcal: toNum(row.kcal),
-    sodium: toNum(row.sodium),
-    sugar: toNum(row.sugar),
-    fiber: toNum(row.fiber),
-  };
+/* 커머스 foods 배열에 보강 오버레이 적용(비파괴 — 새 배열 반환).
+   · mood: 승인 태그(canonical)를 엔진 어휘로 역매핑해 union(기존 신호 보존).
+   · 영양: 승인 값이 있는 필드만 덮어씀(null 필드는 원본 유지 — 날조 금지).
+   · allergens(안전 가드레일): 승인 배열(빈 배열=확인된 없음 포함)일 때만 교체.
+     null(미검수)은 절대 원본을 지우지 않는다 — 가드레일 무력화 방지.
+   · adbTags: 원본 canonical 태그를 그대로 부착(배지·디버그·확장용. 엔진 미사용) */
+export function applyEnrichment(foods, enrichmentMap) {
+  if (!enrichmentMap || enrichmentMap.size === 0) return foods;
+  return (foods || []).map((f) => {
+    const e = enrichmentMap.get(String(f.id));
+    if (!e) return f;
+    const out = { ...f, adbTags: e.tags };
+    // mood union (canonical → 엔진 어휘 역매핑)
+    const enrichedMoods = e.tags.map((t) => CODE_TO_MOOD[t.code]).filter(Boolean);
+    if (enrichedMoods.length) out.mood = [...new Set([...(f.mood || []), ...enrichedMoods])];
+    if (e.nutrition) {
+      for (const k of ["kcal", "carbs", "protein", "fat", "sodium", "sugar", "fiber"]) {
+        if (e.nutrition[k] !== null) out[k] = e.nutrition[k];
+      }
+      if (Array.isArray(e.nutrition.allergens)) out.allergens = e.nutrition.allergens;
+    }
+    return out;
+  });
 }
 
 /* ---- 프록시 호출 ---- */
 
-// resource("foods"|"shops"|"orders") → { items } 의 items 배열.
-// PROXY 부재·비 2xx·타임아웃·계약 위반 전부 throw — 상위 dataSource 가 mock 폴백.
-async function fetchRows(resource) {
+// v_menu_enrichment 행 목록. PROXY 부재·비 2xx·타임아웃·계약 위반 전부 throw
+// — 상위 dataSource 가 잡아서 "보강 없이" 진행(커머스는 유지).
+async function fetchEnrichmentRows() {
   if (!PROXY) {
-    throw new Error("[ociDbSource] VITE_FOODPET_DATA_PROXY 미설정 — mock 폴백 대상");
+    throw new Error("[ociDbSource] VITE_FOODPET_DATA_PROXY 미설정 — 보강 생략 대상");
   }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(`${PROXY}?resource=${encodeURIComponent(resource)}`, {
+    const res = await fetch(`${PROXY}?resource=enrichment`, {
       signal: ctrl.signal,
       headers: { accept: "application/json" },
     });
     if (!res.ok) {
-      // 501 = 프록시 env 미구성(정상 폴백 신호), 그 외 4xx/5xx = 장애 — 모두 throw
-      throw new Error(`[ociDbSource] 프록시 응답 ${res.status} (resource=${resource})`);
+      // 501 = 프록시 env 미구성(정상 폴백 신호), 그 외 = 장애 — 모두 throw
+      throw new Error(`[ociDbSource] 프록시 응답 ${res.status} (enrichment)`);
     }
     const json = await res.json();
     if (!Array.isArray(json?.items)) {
-      throw new Error(`[ociDbSource] 응답에 items 배열 없음 (resource=${resource})`);
+      throw new Error("[ociDbSource] 응답에 items 배열 없음 (enrichment)");
     }
     return json.items;
   } finally {
@@ -182,15 +146,8 @@ async function fetchRows(resource) {
   }
 }
 
-/* ---- 어댑터 본체 (dataSource 와 동일 인터페이스) ---- */
-export const ociDbSource = {
-  async getFoods() {
-    return (await fetchRows("foods")).map(mapMenuRow);
-  },
-  async getOrders() {
-    return (await fetchRows("orders")).map(mapOrderRow);
-  },
-  async getShops() {
-    return (await fetchRows("shops")).map(mapShopRow);
-  },
-};
+/* ---- 어댑터 본체 ---- */
+// Map(menu_id → enrichment) 반환. 실패는 throw(상위가 보강 생략).
+export async function getMenuEnrichment() {
+  return groupEnrichment(await fetchEnrichmentRows());
+}

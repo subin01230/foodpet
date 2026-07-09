@@ -16,23 +16,24 @@ const ENV = {
   OCI_ADB_ORDS_CLIENT_SECRET: "sec",
 };
 
-test("RESOURCE_TABLE: orders 는 원장이 아니라 메뉴 조인 뷰(검증 지적 반영)", () => {
-  assert.equal(RESOURCE_TABLE.foods, "foodpet_menu");
-  assert.equal(RESOURCE_TABLE.shops, "foodpet_shop");
-  assert.equal(RESOURCE_TABLE.orders, "foodpet_order_enriched");
+test("RESOURCE_TABLE: 커머스 리소스 제거 — 의미화 보강 뷰만 노출(재정리 개정판)", () => {
+  assert.equal(RESOURCE_TABLE.enrichment, "v_menu_enrichment");
+  assert.equal(RESOURCE_TABLE.foods, undefined);  // 커머스는 ADB 소유 아님
+  assert.equal(RESOURCE_TABLE.shops, undefined);
+  assert.equal(RESOURCE_TABLE.orders, undefined);
 });
 
-test("buildResourceUrl: 꼬리 슬래시 흡수 + approved 필터 + limit(페이지 절단 방지)", () => {
-  const url = buildResourceUrl(ENV, "foods");
-  assert.ok(url.startsWith("https://adb.example.oraclecloudapps.com/ords/foodpet/foodpet_menu/?q="));
-  assert.match(url, /limit=500/);           // 기본 25행 절단 방지
-  assert.match(url, /review_status.*approved/); // 승인분만
+test("buildResourceUrl: 꼬리 슬래시 흡수 + limit(뷰 행 수 대비 2000, 페이지 절단 방지)", () => {
+  const url = buildResourceUrl(ENV, "enrichment");
+  assert.ok(url.startsWith("https://adb.example.oraclecloudapps.com/ords/foodpet/v_menu_enrichment/?"));
+  assert.match(url, /limit=2000/);
+  assert.ok(!url.includes("q="), "approved 필터는 뷰 정의가 강제 — q= 재필터 없음");
 });
 
 test("buildResourceUrl: 스키마명 식별자 검증 위반 → null (SQL/URL 주입 차단)", () => {
-  assert.equal(buildResourceUrl({ ...ENV, OCI_ADB_SCHEMA: "foodpet/../admin" }, "foods"), null);
-  assert.equal(buildResourceUrl({ ...ENV, OCI_ADB_SCHEMA: "bad name" }, "foods"), null);
-  assert.ok(buildResourceUrl({ ...ENV, OCI_ADB_SCHEMA: "FOODPET_2" }, "foods")); // 정상 식별자는 통과
+  assert.equal(buildResourceUrl({ ...ENV, OCI_ADB_SCHEMA: "foodpet/../admin" }, "enrichment"), null);
+  assert.equal(buildResourceUrl({ ...ENV, OCI_ADB_SCHEMA: "bad name" }, "enrichment"), null);
+  assert.ok(buildResourceUrl({ ...ENV, OCI_ADB_SCHEMA: "FOODPET_2" }, "enrichment")); // 정상 식별자는 통과
 });
 
 test("getAccessToken: 토큰 캐시 재사용 + 만료 임박 시 갱신", async () => {

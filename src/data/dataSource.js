@@ -30,12 +30,13 @@
 import { GWANGJU_ORDERS } from "./gwangjuShops.js";
 import { ALL_FOODS, ALL_SHOPS } from "./shopCatalog.js"; // 가상 + 공공데이터 실가게 병합(FEATURES.publicShops)
 import { enrichFood } from "./nutritionApi.js";
-import { ociDbSource, ociDbAvailable } from "./ociDbSource.js";
+import { getMenuEnrichment, applyEnrichment, ociDbAvailable } from "./ociDbSource.js";
 
 // 실서비스 커머스 API 엔드포인트(가게·메뉴·주문). 데모에선 미설정 → mock 사용.
 const COMMERCE_API = import.meta.env?.VITE_COMMERCE_API_URL;
 export const USING_REMOTE = Boolean(COMMERCE_API);
-// OCI ADB 검수 데이터 경로(구현계획서 P1) — APEX 가 승인한 데이터를 읽기 전용으로.
+// OCI ADB "의미화 보강" 경로(재정리 개정안 §8-4) — 커머스를 대체하지 않고,
+// 검수 승인된 태그·영양을 menu_id 로 얹는 오버레이. 실패 시 보강만 생략.
 export const USING_OCI_DB = ociDbAvailable();
 
 /* ---- mock 어댑터 (기본, 데모) ----
@@ -76,26 +77,10 @@ const remoteSource = {
   },
 };
 
-/* ---- OCI ADB 어댑터 (검수 콘솔 경로, 구현계획서 P1-4) ----
-   호출 단위로 mock 폴백 — 프록시 501/타임아웃/스키마 오류 어느 경우에도 데모 무중단.
-   우선순위: OCI ADB(검수 데이터) > 요기요 원격(실서비스) > mock. 데모에선 env 를
-   설정한 경로만 켜지므로 충돌 없음. */
-const ociDbWithFallback = {
-  async getFoods() {
-    try { return await ociDbSource.getFoods(); }
-    catch (e) { console.warn("[dataSource] OCI ADB 실패 → mock 폴백:", e?.message); return mockSource.getFoods(); }
-  },
-  async getOrders() {
-    try { return await ociDbSource.getOrders(); }
-    catch (e) { console.warn("[dataSource] OCI ADB 실패 → mock 폴백:", e?.message); return mockSource.getOrders(); }
-  },
-  async getShops() {
-    try { return await ociDbSource.getShops(); }
-    catch (e) { console.warn("[dataSource] OCI ADB 실패 → mock 폴백:", e?.message); return mockSource.getShops(); }
-  },
-};
-
-const baseSource = USING_OCI_DB ? ociDbWithFallback : USING_REMOTE ? remoteSource : mockSource;
+/* ---- 커머스 소스 선택 ----
+   재정리 개정안(§8-4, 7-3 (A) 확정): 커머스(가게·메뉴·주문)는 항상 요기요/mock.
+   ADB 는 커머스 소스가 아니라 아래 applyAdbEnrichment 의 "보강 오버레이"다. */
+const baseSource = USING_REMOTE ? remoteSource : mockSource;
 
 // 영양값(kcal) 없는 음식만 식약처 API(프록시)로 보강. 데모 카탈로그는 전부 채워져 있어 호출 0.
 async function enrichFoods(foods) {
@@ -103,8 +88,22 @@ async function enrichFoods(foods) {
   return Promise.all(foods.map(enrichFood));
 }
 
+/* ---- OCI ADB 의미화 보강 오버레이 (개정안 §8-4/§10-3) ----
+   검수 승인된 감성 태그(canonical→엔진 어휘 역매핑)·영양·알레르겐을 menu_id 로
+   얹는다. 무정지 폴백(Gemini 독립의견 P0): 어떤 실패에도 커머스 원본을 그대로
+   반환 — 보강만 빠지고 추천은 기준선으로 자연 열화, 목록·데모는 절대 안 죽는다. */
+async function applyAdbEnrichment(foods) {
+  if (!USING_OCI_DB) return foods;
+  try {
+    return applyEnrichment(foods, await getMenuEnrichment());
+  } catch (e) {
+    console.warn("[dataSource] ADB 보강 실패 → 보강 없이 진행:", e?.message);
+    return foods;
+  }
+}
+
 export const dataSource = {
-  getFoods: async () => enrichFoods(await baseSource.getFoods()),
+  getFoods: async () => applyAdbEnrichment(await enrichFoods(await baseSource.getFoods())),
   getOrders: () => baseSource.getOrders(),
   getShops: () => baseSource.getShops(),
 };

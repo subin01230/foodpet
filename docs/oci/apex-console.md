@@ -4,7 +4,17 @@
 > 근거: OCI톱4 구현계획서 P1-6 · 체크리스트 §2-5(APEX 콘솔 구현 TODO) · 취합 §8-2(APEX 실화면 지위 격상)
 > 목적: 계정 연결 후 사용자가 OCI 콘솔에서 APEX 앱을 빌드할 때 그대로 따라갈 수 있는 화면 명세.
 > APEX 앱 빌드 자체는 코드 저장소 밖 "사용자 콘솔 작업"이며, 이 문서는 그 설계도다.
-> 전제 산출물: [`docs/oci/ddl.sql`](./ddl.sql)(P1-1 스키마) · [`api/foodpet-data.js`](../../api/foodpet-data.js)(P1-2 ORDS 프록시) · `src/data/ociDbSource.js`(P1-3 어댑터)
+> 전제 산출물: [`docs/oci/ddl.sql`](./ddl.sql)(스키마+사전 시드) · [`docs/oci/seed.sql`](./seed.sql)(카탈로그 파생 시드) · [`api/foodpet-data.js`](../../api/foodpet-data.js)(ORDS 프록시) · `src/data/ociDbSource.js`(보강 어댑터)
+
+> ⚠️ **재정리 개정판 반영(2026-07-08, 데이터모델 재정리 개정안 §8-4/§10-3 승인)** —
+> 스키마가 "카탈로그 미러"에서 "의미화 레이어"로 재정리됐다. 이 문서의 화면 명세 중
+> 테이블명은 다음으로 치환해 읽는다: `FOODPET_MENU`→`FOODPET_MENU_REF`(얇은 참조 키,
+> 영양은 `FOODPET_MENU_NUTRITION` 별도), `FOODPET_SHOP`→**없음**(가게는 요기요/mock 소유,
+> 화면 표시는 menu_ref.shop_name_cache), `FOODPET_ORDER_META`→`FOODPET_EMOTION_EVENT`.
+> **검수 대상의 본질도 격상**: 단순 데이터 CRUD가 아니라 ① `FOODPET_MENU_TAG`(감성 태그
+> 승인/반려) ② `FOODPET_TAG_ALIAS`(자유표현→canonical 매핑 승인, 빈도 임계 초과 군집의
+> canonical 승격) ③ `FOODPET_MENU_NUTRITION`(영양·알레르겐 — 알레르겐은 별도 강조) —
+> 즉 **"제품 어휘 큐레이션 콘솔"**이다. 앱은 `V_MENU_ENRICHMENT` 뷰(approved만)로 소비한다.
 
 ---
 
