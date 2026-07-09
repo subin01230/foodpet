@@ -2,9 +2,9 @@
    gwangjuShops — 광주광역시 "가상" 가맹점 + 메뉴 데이터셋 (시연용)
    ----------------------------------------------------------------------------
    ⚠️ 상호/메뉴/평점/배달정보는 전부 가상. 광주 동네명만 차용.
-   영양값 = 식약처 식품영양성분DB(FoodNtrCpntDbInfo02) 기준 1인분 추정.
-   각 가게는 여러 메뉴를 보유 → 펫이 그 안에서 상태에 맞는 메뉴를 추천.
-   (gen-shops.mjs 로 메뉴 라인업 확장. 기존 메뉴 보존 + 카테고리 새 메뉴 추가)
+   영양값 = 식약처 식품영양성분DB 기준 1인분 추정(신규 메뉴는 오프라인 추정치).
+   각 가게는 메뉴 10개 이상 보유 → 펫이 그 안에서 상태에 맞는 메뉴를 추천.
+   (gen-menus-offline.mjs 로 10개까지 확장. 기존 메뉴 보존 + 카테고리 새 메뉴 추가)
 ============================================================================ */
 
 export const GWANGJU_AREAS = ["동명동","충장로","상무지구","첨단","봉선동","수완지구","용봉동","양림동","운암동","광천동"];
@@ -59,6 +59,7 @@ export const GWANGJU_SHOPS = [
       { name: "순대", cat: "분식", carbs: 93, protein: 29, fat: 21, kcal: 675, sodium: 1134, sugar: 2, fiber: 12, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: [], price: 7500 },
       { name: "모듬튀김", cat: "분식", carbs: 53, protein: 7, fat: 26, kcal: 468, sodium: 117, sugar: 1, fiber: 6, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 6000 },
       { name: "쫄면", cat: "분식", carbs: 128, protein: 18, fat: 14, kcal: 710, sodium: 1375, sugar: 19, fiber: 9, warm: true, meals: ["lunch","dinner"], weather: ["cold","rain"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 10000 },
+      { name: "라면", cat: "분식", carbs: 73, protein: 13, fat: 17, kcal: 500, sodium: 1800, sugar: 6, fiber: 4, warm: true, meals: ["lunch","dinner"], weather: ["cold","rain"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 6000 },
     ],
   },
   {
@@ -73,6 +74,9 @@ export const GWANGJU_SHOPS = [
       { name: "까르보나라", cat: "피자/양식", carbs: 88, protein: 37, fat: 44, kcal: 900, sodium: 1090, sugar: 4, fiber: 14, warm: false, meals: ["lunch","dinner"], weather: ["any"], mood: ["기쁨","심심"], allergens: ["dairy"], price: 21000 },
       { name: "안심스테이크", cat: "피자/양식", carbs: 0, protein: 60, fat: 16, kcal: 388, sodium: 268, sugar: 0, fiber: 2, warm: true, meals: ["lunch","dinner"], weather: ["any"], mood: ["기쁨","심심"], allergens: [], price: 17000 },
       { name: "리조또", cat: "피자/양식", carbs: 75, protein: 14, fat: 24, kcal: 357, sodium: 665, sugar: 6, fiber: 2, warm: true, meals: ["lunch","dinner"], weather: ["any"], mood: ["기쁨","심심"], allergens: [], price: 17000 },
+      { name: "마르게리타피자", cat: "피자/양식", carbs: 62, protein: 21, fat: 18, kcal: 500, sodium: 900, sugar: 8, fiber: 4, warm: true, meals: ["lunch","dinner"], weather: ["any"], mood: ["기쁨","심심"], allergens: ["gluten","shellfish"], price: 17000 },
+      { name: "하와이안피자", cat: "피자/양식", carbs: 66, protein: 22, fat: 20, kcal: 540, sodium: 1100, sugar: 12, fiber: 4, warm: true, meals: ["lunch","dinner"], weather: ["any"], mood: ["기쁨","심심"], allergens: ["gluten"], price: 18500 },
+      { name: "봉골레파스타", cat: "피자/양식", carbs: 70, protein: 20, fat: 12, kcal: 480, sodium: 1200, sugar: 5, fiber: 4, warm: true, meals: ["lunch","dinner"], weather: ["any"], mood: ["기쁨","심심"], allergens: ["gluten","shellfish"], price: 17000 },
     ],
   },
   {
@@ -87,6 +91,9 @@ export const GWANGJU_SHOPS = [
       { name: "곤약비빔밥", cat: "건강식", carbs: 85, protein: 31, fat: 19, kcal: 639, sodium: 1044, sugar: 0, fiber: 9, warm: false, meals: ["lunch","dinner"], weather: ["any"], mood: ["운동후","피곤"], allergens: ["sesame"], price: 12500 },
       { name: "단백질볼", cat: "건강식", carbs: 48, protein: 28, fat: 27, kcal: 552, sodium: 1007, sugar: 7, fiber: 6, warm: false, meals: ["lunch","dinner"], weather: ["any"], mood: ["운동후","피곤"], allergens: [], price: 12500 },
       { name: "채소포케", cat: "건강식", carbs: 18, protein: 2, fat: 12, kcal: 189, sodium: 354, sugar: 6, fiber: 3, warm: false, meals: ["lunch","dinner"], weather: ["hot"], mood: ["운동후","피곤"], allergens: ["shellfish","sesame"], price: 11000 },
+      { name: "퀴노아 샐러드", cat: "건강식", carbs: 42, protein: 14, fat: 12, kcal: 340, sodium: 480, sugar: 7, fiber: 9, warm: false, meals: ["lunch","dinner"], weather: ["hot"], mood: ["운동후","피곤"], allergens: [], price: 11000 },
+      { name: "아사이볼", cat: "건강식", carbs: 58, protein: 8, fat: 8, kcal: 320, sodium: 90, sugar: 24, fiber: 10, warm: false, meals: ["lunch","dinner"], weather: ["hot"], mood: ["운동후","피곤"], allergens: [], price: 11000 },
+      { name: "그릴드치킨보울", cat: "건강식", carbs: 44, protein: 38, fat: 10, kcal: 420, sodium: 620, sugar: 6, fiber: 8, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["운동후","피곤"], allergens: [], price: 11000 },
     ],
   },
   {
@@ -121,6 +128,7 @@ export const GWANGJU_SHOPS = [
       { name: "마파두부", cat: "중식", carbs: 9, protein: 12, fat: 10, kcal: 174, sodium: 563, sugar: 4, fiber: 4, warm: false, meals: ["lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["soy"], price: 9000 },
       { name: "군만두", cat: "중식", carbs: 56, protein: 15, fat: 25, kcal: 515, sodium: 847, sugar: 6, fiber: 8, warm: true, meals: ["lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 10500 },
       { name: "양장피", cat: "중식", carbs: 24, protein: 16, fat: 15, kcal: 293, sodium: 1091, sugar: 1, fiber: 4, warm: false, meals: ["lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["soy"], price: 9000 },
+      { name: "유린기", cat: "중식", carbs: 40, protein: 30, fat: 32, kcal: 560, sodium: 1200, sugar: 12, fiber: 3, warm: false, meals: ["lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["soy"], price: 10500 },
     ],
   },
   {
@@ -134,6 +142,11 @@ export const GWANGJU_SHOPS = [
       { name: "간장치킨", cat: "치킨", carbs: 29, protein: 7, fat: 12, kcal: 271, sodium: 399, sugar: 2, fiber: 2, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["기쁨","스트레스"], allergens: ["soy"], price: 18000 },
       { name: "마늘치킨", cat: "치킨", carbs: 35, protein: 25, fat: 30, kcal: 660, sodium: 1578, sugar: 12, fiber: 2, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["기쁨","스트레스"], allergens: [], price: 19500 },
       { name: "파닭", cat: "치킨", carbs: 21, protein: 34, fat: 33, kcal: 514, sodium: 538, sugar: 0, fiber: 2, warm: false, meals: ["lunch","dinner"], weather: ["any"], mood: ["기쁨","스트레스"], allergens: [], price: 19500 },
+      { name: "반반치킨", cat: "치킨", carbs: 48, protein: 55, fat: 52, kcal: 900, sodium: 1600, sugar: 10, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["기쁨","스트레스"], allergens: [], price: 22000 },
+      { name: "로제치킨", cat: "치킨", carbs: 52, protein: 50, fat: 58, kcal: 950, sodium: 1500, sugar: 12, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["기쁨","스트레스"], allergens: ["dairy"], price: 22000 },
+      { name: "허니치킨", cat: "치킨", carbs: 60, protein: 48, fat: 50, kcal: 920, sodium: 1300, sugar: 22, fiber: 2, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["기쁨","스트레스"], allergens: [], price: 22000 },
+      { name: "순살강정", cat: "치킨", carbs: 66, protein: 40, fat: 38, kcal: 780, sodium: 1200, sugar: 20, fiber: 2, warm: false, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["기쁨","스트레스"], allergens: [], price: 22000 },
+      { name: "뿌링클치킨", cat: "치킨", carbs: 55, protein: 47, fat: 56, kcal: 940, sodium: 1500, sugar: 11, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["기쁨","스트레스"], allergens: [], price: 22000 },
     ],
   },
   {
@@ -166,6 +179,10 @@ export const GWANGJU_SHOPS = [
       { name: "팬케이크", cat: "브런치", carbs: 68, protein: 10, fat: 11, kcal: 428, sodium: 753, sugar: 12, fiber: 2, warm: true, meals: ["breakfast","lunch","dinner"], weather: ["any"], mood: ["아침","기쁨"], allergens: ["gluten","egg"], price: 10000 },
       { name: "클럽샌드위치", cat: "브런치", carbs: 48, protein: 28, fat: 27, kcal: 552, sodium: 1007, sugar: 7, fiber: 6, warm: false, meals: ["breakfast","lunch","dinner"], weather: ["any"], mood: ["아침","기쁨"], allergens: ["gluten","egg"], price: 11500 },
       { name: "베이글", cat: "브런치", carbs: 64, protein: 12, fat: 7, kcal: 367, sodium: 834, sugar: 5, fiber: 3, warm: false, meals: ["breakfast","lunch","dinner"], weather: ["any"], mood: ["아침","기쁨"], allergens: ["gluten"], price: 10000 },
+      { name: "프렌치토스트", cat: "브런치", carbs: 62, protein: 14, fat: 18, kcal: 480, sodium: 520, sugar: 22, fiber: 3, warm: true, meals: ["breakfast","lunch","dinner"], weather: ["any"], mood: ["아침","기쁨"], allergens: ["gluten","egg"], price: 10000 },
+      { name: "에그베네딕트", cat: "브런치", carbs: 40, protein: 22, fat: 30, kcal: 520, sodium: 980, sugar: 5, fiber: 3, warm: false, meals: ["breakfast","lunch","dinner"], weather: ["any"], mood: ["아침","기쁨"], allergens: ["egg"], price: 11500 },
+      { name: "그래놀라볼", cat: "브런치", carbs: 58, protein: 12, fat: 12, kcal: 380, sodium: 140, sugar: 20, fiber: 8, warm: false, meals: ["breakfast","lunch","dinner"], weather: ["any"], mood: ["아침","기쁨"], allergens: [], price: 10000 },
+      { name: "아메리칸 브렉퍼스트", cat: "브런치", carbs: 48, protein: 26, fat: 38, kcal: 640, sodium: 1200, sugar: 8, fiber: 5, warm: false, meals: ["breakfast","lunch","dinner"], weather: ["any"], mood: ["아침","기쁨"], allergens: [], price: 11500 },
     ],
   },
   {
@@ -202,6 +219,23 @@ export const GWANGJU_SHOPS = [
       { name: "닭볶음탕", cat: "한식", carbs: 26, protein: 36, fat: 10, kcal: 333, sodium: 1128, sugar: 1, fiber: 5, warm: true, meals: ["late","lunch","dinner"], weather: ["cold","rain"], mood: ["위로","균형"], allergens: [], price: 9000 },
       { name: "된장찌개", cat: "한식", carbs: 9, protein: 7, fat: 3, kcal: 92, sodium: 636, sugar: 0, fiber: 3, warm: true, meals: ["lunch","dinner"], weather: ["cold","rain"], mood: ["위로","균형"], allergens: ["soy"], price: 9000 },
     ],
+  },
+  {
+    id: "sw-burger", name: "수완 브루클린버거", area: "수완지구", cat: "버거",
+    rating: 4.5, reviews: 512, eta: "25~35", fee: 2000, minOrder: 12000,
+    badges: ["신규"], thumb: "🍔", tint: "#FFEFD0",
+    menu: [
+      { name: "클래식버거", cat: "버거", carbs: 44, protein: 26, fat: 30, kcal: 560, sodium: 1050, sugar: 9, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 9000 },
+      { name: "치즈버거", cat: "버거", carbs: 45, protein: 30, fat: 34, kcal: 620, sodium: 1200, sugar: 9, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten","dairy"], price: 9000 },
+      { name: "더블패티버거", cat: "버거", carbs: 46, protein: 46, fat: 52, kcal: 820, sodium: 1500, sugar: 10, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 11500 },
+      { name: "베이컨버거", cat: "버거", carbs: 45, protein: 34, fat: 42, kcal: 700, sodium: 1400, sugar: 9, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 9000 },
+      { name: "불고기버거", cat: "버거", carbs: 52, protein: 26, fat: 28, kcal: 580, sodium: 1150, sugar: 14, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten","soy"], price: 9000 },
+      { name: "새우버거", cat: "버거", carbs: 50, protein: 20, fat: 26, kcal: 520, sodium: 1000, sugar: 8, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten","shellfish"], price: 9000 },
+      { name: "치킨버거", cat: "버거", carbs: 48, protein: 30, fat: 30, kcal: 600, sodium: 1100, sugar: 8, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 9000 },
+      { name: "아보카도버거", cat: "버거", carbs: 46, protein: 28, fat: 38, kcal: 640, sodium: 1050, sugar: 8, fiber: 5, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 9000 },
+      { name: "머쉬룸버거", cat: "버거", carbs: 45, protein: 27, fat: 32, kcal: 590, sodium: 1080, sugar: 8, fiber: 4, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 9000 },
+      { name: "스파이시버거", cat: "버거", carbs: 46, protein: 28, fat: 33, kcal: 610, sodium: 1300, sugar: 9, fiber: 3, warm: true, meals: ["late","lunch","dinner"], weather: ["any"], mood: ["스트레스","심심"], allergens: ["gluten"], price: 9000 },
+    ],
   }
 ];
 
@@ -221,7 +255,7 @@ export const GWANGJU_FOODS = deriveFoods(GWANGJU_SHOPS);
 
 function orderOf(name, date) {
   const f = GWANGJU_FOODS.find((x) => x.name === name) || GWANGJU_FOODS[0];
-  return { id: "o-" + f.id, date, name: f.name, price: f.price, carbs: f.carbs, protein: f.protein, fat: f.fat, kcal: f.kcal, sodium: f.sodium, sugar: f.sugar, fiber: f.fiber };
+  return { id: "o-" + f.id, date, name: f.name, carbs: f.carbs, protein: f.protein, fat: f.fat, kcal: f.kcal, sodium: f.sodium, sugar: f.sugar, fiber: f.fiber };
 }
 
 export const GWANGJU_ORDERS = [

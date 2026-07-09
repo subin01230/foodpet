@@ -33,9 +33,11 @@ export function templateMenusFor(cat, n = 3) {
   return out;
 }
 
-// 예시 메뉴가 하나도 없는 카테고리의 가게는 합류시키지 않는다(빈 카드 방지)
+// 실가게는 카테고리 기반 가상 예시 메뉴 10개(sample 라벨)를 받는다 — 실가게에
+// 구체 메뉴를 날조하지 않는다(정직성 원칙). 예시가 하나도 없는 카테고리의 가게는
+// 합류시키지 않는다(빈 카드 방지).
 const bukguWithMenus = BUKGU_SHOPS
-  .map((s) => ({ ...s, menu: templateMenusFor(s.cat) }))
+  .map((s) => ({ ...s, menu: templateMenusFor(s.cat, 10) }))
   .filter((s) => s.menu.length > 0);
 
 export const ALL_SHOPS = FEATURES.publicShops ? [...GWANGJU_SHOPS, ...bukguWithMenus] : GWANGJU_SHOPS;
