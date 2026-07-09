@@ -1,28 +1,35 @@
 -- ============================================================================
---  docs/oci/ddl.sql — FoodPet Oracle Autonomous Database(23ai) DDL
+--  docs/oci/ddl.sql — FoodPet ADB "의미화 레이어" 스키마 (재정리 개정판 v2)
 -- ----------------------------------------------------------------------------
---  목적: 구현계획서 P1-1(메뉴/가게/주문메타/태그) + P2-1(임베딩) 스키마 정의.
---  ADB/APEX 는 "버릴 수 있는 검수 콘솔"이다 — LLM 이 생성한 영양값·태그를
---  사람이 승인/반려하는 용도까지만 쓰고, 비즈니스 로직(추천·성장 계산)은
---  절대 이 DB 로 반입하지 않는다(로직은 클라이언트/서버리스 함수가 소유).
+--  근거: 협의 공간 "OCI_ADB_데이터모델_재정리_개정안" §8-4(취합) + §10-3(어휘 하이브리드)
+--  — primary User 승인(8-5-1/2/3, 10-5-1/2/3, 2026-07-08).
 --
---  ── 데이터 정책 (파일 전체에 적용) ─────────────────────────────────────────
---  · 요기요 원본 매핑 외부키 최소화: 해커톤 IP 정책 확인 전까지 요기요 내부
---    식별자(원본 가게/메뉴/주문 ID) 컬럼을 의도적으로 두지 않는다. 정책 확인
---    후 필요해지면 ALTER TABLE 로 nullable 컬럼을 추가한다(스키마 재작성 금지).
---  · 사용자 식별은 익명 UUID 단일 원칙: FOODPET_ORDER_META.user_uuid 만 허용.
---    실명/전화/주소 등 개인식별 컬럼은 어떤 테이블에도 만들지 않는다.
---  · 검수 파이프라인: source(데이터 출처) + review_status(pending→approved/
---    rejected) 컬럼이 검수 콘솔의 전부다. APEX 화면은 이 두 컬럼만 조작한다.
---  · updated_at 은 DB 트리거 없이 앱/APEX 갱신 시점에 함께 써 넣는다
---    (트리거 = 로직 반입이므로 두지 않는다).
+--  ── 설계 원칙 ──────────────────────────────────────────────────────────────
+--  1) 소유권 경계: 요기요가 소유한 커머스(가게·메뉴·가격·주문)는 복제하지 않는다.
+--     ADB에는 "요기요가 만들지 않는, 우리가 생성해야만 존재하는" 의미화 데이터만:
+--     감성/질감 태그 · 임베딩 벡터 · 영양 보강 · 감정×주문 신호.
+--     → 가게 테이블 없음(shop_name_cache 컬럼으로 검수 화면 가독성만 해결.
+--       캐시 "테이블"은 언젠가 컬럼이 자라 미러로 회귀한다 — 컬럼 ≠ 테이블).
+--  2) 어휘 하이브리드(§10-3, 3자 만장일치): **조인 축은 통제, 표현은 개방.**
+--     emotion_code(정규)로 조인·학습하고, emotion_raw(자유표현 원문)로 펫이
+--     말한다. 유일한 금기 = 태그 코드를 펫 대사에 직접 노출하는 것.
+--     통제 ≠ 동결 — tag_alias 승격 루프로 어휘는 성장한다.
+--  3) 검수 파이프라인: LLM 생성분은 pending → APEX 콘솔에서 사람이 approved/
+--     rejected. 앱은 v_menu_enrichment(승인분 사전 조인 뷰)만 읽는다.
+--  4) 익명 UUID 단일 식별. PII 컬럼 금지. 요기요 원본 키는 IP 정책 확인 전까지
+--     external_menu_id 자리만 예약(기본 미사용).
+--  5) 트리거 없음(로직 반입 금지 — "버릴 수 있는 검수 콘솔").
 --
---  실행 대상: Oracle Autonomous Database 23ai (VECTOR 타입 필요).
---  재실행이 필요하면 아래 DROP 블록의 주석을 해제해 사용한다(기본은 비활성 —
---  검수 콘솔이라도 실수로 검수 이력을 날리지 않기 위함).
+--  실행 대상: Oracle Autonomous Database 23ai (VECTOR 타입).
+--  시드: 통제 사전·alias는 본 파일 하단(사람이 큐레이션하는 참조 데이터).
+--        카탈로그 파생 시드(menu_ref/menu_tag/nutrition)는 scripts/
+--        seed-adb-enrichment.mjs 가 docs/oci/seed.sql 로 생성한다(필수 산출물).
 -- ============================================================================
 
--- 재실행용 정리 블록 (필요 시 주석 해제; 23ai 의 IF EXISTS 문법)
+-- ── 구 스키마(P1 초판: foodpet_shop/menu/order_meta/…) 마이그레이션 ─────────
+--  구 스키마를 이미 ADB에 실행했다면 아래 블록을 1회 실행 후 진행(주석 해제).
+--  아직 ADB 미연결(2026-07-08 현재)이면 그대로 두면 된다.
+-- DROP VIEW  IF EXISTS foodpet_order_enriched;
 -- DROP TABLE IF EXISTS foodpet_menu_embedding CASCADE CONSTRAINTS;
 -- DROP TABLE IF EXISTS foodpet_menu_tag       CASCADE CONSTRAINTS;
 -- DROP TABLE IF EXISTS foodpet_order_meta     CASCADE CONSTRAINTS;
@@ -30,207 +37,261 @@
 -- DROP TABLE IF EXISTS foodpet_shop           CASCADE CONSTRAINTS;
 
 -- ----------------------------------------------------------------------------
--- 1. FOODPET_SHOP — 가게 (mock: gwangjuShops.js 가상 가맹점 + 북구 공공데이터)
---    shop_id 는 mock 의 슬러그("dm-kalguksu" 등)를 그대로 적재할 수 있게 문자형.
+-- 1. FOODPET_MENU_REF — 얇은 참조 키 (허브). 카탈로그 복제가 아니다.
+--    태그·영양·임베딩·감정신호를 걸기 위한 식별자 + 최소 provenance + 표시 캐시.
 -- ----------------------------------------------------------------------------
-CREATE TABLE foodpet_shop (
-  shop_id        VARCHAR2(64)   NOT NULL,
-  name           VARCHAR2(200)  NOT NULL,
-  area           VARCHAR2(100),                 -- 상권/동 단위 지역명(예: 동명동)
-  category       VARCHAR2(100),                 -- 업종(한식/분식/치킨 …)
-  source         VARCHAR2(40)   DEFAULT 'mock' NOT NULL,
-  review_status  VARCHAR2(20)   DEFAULT 'pending' NOT NULL,
-  created_at     TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
-  updated_at     TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
-  CONSTRAINT pk_foodpet_shop PRIMARY KEY (shop_id),
-  CONSTRAINT ck_foodpet_shop_review
-    CHECK (review_status IN ('pending', 'approved', 'rejected'))
+CREATE TABLE foodpet_menu_ref (
+  menu_id           VARCHAR2(64)  NOT NULL,   -- 앱 카탈로그 menu id (데모: shopCatalog 파생 / 실서비스: 요기요 ref)
+  external_menu_id  VARCHAR2(64),             -- 요기요 원본 메뉴 ID — IP 정책 확인 전까지 미사용(NULL)
+  shop_ref          VARCHAR2(64),             -- 가게 참조 문자열. FK 아님 — 가게는 ADB 소유 밖(요기요/mock)
+  shop_name_cache   VARCHAR2(200),            -- 검수 화면 표시용 캐시. 신뢰 원본 아님
+  name_cache        VARCHAR2(200),            -- 메뉴명 표시 캐시. 신뢰 원본 아님
+  source_system     VARCHAR2(40)  DEFAULT 'mock' NOT NULL, -- mock | yogiyo | manual
+  is_active         CHAR(1)       DEFAULT 'Y' NOT NULL,    -- 원천에서 사라진 메뉴 비활성 처리
+  source_updated_at TIMESTAMP,                -- 원천 데이터 기준 시점
+  last_seen_at      TIMESTAMP,                -- 시드/동기화에서 마지막 확인 시점
+  created_at        TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT pk_fp_menu_ref PRIMARY KEY (menu_id),
+  CONSTRAINT ck_fp_menu_ref_active CHECK (is_active IN ('Y', 'N'))
+);
+COMMENT ON TABLE  foodpet_menu_ref IS
+  '요기요/mock 메뉴를 가리키는 얇은 참조 키(허브). 커머스 복제 금지 — 캐시 컬럼은 검수 UI 표시 전용.';
+COMMENT ON COLUMN foodpet_menu_ref.shop_name_cache IS '검수 화면 가독성용 캐시(신뢰원본 아님). 가게 테이블은 두지 않는다(개정안 8-5-1).';
+
+-- ----------------------------------------------------------------------------
+-- 2. FOODPET_TAG_DICTIONARY — 통제 어휘(조인 축). §10-3 하이브리드의 "통제" 반쪽.
+--    emotion 은 valence/arousal 좌표를 가져 "비슷한 기분" 이웃 조인이 가능
+--    (정확히 같은 코드가 아니어도 valence 차 ≤0.3 등으로 학습 신호 확장).
+--    ⚠️ 이 코드는 조인·학습 전용 — 펫 대사에 직접 노출 금지(§10-1 금기).
+-- ----------------------------------------------------------------------------
+CREATE TABLE foodpet_tag_dictionary (
+  tag_code    VARCHAR2(40)  NOT NULL,
+  kind        VARCHAR2(20)  NOT NULL,
+  label       VARCHAR2(100) NOT NULL,          -- 표시용 한국어(검수 콘솔·통계 화면용)
+  valence     NUMBER(3, 2),                    -- emotion 전용: -1.0(부정)~1.0(긍정)
+  arousal     NUMBER(3, 2),                    -- emotion 전용: 0.0(차분)~1.0(격앙)
+  active      CHAR(1)       DEFAULT 'Y' NOT NULL,
+  created_at  TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT pk_fp_tag_dict PRIMARY KEY (tag_code),
+  CONSTRAINT ck_fp_tag_dict_kind CHECK (kind IN ('emotion', 'texture', 'temperature', 'situation')),
+  CONSTRAINT ck_fp_tag_dict_active CHECK (active IN ('Y', 'N'))
+);
+COMMENT ON TABLE foodpet_tag_dictionary IS
+  '통제 어휘 사전(조인 축). 표현 층(펫 대사·emotion_raw)은 이 사전에 얽매이지 않는다 — 하이브리드 2계층(§10-3).';
+
+-- ----------------------------------------------------------------------------
+-- 3. FOODPET_TAG_ALIAS — 자유표현 → canonical 매핑. "통제 ≠ 동결"의 통로.
+--    LLM/사용자의 자유표현("꿀꿀함","현타옴")이 pending 으로 쌓이고, APEX 에서
+--    사람이 승인하며, 빈도 임계(예: 10회)를 넘는 군집은 새 canonical 로 승격.
+--    → 검수 콘솔이 "단순 CRUD"가 아니라 제품 어휘 큐레이션 도구가 되는 지점.
+-- ----------------------------------------------------------------------------
+CREATE TABLE foodpet_tag_alias (
+  alias_id    NUMBER        GENERATED ALWAYS AS IDENTITY,
+  alias_text  VARCHAR2(200) NOT NULL,          -- 자유표현 원문("꿀꿀함")
+  tag_code    VARCHAR2(40)  NOT NULL,
+  source      VARCHAR2(20)  DEFAULT 'llm' NOT NULL,   -- llm | human | embedding
+  confidence  NUMBER(3, 2),
+  status      VARCHAR2(20)  DEFAULT 'pending' NOT NULL,
+  created_at  TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  updated_at  TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT pk_fp_tag_alias PRIMARY KEY (alias_id),
+  CONSTRAINT fk_fp_alias_dict FOREIGN KEY (tag_code) REFERENCES foodpet_tag_dictionary (tag_code),
+  CONSTRAINT uq_fp_alias UNIQUE (alias_text, tag_code),
+  CONSTRAINT ck_fp_alias_source CHECK (source IN ('llm', 'human', 'embedding')),
+  CONSTRAINT ck_fp_alias_status CHECK (status IN ('pending', 'approved', 'rejected'))
 );
 
-COMMENT ON TABLE  foodpet_shop IS
-  '가게 마스터. 요기요 원본 가게 ID 는 IP 정책 확인 전까지 저장하지 않는다(파일 머리 주석 참조).';
-COMMENT ON COLUMN foodpet_shop.shop_id       IS '가게 식별자(내부 슬러그). 요기요 원본 키 아님.';
-COMMENT ON COLUMN foodpet_shop.source        IS '데이터 출처: mock / public-data / yogiyo / manual 등.';
-COMMENT ON COLUMN foodpet_shop.review_status IS '검수 상태: pending(기본) / approved / rejected. APEX 검수 콘솔이 갱신.';
-COMMENT ON COLUMN foodpet_shop.updated_at    IS '갱신 시각. 트리거 없이 앱/APEX 가 갱신 시 함께 기록.';
-
 -- ----------------------------------------------------------------------------
--- 2. FOODPET_MENU — 메뉴 + 영양값 (현재 109개; 체크리스트 P1-1 예시 컬럼 그대로)
---    영양값은 LLM/공공데이터로 채워지므로 전부 nullable — 검수(review_status)
---    를 통과해야 신뢰 데이터로 취급한다.
--- ----------------------------------------------------------------------------
-CREATE TABLE foodpet_menu (
-  menu_id        VARCHAR2(64)   NOT NULL,
-  shop_id        VARCHAR2(64)   NOT NULL,
-  name           VARCHAR2(200)  NOT NULL,
-  category       VARCHAR2(100),                 -- 메뉴 분류(국밥/샐러드 …)
-  kcal           NUMBER(7, 1),                  -- 열량(kcal)
-  carbs          NUMBER(7, 1),                  -- 탄수화물(g)
-  protein        NUMBER(7, 1),                  -- 단백질(g)
-  fat            NUMBER(7, 1),                  -- 지방(g)
-  sodium         NUMBER(8, 1),                  -- 나트륨(mg)
-  sugar          NUMBER(7, 1),                  -- 당류(g)
-  fiber          NUMBER(7, 1),                  -- 식이섬유(g)
-  -- ── 추천 엔진이 소비하는 앱 스키마 컬럼 (mock foods.js 와 1:1) ──────────────
-  --    ⚠️ 이 컬럼들이 없으면 ociDbSource.mapMenuRow 가 전부 null/[] 로 매핑되어
-  --    ADB 경로 활성화 순간 알레르기 가드레일·가격 XP·감정/날씨/끼니 축이 조용히
-  --    죽는다(검증 지적 반영). 특히 allergens 는 안전 가드레일이므로 필수.
-  price          NUMBER(10),                    -- 1인분 가격(원) — 주문 XP 입력(petEngine.xpOf)
-  warm           CHAR(1)        DEFAULT 'N',     -- 따뜻한 음식 여부 'Y'/'N'(온도 축)
-  allergens      VARCHAR2(400),                 -- 알레르겐 키 JSON 배열 예: ["dairy","gluten"] — 안전 가드레일(필수)
-  meals          VARCHAR2(200),                 -- 어울리는 끼니 JSON 예: ["breakfast","lunch"]
-  weather        VARCHAR2(200),                 -- 어울리는 날씨 JSON 예: ["cold","rain","any"]
-  mood           VARCHAR2(400),                 -- 감정/상황 태그 JSON 예: ["위로","추움"]
-  source         VARCHAR2(40)   DEFAULT 'mock' NOT NULL,
-  review_status  VARCHAR2(20)   DEFAULT 'pending' NOT NULL,
-  created_at     TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
-  updated_at     TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
-  CONSTRAINT pk_foodpet_menu PRIMARY KEY (menu_id),
-  CONSTRAINT fk_foodpet_menu_shop
-    FOREIGN KEY (shop_id) REFERENCES foodpet_shop (shop_id),
-  CONSTRAINT ck_foodpet_menu_review
-    CHECK (review_status IN ('pending', 'approved', 'rejected')),
-  CONSTRAINT ck_foodpet_menu_warm CHECK (warm IN ('Y', 'N')),
-  -- 배열 컬럼은 JSON 으로 저장(23ai IS JSON 검증). mapMenuRow 는 JSON·CSV 모두 수용.
-  CONSTRAINT ck_foodpet_menu_allergens CHECK (allergens IS NULL OR allergens IS JSON),
-  CONSTRAINT ck_foodpet_menu_meals     CHECK (meals     IS NULL OR meals     IS JSON),
-  CONSTRAINT ck_foodpet_menu_weather   CHECK (weather   IS NULL OR weather   IS JSON),
-  CONSTRAINT ck_foodpet_menu_mood      CHECK (mood      IS NULL OR mood      IS JSON)
-);
-
-COMMENT ON TABLE  foodpet_menu IS
-  '메뉴 + 영양값 + 추천 축(끼니/날씨/감정/알레르겐). LLM 생성분은 pending → APEX 검수 후 approved 로 승격.';
-COMMENT ON COLUMN foodpet_menu.menu_id       IS '메뉴 식별자(내부). 요기요 원본 메뉴 키 아님.';
-COMMENT ON COLUMN foodpet_menu.allergens     IS '알레르겐 키 JSON 배열(dairy/gluten/nuts/egg/shellfish/soy/sesame). 안전 가드레일 — approved 행은 반드시 채운다(빈 배열=알레르겐 없음, NULL=미검수).';
-COMMENT ON COLUMN foodpet_menu.price         IS '1인분 가격(원). 주문 시 펫 성장 XP 의 입력값.';
-COMMENT ON COLUMN foodpet_menu.source        IS '영양값 출처: mock / mfds-api(식약처) / llm / manual 등.';
-COMMENT ON COLUMN foodpet_menu.review_status IS '검수 상태: pending(기본) / approved / rejected.';
-
--- ----------------------------------------------------------------------------
--- 3. FOODPET_ORDER_META — 주문 메타 (감정×주문 데이터 자산의 원장)
---    사용자는 익명 UUID 로만 식별한다. 실명/전화/주소 컬럼 금지(파일 머리 주석).
---    주문 원본은 요기요 소유이므로 여기는 "펫 성장/감정 기록에 필요한 메타"만.
--- ----------------------------------------------------------------------------
-CREATE TABLE foodpet_order_meta (
-  order_meta_id  NUMBER         GENERATED ALWAYS AS IDENTITY,
-  user_uuid      VARCHAR2(36)   NOT NULL,       -- 익명 사용자 UUID(클라 생성) — 유일한 사용자 식별자
-  menu_id        VARCHAR2(64)   NOT NULL,
-  ordered_at     TIMESTAMP,                     -- 주문 시각(펫 성장 타임라인 축)
-  price          NUMBER(10),                    -- 주문 금액(원) — 통계용, nullable
-  emotion        VARCHAR2(40),                  -- 주문 시점 사용자 감정 입력(기뻐/피곤 …)
-  source         VARCHAR2(40)   DEFAULT 'mock' NOT NULL,
-  review_status  VARCHAR2(20)   DEFAULT 'pending' NOT NULL,
-  created_at     TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
-  updated_at     TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
-  CONSTRAINT pk_foodpet_order_meta PRIMARY KEY (order_meta_id),
-  CONSTRAINT fk_foodpet_order_menu
-    FOREIGN KEY (menu_id) REFERENCES foodpet_menu (menu_id),
-  CONSTRAINT ck_foodpet_order_review
-    CHECK (review_status IN ('pending', 'approved', 'rejected'))
-);
-
-COMMENT ON TABLE  foodpet_order_meta IS
-  '주문 메타(감정×주문 자산). 개인식별정보 없음 — user_uuid(익명) 외 사용자 컬럼 추가 금지.';
-COMMENT ON COLUMN foodpet_order_meta.user_uuid     IS '익명 사용자 UUID. 실명/전화/주소 등 PII 매핑 금지.';
-COMMENT ON COLUMN foodpet_order_meta.emotion       IS '주문 시점 감정 태그(사용자 입력). 추천 근거 데이터.';
-COMMENT ON COLUMN foodpet_order_meta.source        IS '데이터 출처: mock / app(실사용 기록) 등.';
-COMMENT ON COLUMN foodpet_order_meta.review_status IS '검수 상태: pending(기본) / approved / rejected. 이상치(중복 적재 등) 반려용.';
-
--- ----------------------------------------------------------------------------
--- 4. FOODPET_MENU_TAG — 메뉴 감성/질감 태그 (LLM 생성 → APEX 검수 대상의 본체)
---    한 메뉴에 여러 태그 행 허용(감정별·질감별 분리 적재).
+-- 4. FOODPET_MENU_TAG — 메뉴 감성/상황 태그 (본체 #1). dictionary 참조.
+--    LLM 생성분은 pending → 검수. UNIQUE 로 재생성 중복 차단(서버CC 지적).
 -- ----------------------------------------------------------------------------
 CREATE TABLE foodpet_menu_tag (
-  tag_id           NUMBER        GENERATED ALWAYS AS IDENTITY,
-  menu_id          VARCHAR2(64)  NOT NULL,
-  emotion_tag      VARCHAR2(40),                -- 어울리는 감정(위로/축하/해장 …)
-  texture_tag      VARCHAR2(40),                -- 질감(바삭/쫄깃/부드러움 …)
-  temperature_tag  VARCHAR2(40),                -- 온도감(뜨끈/시원 …)
-  heaviness_tag    VARCHAR2(40),                -- 포만감(든든/가벼움 …)
-  source           VARCHAR2(40)  DEFAULT 'llm' NOT NULL,
-  review_status    VARCHAR2(20)  DEFAULT 'pending' NOT NULL,
-  created_at       TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
-  updated_at       TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
-  CONSTRAINT pk_foodpet_menu_tag PRIMARY KEY (tag_id),
-  CONSTRAINT fk_foodpet_tag_menu
-    FOREIGN KEY (menu_id) REFERENCES foodpet_menu (menu_id),
-  CONSTRAINT ck_foodpet_tag_review
-    CHECK (review_status IN ('pending', 'approved', 'rejected'))
+  tag_id        NUMBER        GENERATED ALWAYS AS IDENTITY,
+  menu_id       VARCHAR2(64)  NOT NULL,
+  tag_code      VARCHAR2(40)  NOT NULL,
+  confidence    NUMBER(3, 2),                  -- LLM 확신도(검수 우선순위 정렬용)
+  source        VARCHAR2(40)  DEFAULT 'llm' NOT NULL,  -- llm | seed | manual
+  review_status VARCHAR2(20)  DEFAULT 'pending' NOT NULL,
+  reviewed_by   VARCHAR2(80),                  -- 검수 이력(발표 스토리: "검수가 남는다")
+  reviewed_at   TIMESTAMP,
+  created_at    TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  updated_at    TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT pk_fp_menu_tag PRIMARY KEY (tag_id),
+  CONSTRAINT fk_fp_mtag_ref  FOREIGN KEY (menu_id)  REFERENCES foodpet_menu_ref (menu_id),
+  CONSTRAINT fk_fp_mtag_dict FOREIGN KEY (tag_code) REFERENCES foodpet_tag_dictionary (tag_code),
+  CONSTRAINT uq_fp_menu_tag UNIQUE (menu_id, tag_code),
+  CONSTRAINT ck_fp_mtag_review CHECK (review_status IN ('pending', 'approved', 'rejected'))
 );
 
-COMMENT ON TABLE  foodpet_menu_tag IS
-  '메뉴 감성 태그. LLM 이 생성(pending) → APEX 검수 콘솔에서 approved/rejected 처리. 승인분만 추천에 사용.';
-COMMENT ON COLUMN foodpet_menu_tag.emotion_tag   IS '이 메뉴가 어울리는 감정 상황 태그.';
-COMMENT ON COLUMN foodpet_menu_tag.texture_tag   IS '질감 태그(바삭/쫄깃 등).';
-COMMENT ON COLUMN foodpet_menu_tag.source        IS '태그 출처: llm / manual 등.';
-COMMENT ON COLUMN foodpet_menu_tag.review_status IS '검수 상태: pending(기본) / approved / rejected.';
+-- ----------------------------------------------------------------------------
+-- 5. FOODPET_MENU_NUTRITION — 영양 보강 (본체 #2). 1:1, 요기요 불완전분 보강.
+--    알레르겐은 안전 가드레일 — approved 행은 반드시 채운다(빈 배열=없음,
+--    NULL=미검수). 검수 UI 에서 알레르겐은 별도 강조 처리.
+--    알려진 제약(문서화): 단일 행 구조라 "현재 승인값"과 "수정 제안(pending)"을
+--    동시에 보관할 수 없다 — 해커톤 범위에서 수용.
+-- ----------------------------------------------------------------------------
+CREATE TABLE foodpet_menu_nutrition (
+  menu_id       VARCHAR2(64)  NOT NULL,
+  kcal          NUMBER(7, 1),
+  carbs         NUMBER(7, 1),
+  protein       NUMBER(7, 1),
+  fat           NUMBER(7, 1),
+  sodium        NUMBER(8, 1),
+  sugar         NUMBER(7, 1),
+  fiber         NUMBER(7, 1),
+  allergens     VARCHAR2(400),                 -- JSON 배열: ["dairy","gluten",…]
+  source        VARCHAR2(40)  DEFAULT 'mock-catalog' NOT NULL, -- mock-catalog | mfds-api | llm | manual
+  review_status VARCHAR2(20)  DEFAULT 'pending' NOT NULL,
+  reviewed_by   VARCHAR2(80),
+  reviewed_at   TIMESTAMP,
+  updated_at    TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT pk_fp_menu_nut PRIMARY KEY (menu_id),
+  CONSTRAINT fk_fp_nut_ref FOREIGN KEY (menu_id) REFERENCES foodpet_menu_ref (menu_id),
+  CONSTRAINT ck_fp_nut_allergens CHECK (allergens IS NULL OR allergens IS JSON),
+  CONSTRAINT ck_fp_nut_review CHECK (review_status IN ('pending', 'approved', 'rejected'))
+);
+COMMENT ON COLUMN foodpet_menu_nutrition.allergens IS
+  '알레르겐 JSON 배열 — 안전 가드레일. approved 행은 필수(빈 배열=알레르겐 없음, NULL=미검수). 검수 UI 별도 강조.';
 
 -- ----------------------------------------------------------------------------
--- 5. FOODPET_MENU_EMBEDDING — 메뉴 임베딩 (P2-1, Vector Search 확장 설계)
---    ⚠️ 현 109개 메뉴에는 Vector Search 가 과투자다 — 이 테이블은 "확장 시
---    스키마 재작성이 없도록" 미리 정의만 해 둔다. 벡터 인덱스(HNSW/IVF)도
---    데이터가 늘기 전까지 만들지 않는다(109행은 풀스캔이 더 싸다).
---    임베딩 차원은 모델 확정 후 지정한다 — 확정되면 VECTOR(차원, FLOAT32) 로
---    ALTER 하거나 재생성한다(예: cohere.embed-multilingual-v3 → VECTOR(1024, FLOAT32)).
---    review_status/updated_at 없음(예외 허용): 임베딩은 검수 대상이 아니라
---    파생물이므로, 갱신 대신 모델·원문 단위로 새 행을 쌓고 교체한다.
+-- 6. FOODPET_MENU_EMBEDDING — 임베딩 (본체 #3). Vector Search 의 실체.
+--    content_hash 로 원문(태그·영양 합성문) 변경 감지 → 태그 승인/수정 시 해당
+--    행 is_current='N' 마킹 → 배치 재생성(운영 규칙: 검수 후 재생성 1회 실행).
+--    차원은 임베딩 모델 확정 후 VECTOR(차원, FLOAT32) 로 고정한다
+--    (예: cohere.embed-v4.0 → 1024. 미고정 시 모델 혼재로 검색 런타임 파손).
 -- ----------------------------------------------------------------------------
 CREATE TABLE foodpet_menu_embedding (
-  embedding_id     NUMBER         GENERATED ALWAYS AS IDENTITY,
-  menu_id          VARCHAR2(64)   NOT NULL,
-  embedding_text   CLOB,                        -- 임베딩 입력 원문 보존(메뉴명+태그+설명 합성문) — 재임베딩·디버깅용
-  embedding_model  VARCHAR2(120),               -- 생성 모델 식별자(env 의 모델명 기록; 모델 교체 시 행 구분 키)
-  embedding        VECTOR,                      -- 23ai VECTOR. 차원·포맷은 모델 확정 후 고정(위 주석 참조)
-  created_at       TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
-  CONSTRAINT pk_foodpet_menu_embedding PRIMARY KEY (embedding_id),
-  CONSTRAINT fk_foodpet_emb_menu
-    FOREIGN KEY (menu_id) REFERENCES foodpet_menu (menu_id)
+  embedding_id    NUMBER        GENERATED ALWAYS AS IDENTITY,
+  menu_id         VARCHAR2(64)  NOT NULL,
+  embedding_text  CLOB,                        -- 임베딩 입력 원문 보존(재생성·디버깅 근거)
+  embedding_model VARCHAR2(120),
+  content_hash    VARCHAR2(64),                -- 원문 SHA-256 — stale 감지 키
+  is_current      CHAR(1)       DEFAULT 'Y' NOT NULL,
+  embedding       VECTOR,                      -- 모델 확정 후 VECTOR(차원, FLOAT32) 고정
+  created_at      TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT pk_fp_menu_emb PRIMARY KEY (embedding_id),
+  CONSTRAINT fk_fp_emb_ref FOREIGN KEY (menu_id) REFERENCES foodpet_menu_ref (menu_id),
+  CONSTRAINT uq_fp_emb UNIQUE (menu_id, embedding_model),  -- 메뉴당 모델당 1행(활성 관리는 is_current)
+  CONSTRAINT ck_fp_emb_current CHECK (is_current IN ('Y', 'N'))
 );
 
-COMMENT ON TABLE  foodpet_menu_embedding IS
-  '메뉴 임베딩(확장 설계). 원문(embedding_text)을 함께 보존해 모델 교체 시 재임베딩 가능. 벡터 인덱스는 데이터 확장 시 추가.';
-COMMENT ON COLUMN foodpet_menu_embedding.embedding_text  IS '임베딩 입력 원문(CLOB). 어떤 텍스트로 만든 벡터인지 추적하는 근거.';
-COMMENT ON COLUMN foodpet_menu_embedding.embedding_model IS '임베딩 생성 모델명. 서로 다른 모델의 벡터를 섞어 검색하지 않기 위한 구분 키.';
-COMMENT ON COLUMN foodpet_menu_embedding.embedding       IS '23ai VECTOR 타입. 차원은 임베딩 모델 확정 후 VECTOR(차원, FLOAT32) 로 지정.';
+-- ----------------------------------------------------------------------------
+-- 7. FOODPET_EMOTION_EVENT — 감정×주문 신호 (본체 #4, 구 order_emotion 개명).
+--    하이브리드 2계층의 핵심 구현: emotion_code(조인·통제) + emotion_raw(표현·개방).
+--    주문 원장은 요기요 소유 → order_ref 는 얇은 참조 문자열(FK 아님).
+--    UNIQUE(order_ref) 로 재적재 중복 차단(NULL 은 Oracle 유니크에서 복수 허용).
+-- ----------------------------------------------------------------------------
+CREATE TABLE foodpet_emotion_event (
+  event_id     NUMBER        GENERATED ALWAYS AS IDENTITY,
+  user_uuid    VARCHAR2(36)  NOT NULL,         -- 익명 UUID. PII 금지
+  menu_id      VARCHAR2(64)  NOT NULL,
+  order_ref    VARCHAR2(64),                   -- 요기요 주문 참조(FK 아님, 소유 밖)
+  emotion_code VARCHAR2(40),                   -- [조인 층·통제] dictionary 참조
+  emotion_raw  VARCHAR2(400),                  -- [표현 층·개방] 사용자/LLM 원문 — 펫 대사 생성 재료
+  ordered_at   TIMESTAMP,
+  source       VARCHAR2(40)  DEFAULT 'app' NOT NULL,
+  created_at   TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT pk_fp_emo_event PRIMARY KEY (event_id),
+  CONSTRAINT fk_fp_emo_ref  FOREIGN KEY (menu_id)      REFERENCES foodpet_menu_ref (menu_id),
+  CONSTRAINT fk_fp_emo_dict FOREIGN KEY (emotion_code) REFERENCES foodpet_tag_dictionary (tag_code),
+  CONSTRAINT uq_fp_emo_order UNIQUE (order_ref)
+);
+COMMENT ON TABLE foodpet_emotion_event IS
+  '감정×주문 신호(우리만의 자산). emotion_code 로 조인·학습, emotion_raw 로 펫이 표현. 코드 라벨의 대사 노출 금지.';
 
 -- ----------------------------------------------------------------------------
--- 6. FOODPET_ORDER_ENRICHED — 주문 + 메뉴 조인 뷰 (프록시 orders 리소스가 조회)
---    order_meta 에는 menu_id·price·감정만 있고 메뉴명·영양값은 menu 에 있다.
---    ociDbSource.mapOrderRow 는 주문 1건에 이름+영양을 기대하므로(펫 성장 통계),
---    프록시가 이 뷰를 읽어 평면 행으로 내려준다(클라 조인 불필요).
---    ⚠️ ORDS AutoREST 로 뷰를 노출하려면 ORDS.ENABLE_OBJECT 로 활성화할 것.
+-- 8. V_MENU_ENRICHMENT — 소비 뷰(단일 소비 표면). approved 만 사전 조인.
+--    행 단위: (menu × approved tag) — 영양은 각 행에 반복. 클라 어댑터가
+--    menu_id 로 group 한다. approved-only 규칙이 뷰 정의에 강제됨(서버CC 채택).
 -- ----------------------------------------------------------------------------
-CREATE OR REPLACE VIEW foodpet_order_enriched AS
+CREATE OR REPLACE VIEW v_menu_enrichment AS
   SELECT
-    o.order_meta_id        AS order_id,
-    o.user_uuid            AS user_uuid,
-    o.menu_id              AS menu_id,
-    m.name                 AS menu_name,
-    o.ordered_at           AS ordered_at,
-    o.price                AS price,        -- 주문 금액(없으면 메뉴 정가로 보정은 앱 몫)
-    o.emotion              AS emotion,
-    m.kcal, m.carbs, m.protein, m.fat, m.sodium, m.sugar, m.fiber,
-    o.review_status        AS review_status
-  FROM foodpet_order_meta o
-  JOIN foodpet_menu m ON m.menu_id = o.menu_id;
-
-COMMENT ON TABLE foodpet_order_enriched IS
-  '주문 메타 + 메뉴(이름·영양) 조인 뷰. 프록시 orders 리소스가 이 뷰를 읽어 평면 주문행으로 반환.';
+    r.menu_id,
+    r.name_cache,
+    r.shop_ref,
+    r.shop_name_cache,
+    t.tag_code,
+    d.kind          AS tag_kind,
+    d.label         AS tag_label,
+    d.valence,
+    d.arousal,
+    t.confidence,
+    n.kcal, n.carbs, n.protein, n.fat, n.sodium, n.sugar, n.fiber,
+    n.allergens
+  FROM foodpet_menu_ref r
+  LEFT JOIN foodpet_menu_tag t
+    ON t.menu_id = r.menu_id AND t.review_status = 'approved'
+  LEFT JOIN foodpet_tag_dictionary d
+    ON d.tag_code = t.tag_code AND d.active = 'Y'
+  LEFT JOIN foodpet_menu_nutrition n
+    ON n.menu_id = r.menu_id AND n.review_status = 'approved'
+  WHERE r.is_active = 'Y';
 
 -- ----------------------------------------------------------------------------
--- 인덱스 — FK(menu_id/shop_id) 조인 경로 + 검수 콘솔의 review_status 필터.
---    (PK 인덱스는 자동 생성이므로 별도 정의 없음)
+-- 인덱스 — 조인·검수 필터 경로. (PK/UNIQUE 인덱스는 자동)
 -- ----------------------------------------------------------------------------
-CREATE INDEX idx_fp_menu_shop     ON foodpet_menu           (shop_id);
-CREATE INDEX idx_fp_menu_review   ON foodpet_menu           (review_status);
-CREATE INDEX idx_fp_shop_review   ON foodpet_shop           (review_status);
-CREATE INDEX idx_fp_order_menu    ON foodpet_order_meta     (menu_id);
-CREATE INDEX idx_fp_order_user    ON foodpet_order_meta     (user_uuid);
-CREATE INDEX idx_fp_order_review  ON foodpet_order_meta     (review_status);
-CREATE INDEX idx_fp_tag_menu      ON foodpet_menu_tag       (menu_id);
-CREATE INDEX idx_fp_tag_review    ON foodpet_menu_tag       (review_status);
-CREATE INDEX idx_fp_emb_menu      ON foodpet_menu_embedding (menu_id);
-
--- 벡터 인덱스는 의도적으로 생략(109행 규모 과투자 금지). 확장 시 예:
+CREATE INDEX idx_fp_mtag_menu    ON foodpet_menu_tag      (menu_id, review_status);
+CREATE INDEX idx_fp_mtag_code    ON foodpet_menu_tag      (tag_code);
+CREATE INDEX idx_fp_alias_status ON foodpet_tag_alias     (status);
+CREATE INDEX idx_fp_emo_user     ON foodpet_emotion_event (user_uuid, ordered_at DESC);
+CREATE INDEX idx_fp_emo_menu     ON foodpet_emotion_event (menu_id, emotion_code);
+CREATE INDEX idx_fp_emb_menu     ON foodpet_menu_embedding (menu_id, is_current);
+-- 벡터 인덱스는 의도적 생략(현 규모 풀스캔이 더 쌈). 확장 시:
 -- CREATE VECTOR INDEX idx_fp_emb_vec ON foodpet_menu_embedding (embedding)
 --   ORGANIZATION INMEMORY NEIGHBOR GRAPH DISTANCE COSINE;
+
+-- ============================================================================
+-- 9. 통제 사전 시드 — canonical 감정 축(음식 선택 연계 9종 + 상황 3종, §10-5-2)
+--    valence/arousal 은 "비슷한 기분" 이웃 조인용 좌표. 사람이 큐레이션하는
+--    참조 데이터라 (생성 스크립트가 아닌) 본 DDL 에 둔다.
+-- ============================================================================
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_COMFORT_NEEDED', 'emotion',   '위로가 필요함',   -0.4, 0.3);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_GLOOMY',         'emotion',   '우울·처짐',       -0.7, 0.2);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_STRESSED',       'emotion',   '스트레스',        -0.6, 0.7);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_LOW_ENERGY',     'emotion',   '피곤·기운 없음',  -0.3, 0.1);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_HAPPY',          'emotion',   '기분 좋음',        0.8, 0.6);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_BORED',          'emotion',   '심심함',          -0.1, 0.2);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_BALANCED',       'emotion',   '차분·균형',        0.3, 0.2);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_REWARDING',      'emotion',   '보상받고 싶음',    0.2, 0.6);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label, valence, arousal) VALUES
+  ('EMO_POST_WORKOUT',   'emotion',   '운동 후 개운함',   0.4, 0.5);
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label) VALUES
+  ('SIT_MORNING',        'situation', '아침 시간대');
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label) VALUES
+  ('SIT_COLD',           'situation', '춥거나 비 오는 날');
+INSERT INTO foodpet_tag_dictionary (tag_code, kind, label) VALUES
+  ('SIT_HOT',            'situation', '덥거나 여름 날');
+
+-- ── alias 시드: 기존 엔진(mock 카탈로그 mood 어휘) → canonical 매핑 ─────────
+--  기존 앱 어휘가 alias 로 흡수됨을 보여주는 첫 사례(승격 파이프라인의 씨앗).
+--  ⚠️ scripts/seed-adb-enrichment.mjs 의 MOOD_TO_CODE 맵과 동기 유지할 것.
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('위로',   'EMO_COMFORT_NEEDED', 'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('우울',   'EMO_GLOOMY',         'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('꿀꿀함', 'EMO_GLOOMY',         'human', 0.9, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('스트레스', 'EMO_STRESSED',     'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('피곤',   'EMO_LOW_ENERGY',     'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('기쁨',   'EMO_HAPPY',          'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('심심',   'EMO_BORED',          'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('균형',   'EMO_BALANCED',       'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('운동후', 'EMO_POST_WORKOUT',   'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('아침',   'SIT_MORNING',        'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('추움',   'SIT_COLD',           'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('더움',   'SIT_HOT',            'human', 1.0, 'approved');
+INSERT INTO foodpet_tag_alias (alias_text, tag_code, source, confidence, status) VALUES ('여름',   'SIT_HOT',            'human', 1.0, 'approved');
+COMMIT;
+
+-- ── 고아 태그 검증 쿼리(필수 산출물 — menu_id 드리프트 감지, 시드 후 실행) ──
+--  결과가 0행이어야 정상. 행이 나오면 mock 카탈로그와 ADB menu_id 가 어긋난 것.
+-- SELECT t.menu_id, COUNT(*) AS orphan_tags
+--   FROM foodpet_menu_tag t
+--   LEFT JOIN foodpet_menu_ref r ON r.menu_id = t.menu_id AND r.is_active = 'Y'
+--  WHERE r.menu_id IS NULL
+--  GROUP BY t.menu_id;
