@@ -1,0 +1,140 @@
+// ============================================================================
+//  FoodPet OCI ADB 의미화 레이어 — DBML (dbdiagram.io 형식)
+//  근거: docs/oci/ddl.sql v2 (재정리 개정안 §8-4/§10-3 + ERD 검수 반영)
+//  사용법:
+//    1) https://dbdiagram.io 접속 → 이 파일 내용을 좌측 편집기에 붙여넣기
+//    2) 자동 배치된 ERD 확인(까마귀발 표기·PK·FK·UNIQUE 자동)
+//    3) Export → SVG(피그마에 편집 가능한 벡터로 임포트) 또는 PNG
+//    ※ 피그마 커뮤니티 플러그인 중 DBML 임포트 지원 플러그인에 바로 넣어도 됨.
+//  주의(dbdiagram 한계): VIEW·외부 커머스 경계·valence/arousal CHECK 는
+//    관계형 테이블이 아니므로 하단 Note 로만 표기(그림엔 안 나옴).
+// ============================================================================
+
+Table foodpet_tag_dictionary {
+  tag_code   varchar(40) [pk, note: '통제 어휘 코드 (조인 축) 예: EMO_GLOOMY']
+  kind       varchar(20) [not null, note: 'emotion|texture|temperature|situation']
+  label      varchar(100) [not null]
+  valence    "number(3,2)" [note: 'emotion 전용 -1~1 (CHECK)']
+  arousal    "number(3,2)" [note: 'emotion 전용 0~1 (CHECK)']
+  active     char(1)
+  created_at timestamp
+  Note: '통제 어휘 사전 — 하이브리드 2계층의 통제 반쪽(조인용)'
+}
+
+Table foodpet_tag_alias {
+  alias_id   number [pk, increment]
+  alias_text varchar(200) [not null]
+  tag_code   varchar(40) [not null, ref: > foodpet_tag_dictionary.tag_code]
+  source     varchar(20)
+  confidence "number(3,2)"
+  status     varchar(20) [note: 'pending|approved|rejected']
+  created_at timestamp
+  updated_at timestamp
+  indexes {
+    (alias_text, tag_code) [unique, name: 'AK 대체키']
+  }
+  Note: '자유표현→canonical 승격 통로 (통제 ≠ 동결)'
+}
+
+Table foodpet_menu_ref {
+  menu_id           varchar(64) [pk, note: '요기요/mock 메뉴 참조 키']
+  external_menu_id  varchar(64) [note: '{ext} 요기요 원본 참조, FK 아님']
+  shop_ref          varchar(64) [note: '{ext} 가게 참조 문자열, FK 아님(소유 밖)']
+  shop_name_cache   varchar(200) [note: '검수 화면 표시 캐시(신뢰원본 아님)']
+  name_cache        varchar(200)
+  source_system     varchar(40)
+  is_active         char(1)
+  source_updated_at timestamp
+  last_seen_at      timestamp
+  created_at        timestamp
+  Note: '메뉴 참조 · 얇은 키(허브) — 커머스 복제 아님'
+}
+
+Table foodpet_menu_tag {
+  tag_id        number [pk, increment]
+  menu_id       varchar(64) [not null, ref: > foodpet_menu_ref.menu_id]
+  tag_code      varchar(40) [not null, ref: > foodpet_tag_dictionary.tag_code]
+  confidence    "number(3,2)"
+  source        varchar(40)
+  review_status varchar(20) [note: 'pending→approved/rejected (검수대상)']
+  reviewed_by   varchar(80)
+  reviewed_at   timestamp
+  created_at    timestamp
+  updated_at    timestamp
+  indexes {
+    (menu_id, tag_code) [unique, name: 'AK 대체키 — 메뉴당 태그 1회']
+  }
+  Note: '메뉴 감성 태그 — LLM 생성 후 APEX 검수'
+}
+
+Table foodpet_menu_nutrition {
+  menu_id       varchar(64) [pk, ref: - foodpet_menu_ref.menu_id, note: 'PK=FK 식별관계(1:1)']
+  kcal          "number(7,1)"
+  carbs         "number(7,1)"
+  protein       "number(7,1)"
+  fat           "number(7,1)"
+  sodium        "number(8,1)"
+  sugar         "number(7,1)"
+  fiber         "number(7,1)"
+  allergens     varchar(400) [note: 'JSON 배열 — 안전 가드레일(approved 필수)']
+  source        varchar(40)
+  review_status varchar(20) [note: 'pending→approved (검수대상)']
+  reviewed_by   varchar(80)
+  reviewed_at   timestamp
+  updated_at    timestamp
+  Note: '영양·알레르겐 보강 (1:1 식별관계)'
+}
+
+Table foodpet_menu_embedding {
+  embedding_id    number [pk, increment]
+  menu_id         varchar(64) [not null, ref: > foodpet_menu_ref.menu_id]
+  embedding_text  text [note: '임베딩 입력 원문(CLOB)']
+  embedding_model varchar(120)
+  content_hash    varchar(64) [note: '원문 변경 감지(stale 마킹)']
+  is_current      char(1) [note: 'menu당 current 1건 유니크 인덱스']
+  embedding       vector [note: 'Oracle 23ai VECTOR — 차원은 모델 확정 후 고정']
+  created_at      timestamp
+  indexes {
+    (menu_id, embedding_model) [unique, name: 'AK 대체키 — menu×model 1개']
+  }
+  Note: '임베딩 벡터 (AI Vector Search)'
+}
+
+Table foodpet_emotion_event {
+  event_id     number [pk, increment]
+  user_uuid    varchar(36) [not null, note: '익명 UUID (PII 금지)']
+  menu_id      varchar(64) [not null, ref: > foodpet_menu_ref.menu_id]
+  order_ref    varchar(64) [note: '{ext} 요기요 주문 참조, FK 아님']
+  emotion_code varchar(40) [ref: > foodpet_tag_dictionary.tag_code, note: 'NULLABLE — 조인 축(통제)']
+  emotion_raw  varchar(400) [note: '자유표현(개방) — 펫 대사 재료']
+  ordered_at   timestamp
+  source       varchar(40)
+  created_at   timestamp
+  indexes {
+    (order_ref, menu_id) [unique, name: 'AK — 다품목 주문 메뉴별 감정']
+  }
+  Note: '감정×주문 신호 — emotion_code(조인) + emotion_raw(표현) 하이브리드 2계층'
+}
+
+// ── 그룹: ADB 소유 경계(요기요/mock 커머스는 이 밖에 있음) ──────────────────
+TableGroup "OCI ADB 23ai (FoodPet 소유)" {
+  foodpet_tag_dictionary
+  foodpet_tag_alias
+  foodpet_menu_ref
+  foodpet_menu_tag
+  foodpet_menu_nutrition
+  foodpet_menu_embedding
+  foodpet_emotion_event
+}
+
+// ── dbdiagram 이 못 그리는 요소(피그마에서 수동 추가) ───────────────────────
+Note view_and_boundary {
+'''
+V_MENU_ENRICHMENT (뷰): menu_ref + approved menu_tag + active dictionary
+  + approved menu_nutrition 를 menu_id 로 사전 조인 → 앱 단일 소비 표면(읽기 전용).
+  approved-only 를 뷰 정의가 강제. (embedding 미포함)
+
+외부 커머스 경계: 요기요 / mock 이 가게·메뉴·주문·가격 소유.
+  shop_ref · external_menu_id · order_ref 는 논리 참조(FK 아님) — ADB 는 커머스를 복제하지 않는다.
+'''
+}
