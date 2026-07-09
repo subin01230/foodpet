@@ -74,7 +74,10 @@ CREATE TABLE foodpet_tag_dictionary (
   created_at  TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
   CONSTRAINT pk_fp_tag_dict PRIMARY KEY (tag_code),
   CONSTRAINT ck_fp_tag_dict_kind CHECK (kind IN ('emotion', 'texture', 'temperature', 'situation')),
-  CONSTRAINT ck_fp_tag_dict_active CHECK (active IN ('Y', 'N'))
+  CONSTRAINT ck_fp_tag_dict_active CHECK (active IN ('Y', 'N')),
+  -- 척도 도메인 고정(ERD 검수 지적) — valence -1~1, arousal 0~1 밖 값 차단
+  CONSTRAINT ck_fp_tag_dict_valence CHECK (valence IS NULL OR valence BETWEEN -1 AND 1),
+  CONSTRAINT ck_fp_tag_dict_arousal CHECK (arousal IS NULL OR arousal BETWEEN 0 AND 1)
 );
 COMMENT ON TABLE foodpet_tag_dictionary IS
   '통제 어휘 사전(조인 축). 표현 층(펫 대사·emotion_raw)은 이 사전에 얽매이지 않는다 — 하이브리드 2계층(§10-3).';
@@ -179,14 +182,16 @@ CREATE TABLE foodpet_menu_embedding (
 -- 7. FOODPET_EMOTION_EVENT — 감정×주문 신호 (본체 #4, 구 order_emotion 개명).
 --    하이브리드 2계층의 핵심 구현: emotion_code(조인·통제) + emotion_raw(표현·개방).
 --    주문 원장은 요기요 소유 → order_ref 는 얇은 참조 문자열(FK 아님).
---    UNIQUE(order_ref) 로 재적재 중복 차단(NULL 은 Oracle 유니크에서 복수 허용).
+--    UNIQUE(order_ref, menu_id): 주문 1건에 메뉴가 여럿이면 메뉴별 감정 신호를
+--    허용하되 (주문×메뉴) 중복만 차단(ERD 검수 지적 — 구 UNIQUE(order_ref)는
+--    다품목 주문에서 감정 1건만 허용하는 오류였다). NULL order_ref 는 복수 허용.
 -- ----------------------------------------------------------------------------
 CREATE TABLE foodpet_emotion_event (
   event_id     NUMBER        GENERATED ALWAYS AS IDENTITY,
   user_uuid    VARCHAR2(36)  NOT NULL,         -- 익명 UUID. PII 금지
   menu_id      VARCHAR2(64)  NOT NULL,
   order_ref    VARCHAR2(64),                   -- 요기요 주문 참조(FK 아님, 소유 밖)
-  emotion_code VARCHAR2(40),                   -- [조인 층·통제] dictionary 참조
+  emotion_code VARCHAR2(40),                   -- [조인 층·통제] dictionary 참조. NULLABLE(표현만 있는 이벤트 허용)
   emotion_raw  VARCHAR2(400),                  -- [표현 층·개방] 사용자/LLM 원문 — 펫 대사 생성 재료
   ordered_at   TIMESTAMP,
   source       VARCHAR2(40)  DEFAULT 'app' NOT NULL,
@@ -194,7 +199,7 @@ CREATE TABLE foodpet_emotion_event (
   CONSTRAINT pk_fp_emo_event PRIMARY KEY (event_id),
   CONSTRAINT fk_fp_emo_ref  FOREIGN KEY (menu_id)      REFERENCES foodpet_menu_ref (menu_id),
   CONSTRAINT fk_fp_emo_dict FOREIGN KEY (emotion_code) REFERENCES foodpet_tag_dictionary (tag_code),
-  CONSTRAINT uq_fp_emo_order UNIQUE (order_ref)
+  CONSTRAINT uq_fp_emo_order UNIQUE (order_ref, menu_id)
 );
 COMMENT ON TABLE foodpet_emotion_event IS
   '감정×주문 신호(우리만의 자산). emotion_code 로 조인·학습, emotion_raw 로 펫이 표현. 코드 라벨의 대사 노출 금지.';
@@ -236,6 +241,10 @@ CREATE INDEX idx_fp_alias_status ON foodpet_tag_alias     (status);
 CREATE INDEX idx_fp_emo_user     ON foodpet_emotion_event (user_uuid, ordered_at DESC);
 CREATE INDEX idx_fp_emo_menu     ON foodpet_emotion_event (menu_id, emotion_code);
 CREATE INDEX idx_fp_emb_menu     ON foodpet_menu_embedding (menu_id, is_current);
+-- 메뉴당 current 임베딩 1건 강제(ERD 검수 지적 — is_current 유일성) :
+--   함수 기반 유니크 인덱스(is_current='Y' 행만 menu_id 유일). 'N'/NULL 은 NULL 로 무시.
+CREATE UNIQUE INDEX uq_fp_emb_current
+  ON foodpet_menu_embedding (CASE WHEN is_current = 'Y' THEN menu_id END);
 -- 벡터 인덱스는 의도적 생략(현 규모 풀스캔이 더 쌈). 확장 시:
 -- CREATE VECTOR INDEX idx_fp_emb_vec ON foodpet_menu_embedding (embedding)
 --   ORGANIZATION INMEMORY NEIGHBOR GRAPH DISTANCE COSINE;
