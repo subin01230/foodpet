@@ -53,8 +53,10 @@ export const ruleProvider = {
         return { intent: "recommend", emotion, pool: [],
           reply: "앗, 알레르기를 빼니 안전한 메뉴가 없어… 헬스케어에서 조정해줄래? 🛡️" };
       }
+      // 알레르기 가드레일 문구는 룰렛 모달의 "🛡️ …뺐어요" 박스가 담당 →
+      // 대사에서 중복 제거(guardNote 미부착). 추천 대사(아래)는 별도 박스가 없어 유지.
       return { intent: "roulette", emotion, pool,
-        reply: `좋아, 광주 동명동 근처 가게로 룰렛 돌려서 정해줄게!${weatherNote(context)}${guardNote(allergies)}` };
+        reply: `좋아, 광주 동명동 근처 가게로 룰렛 돌려서 정해줄게!${weatherNote(context)}` };
     }
 
     if (intent.type === "recommend") {

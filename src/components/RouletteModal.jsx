@@ -4,6 +4,12 @@ import PetAvatar from "./PetAvatar.jsx";
 import HealthcareModal from "./HealthcareModal.jsx";
 import { drawWheel, winnerIndex } from "../engine/rouletteWheel.js";
 
+const SPIN_LINES = ["빙글빙글", "뭐가 나올까?", "긴장된다", "잘 골라줄게!"];
+
+function rand(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
 export default function RouletteModal({
   pool,
   stats,
@@ -23,8 +29,15 @@ export default function RouletteModal({
   const spinningRef = useRef(false);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState(null);
+  const [spinLine, setSpinLine] = useState(SPIN_LINES[0]);
   const [healthOpen, setHealthOpen] = useState(false);
   const [allergyOpen, setAllergyOpen] = useState(false); // 제외 내역 [자세히] 토글(P1-5)
+
+  const petLine = useMemo(() => {
+    if (result) return `${result.name} 어때? 오늘 기분에 잘 맞을 것 같아!`;
+    if (spinning) return spinLine;
+    return intro || "어디 보자, 뭐가 나올까?";
+  }, [result, spinning, spinLine, intro]);
 
   // 근거 정합(P0-2): 당첨 확정 후엔 당첨 메뉴 기준 근거(_emotionWhy)로 교체해
   // "결과=베이글인데 근거는 파닭" 불일치를 없앤다. 당첨 근거가 없으면 풀 기준 근거를
@@ -53,6 +66,13 @@ export default function RouletteModal({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    if (!spinning) return undefined;
+    setSpinLine(rand(SPIN_LINES));
+    const id = setInterval(() => setSpinLine(rand(SPIN_LINES)), 900);
+    return () => clearInterval(id);
+  }, [spinning]);
 
   const spin = useCallback(() => {
     if (spinningRef.current || !pool.length) return;
@@ -103,6 +123,10 @@ export default function RouletteModal({
 
           {stats && (
             <div style={W.petPerch}>
+              <div style={{ ...W.petBubble, animation: spinning ? "bubbleNudge 0.9s ease-in-out infinite" : "none" }}>
+                {petLine}
+                <div style={W.petBubbleTail} />
+              </div>
               <div style={{ animation: spinning ? "petCheer 0.6s ease-in-out infinite" : "none", transformOrigin: "center bottom" }}>
                 <PetAvatar stage={stats.stage} macro={stats.personality} mood={petMood} size={62} />
               </div>
@@ -187,6 +211,7 @@ export default function RouletteModal({
 
       <style>{`
         @keyframes petCheer { 0%,100%{transform:translateY(0) rotate(-4deg)} 50%{transform:translateY(-6px) rotate(4deg)} }
+        @keyframes bubbleNudge { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
       `}</style>
 
       {healthOpen && (
@@ -202,7 +227,7 @@ export default function RouletteModal({
 }
 
 const W = {
-  wrap: { position: "relative", width: 240, height: 240, margin: "40px auto 16px" },
+  wrap: { position: "relative", width: 240, height: 240, margin: "108px auto 16px" },
   canvas: { width: 240, height: 240, display: "block" },
   close: { position: "absolute", top: 10, left: 10, zIndex: 5, width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, border: "none", borderRadius: "50%", background: "#f1f5f9", color: "#64748b", fontSize: 18, fontWeight: 700, lineHeight: 1, cursor: "pointer" },
   pointer: {
@@ -216,10 +241,20 @@ const W = {
     display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20,
   },
   petPerch: {
-    position: "absolute", top: -58, right: -30, zIndex: 4,
-    display: "flex", alignItems: "flex-end",
+    position: "absolute", top: -100, right: -36, zIndex: 4,
+    display: "flex", alignItems: "flex-end", gap: 4,
     pointerEvents: "none",
     filter: "drop-shadow(0 6px 6px rgba(0,0,0,0.18))",
+  },
+  petBubble: {
+    background: "#fff", color: "#334155", fontSize: 11.5, fontWeight: 600, lineHeight: 1.35,
+    padding: "7px 10px", borderRadius: 12, boxShadow: "0 6px 16px rgba(0,0,0,0.12)",
+    maxWidth: 140, position: "relative", marginBottom: 18,
+  },
+  petBubbleTail: {
+    position: "absolute", right: -6, bottom: 10,
+    width: 0, height: 0, borderTop: "6px solid transparent", borderBottom: "6px solid transparent",
+    borderLeft: "8px solid #fff",
   },
   reason: { fontSize: 11.5, fontWeight: 600, color: "#475569", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 11px", marginBottom: 12, lineHeight: 1.4, textAlign: "center" },
   detailBtn: { border: "none", background: "transparent", color: "#0d9488", fontSize: 11, fontWeight: 800, cursor: "pointer", textDecoration: "underline", padding: 0, fontFamily: "inherit" },
