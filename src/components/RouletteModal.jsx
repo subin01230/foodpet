@@ -227,7 +227,7 @@ export default function RouletteModal({
 }
 
 const W = {
-  wrap: { position: "relative", width: 240, height: 240, margin: "4px auto 16px" },
+  wrap: { position: "relative", width: 240, height: 240, margin: "108px auto 16px" },
   canvas: { width: 240, height: 240, display: "block" },
   close: { position: "absolute", top: 10, left: 10, zIndex: 5, width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, border: "none", borderRadius: "50%", background: "#f1f5f9", color: "#64748b", fontSize: 18, fontWeight: 700, lineHeight: 1, cursor: "pointer" },
   pointer: {
@@ -241,7 +241,7 @@ const W = {
     display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20,
   },
   petPerch: {
-    position: "absolute", top: -22, right: -36, zIndex: 4,
+    position: "absolute", top: -100, right: -36, zIndex: 4,
     display: "flex", alignItems: "flex-end", gap: 4,
     pointerEvents: "none",
     filter: "drop-shadow(0 6px 6px rgba(0,0,0,0.18))",
