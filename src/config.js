@@ -6,8 +6,8 @@
    (컴포넌트들이 이 플래그를 보고 자기 자신을 렌더링/동작시킵니다.)
 ============================================================================ */
 export const FEATURES = {
-  voice: true,        // 음성 인식(말하기 버튼) — 핸즈프리 연속 대화
-  voiceReply: true,   // 펫이 답을 음성으로 읽어줌(TTS, speechSynthesis)
+  voice: false,       // 별도 음성 동의 UI 전까지 기본 OFF
+  voiceReply: false,  // 별도 음성 동의 UI 전까지 기본 OFF
   roaming: true,      // 캐릭터 자유 로밍
   roulette: true,     // 추천 룰렛
   dashboard: true,    // 영양 대시보드(XP/매크로/통계)
@@ -20,12 +20,13 @@ export const FEATURES = {
   roomScene: true,    // P-5: 배경 룸 + 창밖 날씨(6종)·시간대(4) 라이브 (시각 전용)
   badges: true,       // P-3: 칭호/뱃지 (엔진 상태 파생)
   roomDecor: true,    // 주문 포인트로 배경 룸 꾸미기 (구매=localStorage 영속)
-  proactiveTalk: true, // 1~5분 랜덤으로 펫이 먼저 말 걸기 (두 화면 공통)
-  mealGreeting: true,  // 앱 진입 시 설정 끼니 시간대면 "지금은 N시! 점심먹을 시간이에요~"
+  proactiveTalk: true, // 배달 중 대화 옵트인 세션에서만 제한적으로 동작
+  mealGreeting: false, // 배달 대기 옵트인 외 자동 발화는 기본 비활성화
   userProfile: true,  // 내 건강 기준(나이·성별·키 → 표준체중/BMR/권장칼로리), 런타임 on/off
   moodInput: true,    // 감정 1탭 입력(6감정 이모지) → 추천 감정 축 (DE-2)
   capture: true,      // P-1: 펫 전용 공간(S.space) 스크린샷 → 공유 팝업 (html2canvas 지연 로드)
-  rewards: true,      // P-2: 레벨업마다 랜덤 쿠폰 발행(정액 1~5천원·정률 5~10%, 금액 대비 차등)
+  rewards: true,      // 레벨 조건 달성 시 비현금 컬렉션 보상을 확정 지급
+  dailyCheckIn: true, // 하루 한 번 기본 먹이 수령 → 사용 시 소량 성장 XP 지급
   costumes: false,    // P-4: 주문 기반 코스튬 언락 (스캐폴드 예정)
   publicShops: true,  // [테스트 브랜치] 북구 공공데이터 실가게 36곳 합류(bukguShops.js) — 평점 날조 금지·예시 메뉴 표기
 };

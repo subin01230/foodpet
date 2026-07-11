@@ -19,17 +19,10 @@ function pointInEl(pt, el) {
 }
 
 export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
-  const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
   const [overHome, setOverHome] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false); // 실앱 화면 우선 — 기본 접힘
   const homeRef = useRef(null);
-
-  const submitText = () => {
-    if (!text.trim()) return;
-    pet.handleUtterance(text);
-    setText("");
-  };
 
   // + 주문 즉시 피드백(P1-3)
   const [orderToast, setOrderToast] = useState(null);
@@ -97,13 +90,6 @@ export default function YogiyoDemo({ pet, petOut, onSendHome, onCallOut }) {
             <button style={P.demoBtn} onClick={handleDemoOrder}>+ 주문</button>
             <MoodPicker mood={pet.mood} onPick={pet.selectMood} />
             <button style={P.chip} onClick={() => pet.handleUtterance("룰렛")}>룰렛</button>
-            <input
-              style={P.input}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") submitText(); }}
-              placeholder="펫에게 말 걸기"
-            />
             <button style={P.chip} onClick={() => setDemoOpen(false)} aria-label="데모 바 접기">▾</button>
           </div>
         ) : (

@@ -6,18 +6,27 @@ import { getAIProvider } from "../ai/index.js";
 import { useAutoContext } from "./useAutoContext.js";
 import { FEATURES } from "../config.js";
 import { DEF_KO } from "../components/styles.js";
-import { rollCoupon } from "../features/coupons/couponEngine.js";
+import { normalizeStoredRewards, rewardsForLevelRange } from "../features/coupons/couponEngine.js";
 import { filterByNegation, classifyIntent, EMOTION_REPLY } from "../engine/rouletteEngine.js";
 import { moodReply } from "../features/moodInput/moods.js";
+import { useDailyCheckIn } from "../features/dailyCheckIn/useDailyCheckIn.js";
+import { RESET_KEYS } from "./resetKeys.js";
+import { useDeliveryChat } from "../features/deliveryChat/useDeliveryChat.js";
+import { usePostDeliveryFeedback } from "../features/postDeliveryFeedback/usePostDeliveryFeedback.js";
+import { usePrivacyConsent } from "../features/privacy/usePrivacyConsent.js";
+import { emotionForPersonalization } from "../features/privacy/privacyEngine.js";
+import { normalizeRecommendationResults } from "../features/recommendationCards/recommendationResultEngine.js";
+import { ruleProvider } from "../ai/ruleProvider.js";
 
 const ALLERGY_KEY = "pet_allergies";
 const loadAllergies = () => {
   try { return JSON.parse(localStorage.getItem(ALLERGY_KEY) || "[]"); } catch { return []; }
 };
 
-const COUPON_KEY = "pet_coupons";
-const loadCoupons = () => {
-  try { return JSON.parse(localStorage.getItem(COUPON_KEY) || "[]"); } catch { return []; }
+const REWARD_KEY = "pet_rewards_v1";
+const LEGACY_COUPON_KEY = "pet_coupons";
+const loadRewards = () => {
+  try { return normalizeStoredRewards(JSON.parse(localStorage.getItem(REWARD_KEY) || "[]")); } catch { return []; }
 };
 
 const SR =
@@ -86,7 +95,13 @@ export function usePetBrain() {
   const [foods, setFoods] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [recommendationCards, setRecommendationCards] = useState({ status: "idle", cards: [] });
+  const recommendationPendingRef = useRef(false);
   const ai = useMemo(() => getAIProvider(), []);
+  const dailyCheckIn = useDailyCheckIn();
+  const delivery = useDeliveryChat();
+  const postDeliveryFeedback = usePostDeliveryFeedback();
+  const privacy = usePrivacyConsent();
 
   // 자동 컨텍스트: 시간·날씨 (사용자는 기분만 입력)
   const context = useAutoContext();
@@ -99,11 +114,14 @@ export function usePetBrain() {
   const toggleAllergy = (key) =>
     setAllergies((a) => (a.includes(key) ? a.filter((x) => x !== key) : [...a, key]));
 
-  // 레벨업 보상 쿠폰 지갑 (로컬 저장)
-  const [coupons, setCoupons] = useState(loadCoupons);
+  // 레벨 조건 달성 보상 컬렉션 (로컬 저장)
+  const [rewards, setRewards] = useState(loadRewards);
   useEffect(() => {
-    try { localStorage.setItem(COUPON_KEY, JSON.stringify(coupons)); } catch { /* noop */ }
-  }, [coupons]);
+    try {
+      localStorage.setItem(REWARD_KEY, JSON.stringify(rewards));
+      localStorage.removeItem(LEGACY_COUPON_KEY); // 과거 현금성 데이터는 변환하지 않고 폐기
+    } catch { /* noop */ }
+  }, [rewards]);
 
   // 데이터 로드 (데모=mock / 실서비스=요기요 커머스 API — dataSource 가 추상화)
   useEffect(() => {
@@ -124,7 +142,34 @@ export function usePetBrain() {
     return () => { alive = false; };
   }, []);
 
-  const stats = computeStats(orders);
+  const stats = computeStats(orders, dailyCheckIn.state.attendanceXp, postDeliveryFeedback.xpTotal);
+
+  const claimDailyFood = () => {
+    const result = dailyCheckIn.claimFood();
+    setBubble({ text: result.claimed ? "오늘의 먹이를 받았어요." : "오늘의 먹이는 이미 준비됐어요." });
+    return result;
+  };
+
+  const feedDailyFood = () => {
+    const result = dailyCheckIn.feedPet();
+    setBubble({ text: result.used ? "포리가 맛있게 먹고 조금 성장했어요." : "오늘은 이미 함께 성장했어요." });
+    return result;
+  };
+
+  const submitPostDeliveryFeedback = (feedback) => {
+    const orderId = delivery.state.activeOrderId;
+    const orderRows = orders.filter((order) => order.id?.startsWith(`${orderId}_`));
+    const weather = context?.weather?.rainy ? "rain" : context?.weather?.cold ? "cold" : context?.weather?.hot ? "hot" : "clear";
+    const result = postDeliveryFeedback.submit({
+      orderId,
+      menuIds: orderRows.map((order) => order.menuId).filter(Boolean),
+      shopId: orderRows.find((order) => order.shopId)?.shopId ?? null,
+      context: { weather, timeSlot: context?.time?.meal ?? null },
+      feedback,
+    }, delivery.state);
+    setBubble({ text: result.submitted ? "피드백이 저장됐어요." : "이 주문의 피드백은 이미 처리됐어요." });
+    return result;
+  };
 
   // 진화/레벨업 감지 → 플래시 + 말풍선 (growthFx 기능)
   const prevLevel = useRef(stats.level);
@@ -140,9 +185,13 @@ export function usePetBrain() {
   const recogRef = useRef(null);
   const [voiceChat, setVoiceChat] = useState(false); // 핸즈프리 연속 대화 on/off
   const voiceChatRef = useRef(false);                 // 루프 중단 판정용(즉시 반영)
+  const personalizedMood = emotionForPersonalization(mood, privacy.consent);
+
+  useEffect(() => { if (!privacy.active && mood) setMood(null); }, [privacy.active, mood]);
 
   // 감정 이모지 탭 → 기분 저장 + 즉시 공감(다음 추천/룰렛이 이 감정을 반영)
   const selectMood = (emotion, reply) => {
+    if (emotion && !privacy.recordEmotion(emotion)) return;
     setMood(emotion);
     if (reply) setBubble({ text: reply });
   };
@@ -152,6 +201,10 @@ export function usePetBrain() {
     // 앱 진입 직후(빈 주문 → 로드) 엔 기준선만 맞추고 연출 생략 — 진짜 성장만 축하.
     // (매 진입마다 "진화했어" 가 뜨던 아티팩트 제거 + 진입 인사가 가려지지 않게)
     if (!syncedOnce.current) {
+      if (FEATURES.rewards) {
+        const eligible = rewardsForLevelRange(1, stats.level);
+        if (eligible.length) setRewards((prev) => normalizeStoredRewards([...prev, ...eligible]));
+      }
       prevLevel.current = stats.level;
       prevStage.current = stats.stage.key;
       syncedOnce.current = true;
@@ -159,26 +212,24 @@ export function usePetBrain() {
     }
     const gained = stats.level - prevLevel.current; // 큰 주문 1건에 2레벨↑도 가능
 
-    // 레벨업마다 랜덤 쿠폰 발행 — 진화(stage 변경)와 동시에 일어나도 누락 없도록
-    // 연출 분기와 독립적으로 먼저 처리한다(레벨 2·4·7·11 은 진화와 겹침).
-    let minted = [];
+    // 달성 레벨에 정의된 비현금 보상을 확정 지급한다. 여러 레벨 상승도 구간 전체를 처리한다.
+    let earned = [];
     if (FEATURES.rewards && gained > 0) {
-      minted = Array.from({ length: gained }, (_, i) => {
-        const c = rollCoupon();
-        return { ...c, id: `cp${Date.now()}-${i}`, level: prevLevel.current + 1 + i, issuedAt: new Date().toISOString().slice(0, 10) };
-      });
-      setCoupons((prev) => [...minted, ...prev]);
+      earned = rewardsForLevelRange(prevLevel.current, stats.level);
+      if (earned.length) {
+        setRewards((prev) => normalizeStoredRewards([...earned, ...prev]));
+      }
     }
 
     if (stats.stage.key !== prevStage.current) {
       setFlash("evolve");
-      const coupon = minted.length ? ` ${minted[0].label} 쿠폰도 받았어!` : "";
-      setBubble({ text: `${stats.stage.label}(으)로 진화했어! 🎉${coupon}` });
+      const rewardMessage = earned.length ? ` ${earned[0].message}` : "";
+      setBubble({ text: `${stats.stage.label}(으)로 진화했어! 🎉${rewardMessage}` });
     } else if (gained > 0) {
       setFlash("level");
       setBubble({
-        text: minted.length
-          ? `레벨 ${stats.level} 달성! 🎉 ${minted[0].label} 쿠폰을 받았어!`
+        text: earned.length
+          ? `레벨 ${stats.level} 달성! 🎉 ${earned[0].message}`
           : `레벨 ${stats.level} 달성! 잘 챙겨먹고 있어 😊`,
       });
     }
@@ -202,11 +253,18 @@ export function usePetBrain() {
   }, [flash]);
 
   /* ---- 탭 → 말풍선 토글 ---- */
-  const handleTap = () => setBubble((b) => (b ? null : { text: idleLine(stats, { context, allergies }) }));
+  const handleTap = () => {
+    if (!delivery.canChat) return;
+    setBubble((b) => (b ? null : { text: idleLine(stats, { context, allergies }) }));
+  };
 
   /* ---- 발화 처리: AI provider 에게 위임 (규칙/로컬모델 무관) ----
      사용자는 기분(text)만 주고, 시간·날씨·알레르기는 자동으로 함께 전달 */
   const handleUtterance = async (text) => {
+    if (!delivery.canChat) {
+      setBubble({ text: "AI 대화는 배달 중 직접 시작한 짧은 세션에서만 사용할 수 있어요." });
+      return null;
+    }
     setListening(false);
     setShopReco(null); // 전역 추천이 들어오면 가게 안 추천 하이라이트는 해제
     // Gemini 재정렬은 ~1.3초(룰렛/추천) 걸린다 → 그 빈 시간을 펫 한마디로 메워 지루함 방지.
@@ -216,9 +274,9 @@ export function usePetBrain() {
     // 공감 즉시 확정(3차 P1): 발화·무드에서 감정이 읽히면 "고르는 중" 필러 대신
     // 확정 공감 문구를 0ms에 먼저 띄운다 — 공감은 즉시, 추천만 비동기(최대 5.6초 체감 완화).
     const intent = classifyIntent(text);
-    const emo = mood || intent.emotion;
+    const emo = privacy.active ? (personalizedMood || intent.emotion) : null;
     const empathyNow = emo ? (moodReply(emo) || EMOTION_REPLY[emo] || null) : null;
-    const lines = fillerLines(mood); // 선택한 감정에 맞춘 대기 멘트(슬픔·불안=공감 등)
+    const lines = fillerLines(personalizedMood); // 동의된 감정만 대기 문구에 반영
     let fillerTimer = null;
     let lastIdx = -1;
     const showFiller = () => {
@@ -238,7 +296,7 @@ export function usePetBrain() {
     }
     // 발화 속 부정조건("매운 건 싫어" 등)을 후보에서 하드 제외(#2). 답변·후보가 같은 기준을 쓰게 함.
     const neg = filterByNegation(foods, text);
-    const res = await ai.respond({ text, stats, foods: neg.foods, context, allergies, mood });
+    const res = await ai.respond({ text, stats, foods: neg.foods, context, allergies, mood: personalizedMood, allowEmotion: privacy.active });
     clearTimeout(fillerTimer);
     setLastAiFallback(Boolean(res.aiFallback)); // 직전 호출의 실제 폴백 여부(동적 상태 표시)
     // post-filter(P0-1 ③): 화면 표시 직전 최종 후보를 같은 부정조건으로 2차 검증.
@@ -296,7 +354,7 @@ export function usePetBrain() {
     setShopReco({ shopId: shop.id, menuName: null });
     setBubble({ text: `${shop.name} 메뉴 보는 중… 🐾` });
     // 2단계: LLM 결과 도착 후 패치
-    const res = await ai.respond({ text: "메뉴 추천", stats, foods: shopFoods, context, allergies, mood });
+    const res = await ai.respond({ text: "메뉴 추천", stats, foods: shopFoods, context, allergies, mood: personalizedMood, allowEmotion: privacy.active });
     if (seq !== recoSeqRef.current) return; // 더 최신 클릭이 있음 — 늦은 응답 폐기
     setLastAiFallback(Boolean(res.aiFallback)); // 직전 호출의 실제 폴백 여부(동적 상태 표시)
     const top = (res.pool || [])[0];
@@ -380,8 +438,21 @@ export function usePetBrain() {
     setBubble({ text: "대화 끝! 또 부르면 올게 👋" });
   };
 
+  useEffect(() => {
+    if (delivery.canChat) return;
+    voiceChatRef.current = false;
+    setVoiceChat(false);
+    try { recogRef.current?.stop(); } catch { /* noop */ }
+    try { if (ttsOn) window.speechSynthesis.cancel(); } catch { /* noop */ }
+    setListening(false);
+  }, [delivery.canChat]);
+
   // 마이크 버튼 핸들러 = 핸즈프리 대화 토글(켜기/끄기)
   const startVoice = () => {
+    if (!delivery.canChat) {
+      setBubble({ text: "음성 기능은 배달 대화와 별도로 동의한 경우에만 사용할 수 있어요." });
+      return;
+    }
     if (voiceChatRef.current) { stopVoice(); return; }
     if (!voiceOn) {
       setBubble({ text: "이 브라우저는 음성 인식을 지원 안 해 ㅠ 아래에 입력해줘!" });
@@ -418,14 +489,15 @@ export function usePetBrain() {
   const orderItems = (items) => {
     if (!items?.length) return null;
     const rows = [];
+    const orderId = "order-" + Date.now();
     let total = 0, kcal = 0, count = 0;
     const today = new Date().toISOString().slice(0, 10);
     for (const { food, qty = 1, optionPrice = 0 } of items) {
       const n = normalizeNutrition(food);
       for (let i = 0; i < qty; i++) {
         rows.push({
-          id: "o" + Date.now() + "_" + rows.length, date: today,
-          name: food.name, price: (food.price ?? 0) + optionPrice,
+          id: orderId + "_" + rows.length, date: today,
+          name: food.name, menuId: food.id != null ? String(food.id) : null, price: (food.price ?? 0) + optionPrice,
           carbs: n.carbs, protein: n.protein, fat: n.fat, kcal: n.kcal,
           sodium: n.sodium, sugar: n.sugar, fiber: n.fiber,
           shopId: food.shopId ?? null, shop: food.shop ?? null,
@@ -434,15 +506,39 @@ export function usePetBrain() {
       }
     }
     setOrders((prev) => [...prev, ...rows]);
-    return { count, total, kcal };
+    return { orderId, count, total, kcal };
   };
 
   const resetOrders = () => dataSource.getOrders().then(setOrders);
 
-  // 전체 초기화(#5): 주문(레벨)·알레르기·쿠폰·꾸미기·건강기준을 모두 지운다.
+  const requestRecommendationCards = async () => {
+    if (recommendationPendingRef.current || !foods.length) return;
+    recommendationPendingRef.current = true;
+    setRecommendationCards((current) => ({ ...current, status: "loading" }));
+    const input = { text: "메뉴 추천", stats, foods, context, allergies, mood: personalizedMood, allowEmotion: privacy.active };
+    const safeIds = foods.filter((food) => !isUnsafe(food, allergies)).map((food) => food.id);
+    try {
+      let res; let fallback = false;
+      try { res = await ai.respond(input); }
+      catch { res = await ruleProvider.respond(input); fallback = true; }
+      const cards = normalizeRecommendationResults(res.pool, { allergies, context, emotionConsent: privacy.active, emotion: personalizedMood, aiReason: res.rerankReason, source: fallback || res.aiFallback ? "rule" : ai.id, safeCandidateIds: safeIds });
+      setRecommendationCards({ status: cards.length ? (fallback || res.aiFallback ? "error" : "ready") : "empty", cards });
+      if (personalizedMood && cards.length) privacy.recordRecommendation(cards.map((card) => card.menuId));
+    } catch {
+      setRecommendationCards({ status: "error", cards: [] });
+    } finally {
+      recommendationPendingRef.current = false;
+    }
+  };
+
+  const clearFeedbackRecords = () => postDeliveryFeedback.clearEvents();
+  const clearAllPersonalizationRecords = () => {
+    privacy.clearEmotion(); privacy.clearRecommendations(); postDeliveryFeedback.clearEvents();
+  };
+
+  // 전체 초기화(#5): 주문(레벨)·알레르기·보상·꾸미기·건강기준을 모두 지운다.
   // decor/health 는 별도 훅이 마운트 시 localStorage 에서 읽으므로, 키를 지우고
   // 새로고침하는 것이 가장 확실하다. 새로고침 후 로드 이펙트가 완료 토스트를 띄운다.
-  const RESET_KEYS = ["pet_allergies", "pet_coupons", "foodpet_roomDecor_v3", "foodpet_roomDecor_v2", "foodpet_userProfile_v1"];
   const resetAll = () => {
     try {
       RESET_KEYS.forEach((k) => localStorage.removeItem(k));
@@ -457,8 +553,15 @@ export function usePetBrain() {
     shopReco, recommendInShop, lastAiFallback,
     handleTap, handleUtterance, startVoice, stopVoice, simulateOrder, orderItems, resetOrders, resetAll,
     context, allergies, toggleAllergy, ALLERGENS,
-    mood, selectMood,
-    coupons,
+    mood: personalizedMood, selectMood,
+    rewards,
+    dailyCheckIn, claimDailyFood, feedDailyFood,
+    delivery,
+    postDeliveryFeedback,
+    submitPostDeliveryFeedback,
+    feedbackEventForActiveOrder: postDeliveryFeedback.events.find((event) => event.orderId === delivery.state.activeOrderId) || (postDeliveryFeedback.awardedOrderIds.includes(delivery.state.activeOrderId) ? { xpGranted: 15, recordDeleted: true } : null),
+    privacy, clearFeedbackRecords, clearAllPersonalizationRecords,
+    recommendationCards, requestRecommendationCards,
   };
 }
 

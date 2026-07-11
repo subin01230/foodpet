@@ -3,11 +3,11 @@ import { T, YG, won } from "./yogiyoStyles.js";
 
 /* ============================================================================
    YogiyoMyPage — 실앱 마이요기요 (실캡처 12번 기준):
-   프로필 → 찜/선물함/리뷰관리 3분할 → 쿠폰함/포인트 → 요기패스 배너 →
+   프로필 → 찜/선물함/리뷰관리 3분할 → 보상 컬렉션/포인트 → 요기패스 배너 →
    리스트 메뉴. 포인트 자리는 펫 XP 로 연결(주문 = 성장 서사).
 ============================================================================ */
 
-export default function YogiyoMyPage({ stats, couponsCount, ordersCount, onGoFavs }) {
+export default function YogiyoMyPage({ stats, rewardsCount, ordersCount, onGoFavs }) {
   return (
     <div style={YG.screen}>
       <div style={YG.header}>
@@ -21,7 +21,7 @@ export default function YogiyoMyPage({ stats, couponsCount, ordersCount, onGoFav
         <div style={{ ...YG.dim, marginTop: 4 }}>foodpet-demo@hackathon.local</div>
       </div>
 
-      {/* 3분할 + 쿠폰/포인트 */}
+      {/* 3분할 + 보상 컬렉션/포인트 */}
       <div style={M.quickCard}>
         <div style={M.quickRow}>
           <button style={M.quick} onClick={onGoFavs}><span style={{ fontSize: 19 }}>♡</span>찜 목록</button>
@@ -30,7 +30,7 @@ export default function YogiyoMyPage({ stats, couponsCount, ordersCount, onGoFav
         </div>
         <div style={M.pointRow}>
           <span style={{ flex: 1, borderRight: `1px solid ${T.divider}` }}>
-            쿠폰함 <b style={{ color: T.heading }}>{couponsCount}장</b> ›
+            보상 컬렉션 <b style={{ color: T.heading }}>{rewardsCount}개</b> ›
           </span>
           <span style={{ flex: 1, paddingLeft: 14 }}>
             펫 포인트 <b style={{ color: T.heading }}>{won(stats.totalXp ?? 0)}P</b> ›

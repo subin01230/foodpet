@@ -1,48 +1,89 @@
 /* ============================================================================
-   레벨업 보상 쿠폰 — 가중 랜덤 발행 (순수 로직 + RNG 주입)
+   레벨 달성 보상 — 비현금·비확률 컬렉션
    ----------------------------------------------------------------------------
-   - 두 종류: 정액(원) 1,000~5,000 / 정률(%) 5~10.
-   - "확률은 금액 대비 차등": 같은 종류 안에서 혜택이 클수록(=값이 클수록) 더 희박.
-   - 정액/정률 두 종류는 각각 0.5 비중으로 정규화해 종류 편향을 없앤다.
-   - rng(0~1) 주입 가능 → 테스트 결정성 확보. 앱에서는 Math.random 기본.
+   파일 경로는 기존 import 호환을 위해 유지한다. 보상은 레벨과 1:1로 고정되며
+   추첨·가격·할인 값이 없다. 같은 레벨은 언제나 같은 보상을 반환한다.
 ============================================================================ */
 
-export const AMOUNT_TIERS = [1000, 2000, 3000, 4000, 5000]; // 원
-export const PERCENT_TIERS = [5, 6, 7, 8, 9, 10]; // %
+export const LEVEL_REWARDS = [
+  {
+    id: "first-growth-badge",
+    level: 2,
+    type: "badge",
+    name: "첫 성장 배지",
+    condition: "레벨 2 달성",
+    description: "포리의 첫 성장을 함께한 기록을 남기는 배지예요.",
+    available: true,
+    message: "포리가 새로운 성장 배지를 가져왔어요.",
+  },
+  {
+    id: "emotion-taste-report",
+    level: 3,
+    type: "report",
+    name: "감정·음식 취향 리포트",
+    condition: "레벨 3 달성",
+    description: "지금까지 쌓인 감정과 음식 취향을 돌아보는 리포트예요.",
+    available: true,
+    message: "감정 취향 리포트가 열렸어요.",
+  },
+  {
+    id: "growth-memory-frame",
+    level: 4,
+    type: "room-item",
+    name: "성장 추억 액자",
+    condition: "레벨 4 달성",
+    description: "포리의 방에 둘 수 있는 성장 기념 장식이에요.",
+    available: true,
+    message: "새로운 방 꾸미기 아이템을 사용할 수 있어요.",
+  },
+  {
+    id: "season-pet-design",
+    level: 5,
+    type: "pet-design",
+    name: "시즌 펫 디자인",
+    condition: "레벨 5 달성",
+    description: "컬렉션에서 사용할 수 있는 시즌 한정 펫 디자인이에요.",
+    available: true,
+    message: "새로운 시즌 펫 디자인이 열렸어요.",
+  },
+  {
+    id: "growth-celebration-card",
+    level: 7,
+    type: "growth-card",
+    name: "구름 라이더 성장 카드",
+    condition: "레벨 7 달성",
+    description: "포리와 함께한 성장 순간을 간직하는 기념 카드예요.",
+    available: true,
+    message: "새로운 펫 성장 기념 카드가 열렸어요.",
+  },
+];
 
-// 값이 클수록 가중치↓ (선형 역가중)
-const amountWeight = (won) => (6000 - won) / 1000; // 1000→5 ... 5000→1
-const percentWeight = (pct) => 11 - pct; // 5→6 ... 10→1
-
-// 발행 후보 풀 — { type, value, label, weight }. weight 합 = 1.
-export function couponPool() {
-  const aSum = AMOUNT_TIERS.reduce((s, v) => s + amountWeight(v), 0);
-  const pSum = PERCENT_TIERS.reduce((s, v) => s + percentWeight(v), 0);
-  const pool = [];
-  for (const v of AMOUNT_TIERS)
-    pool.push({ type: "amount", value: v, label: `${v.toLocaleString("ko-KR")}원 할인`, weight: (0.5 * amountWeight(v)) / aSum });
-  for (const v of PERCENT_TIERS)
-    pool.push({ type: "percent", value: v, label: `${v}% 할인`, weight: (0.5 * percentWeight(v)) / pSum });
-  return pool;
+export function rewardForLevel(level) {
+  return LEVEL_REWARDS.find((reward) => reward.level === Number(level)) || null;
 }
 
-// 가중 랜덤으로 쿠폰 한 장 뽑기. 반환: { type, value, label }
-export function rollCoupon(rng = Math.random) {
-  const pool = couponPool();
-  let r = rng();
-  for (const c of pool) {
-    r -= c.weight;
-    if (r <= 0) return { type: c.type, value: c.value, label: c.label };
+export function rewardsForLevelRange(previousLevel, currentLevel, acquiredAt) {
+  const date = acquiredAt || new Date().toISOString().slice(0, 10);
+  return LEVEL_REWARDS
+    .filter((reward) => reward.level > previousLevel && reward.level <= currentLevel)
+    .map((reward) => ({ ...reward, acquired: true, acquiredAt: date }));
+}
+
+// 새 스키마만 허용한다. 과거 금액/비율 쿠폰 데이터는 표시·변환하지 않고 무시한다.
+export function normalizeStoredRewards(value) {
+  if (!Array.isArray(value)) return [];
+  const definitions = new Map(LEVEL_REWARDS.map((reward) => [reward.id, reward]));
+  const seen = new Set();
+  const normalized = [];
+  for (const stored of value) {
+    const definition = definitions.get(stored?.id);
+    if (!definition || seen.has(definition.id)) continue;
+    seen.add(definition.id);
+    normalized.push({
+      ...definition,
+      acquired: true,
+      acquiredAt: typeof stored.acquiredAt === "string" ? stored.acquiredAt : null,
+    });
   }
-  const last = pool[pool.length - 1]; // 부동소수 잔차 안전망
-  return { type: last.type, value: last.value, label: last.label };
-}
-
-// 쿠폰 → 주문 금액 기준 실제 할인액(원). 표시·검증용.
-//   정액: 주문액을 넘지 않도록 상한 / 정률: 비율 적용 후 반올림.
-export function couponDiscount(coupon, orderAmount = 0) {
-  if (!coupon) return 0;
-  if (coupon.type === "amount") return Math.min(coupon.value, orderAmount);
-  if (coupon.type === "percent") return Math.round((orderAmount * coupon.value) / 100);
-  return 0;
+  return normalized;
 }

@@ -7,6 +7,7 @@ import { usePetBrain } from "./hooks/usePetBrain.js";
 import { useRoomDecor } from "./features/roomDecor/useRoomDecor.js";
 import { useProactiveTalk } from "./features/proactiveTalk/useProactiveTalk.js";
 import { useMealGreeting } from "./features/mealGreeting/useMealGreeting.js";
+import PersonalizationPrivacyPanel from "./features/privacy/PersonalizationPrivacyPanel.jsx";
 
 export default function App() {
   const [view, setView] = useState("yogiyo");
@@ -41,6 +42,7 @@ export default function App() {
         />
       )}
       {view === "decor" && <RoomDecorPage decor={decor} onBack={() => setView("dash")} />}
+      <PersonalizationPrivacyPanel pet={pet} />
     </div>
   );
 }

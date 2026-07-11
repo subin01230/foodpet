@@ -42,9 +42,9 @@ function weatherNote(context) {
 export const ruleProvider = {
   id: "rule",
   label: "규칙 기반 (기본)",
-  async respond({ text, stats, foods, context = null, allergies = [], mood = null }) {
+  async respond({ text, stats, foods, context = null, allergies = [], mood = null, allowEmotion = true }) {
     const intent = classifyIntent(text);
-    const emotion = mood || intent.emotion; // 선택한 기분(1탭) 우선, 없으면 텍스트에서 추출
+    const emotion = allowEmotion ? (mood || intent.emotion) : null; // 미동의 시 감정 축·추론 전달 차단
     const opts = { context, allergies, emotion };
 
     if (intent.type === "roulette") {

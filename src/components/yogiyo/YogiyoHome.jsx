@@ -1,5 +1,6 @@
 import React from "react";
 import { T, YG } from "./yogiyoStyles.js";
+import RecommendationCardList from "../../features/recommendationCards/RecommendationCardList.jsx";
 
 /* ============================================================================
    YogiyoHome — 실앱 홈 구성: 핑크 히어로(주소 pill) → 검색 → 혜택 칩 →
@@ -27,7 +28,7 @@ const MARTS = [
   { icon: "🏪", label: "세븐일레븐", tint: "#DCFCE7" },
 ];
 
-export default function YogiyoHome({ onCategory, onSearch }) {
+export default function YogiyoHome({ onCategory, onSearch, recommendationState, onRecommend, onOpenRecommendation, hasAllergies }) {
   return (
     <div style={{ ...YG.screen, background: T.surface }}>
       {/* 핑크 히어로 */}
@@ -62,6 +63,8 @@ export default function YogiyoHome({ onCategory, onSearch }) {
           ))}
         </div>
       </div>
+
+      <RecommendationCardList state={recommendationState} onRequest={onRecommend} onOpen={onOpenRecommendation} hasAllergies={hasAllergies} />
 
       {/* 카테고리 그리드 */}
       <div style={H.section}>

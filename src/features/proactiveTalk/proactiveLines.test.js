@@ -24,7 +24,7 @@ test("weather.loading 이면 날씨 라인 미포함(base 만)", () => {
   assert.equal(pickProactiveLine(ctx, () => 0), PROACTIVE_LINES.base[0]);
 });
 
-test("nextDelay 는 1~5분 범위", () => {
+test("nextDelay 는 5~8분 범위", () => {
   assert.equal(nextDelay(() => 0), MIN_MS);
   assert.ok(nextDelay(() => 0.5) >= MIN_MS && nextDelay(() => 0.5) < MAX_MS);
   assert.ok(nextDelay(() => 0.999999) < MAX_MS);

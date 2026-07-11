@@ -11,6 +11,7 @@ import YogiyoOrders from "./yogiyo/YogiyoOrders.jsx";
 import YogiyoFavorites from "./yogiyo/YogiyoFavorites.jsx";
 import YogiyoMyPage from "./yogiyo/YogiyoMyPage.jsx";
 import YogiyoBenefits from "./yogiyo/YogiyoBenefits.jsx";
+import DeliveryWaitingCard from "../features/deliveryChat/DeliveryWaitingCard.jsx";
 
 /* ============================================================================
    YogiyoScreen — 요기요 앱 라우터 (실캡처 12장 기준 전면 재작업)
@@ -94,6 +95,7 @@ export default function YogiyoScreen({ pet }) {
     const items = cart.map((it) => ({ food: it.food, qty: it.qty, optionPrice: optionPrice(it.options) }));
     const r = pet.orderItems(items);
     if (!r) return;
+    pet.delivery.startOrder(r.orderId, cartShop?.eta ?? 30);
     setCart([]);
     setCheckout(false);
     setShop(null);
@@ -116,7 +118,19 @@ export default function YogiyoScreen({ pet }) {
       <style>{YG_KEYFRAMES}</style>
 
       {/* ── 본문 화면 ───────────────────────────────────────────── */}
-      {tab === "home" && !listCat && <YogiyoHome onCategory={openList} onSearch={() => openList("전체")} />}
+      {tab === "home" && !listCat && <YogiyoHome
+        onCategory={openList}
+        onSearch={() => openList("전체")}
+        recommendationState={pet.recommendationCards}
+        onRecommend={pet.requestRecommendationCards}
+        hasAllergies={pet.allergies.length > 0}
+        onOpenRecommendation={(card) => {
+          const targetShop = ALL_SHOPS.find((candidate) => String(candidate.id) === card.shopId);
+          if (!targetShop) return;
+          const targetMenu = targetShop.menu?.find((candidate) => candidate.name === card.menuName) || null;
+          setTab("home"); setListCat(targetShop.cat ?? "전체"); setShop(targetShop); setMenu(targetMenu);
+        }}
+      />}
       {tab === "home" && listCat && !shop && (
         <YogiyoShopList
           shops={ALL_SHOPS}
@@ -160,7 +174,7 @@ export default function YogiyoScreen({ pet }) {
           shopsById={shopsById}
           onReorder={(o) => {
             const r = pet.orderItems([{ food: o, qty: 1 }]);
-            if (r) { say("같은 메뉴로 다시 주문했어요"); pet.setBubble({ text: `${o.name} 또 먹는 거야? 좋았어! 🐾` }); }
+            if (r) { pet.delivery.startOrder(r.orderId, shopsById.get(o.shopId)?.eta ?? 30); say("같은 메뉴로 다시 주문했어요"); pet.setBubble({ text: `${o.name} 또 먹는 거야? 좋았어! 🐾` }); }
           }}
         />
       )}
@@ -176,7 +190,7 @@ export default function YogiyoScreen({ pet }) {
       {tab === "my" && (
         <YogiyoMyPage
           stats={pet.stats}
-          couponsCount={pet.coupons?.length ?? 0}
+          rewardsCount={pet.rewards?.length ?? 0}
           ordersCount={pet.orders.length}
           onGoFavs={() => setTab("favs")}
         />
@@ -199,6 +213,7 @@ export default function YogiyoScreen({ pet }) {
 
       {/* ── 스낵바 ─────────────────────────────────────────────── */}
       {snack && <div style={YG.snackbar}>{snack}</div>}
+      <DeliveryWaitingCard pet={pet} />
 
       {/* ── 하단 네비 ──────────────────────────────────────────── */}
       <div style={YG.nav}>

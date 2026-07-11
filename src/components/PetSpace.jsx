@@ -15,10 +15,10 @@ import UserProfilePanel from "../features/userProfile/UserProfilePanel.jsx";
 import CouponWallet from "../features/coupons/CouponWallet.jsx";
 import AchievementPicker from "../features/achievements/AchievementPicker.jsx";
 import PetDesignPicker from "../features/petDesigns/PetDesignPicker.jsx";
+import DailyCheckInCard from "../features/dailyCheckIn/DailyCheckInCard.jsx";
 
 export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSendOut }) {
   const { stats } = pet;
-  const [textInput, setTextInput] = useState("");
   const [growthOpen, setGrowthOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [aiPickerOpen, setAiPickerOpen] = useState(false);
@@ -75,12 +75,6 @@ export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSend
   const ratios = macroRatios(stats.totals);
   const flags = stats.health.flags;
 
-  const sendText = () => {
-    if (!textInput.trim()) return;
-    pet.handleUtterance(textInput);
-    setTextInput("");
-  };
-
   return (
     <div style={S.phone}>
       <div style={S.header}>
@@ -110,6 +104,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSend
         action={(
           <div style={topActions}>
             <button style={S.ctxAction} onClick={onOpenDecor}>방꾸미기</button>
+            <button style={S.ctxAction} onClick={() => pet.privacy.setPanelMode("manage")}>개인화 관리</button>
             <AchievementPicker />
           </div>
         )}
@@ -148,6 +143,14 @@ export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSend
             성장 포인트는 주문 금액만큼 쌓여요 (1원 = 1P)
           </div>
 
+          {FEATURES.dailyCheckIn && (
+            <DailyCheckInCard
+              checkIn={pet.dailyCheckIn}
+              onClaim={pet.claimDailyFood}
+              onFeed={pet.feedDailyFood}
+            />
+          )}
+
           <HealthInfoAccordion balancePct={balancePct}>
             <div style={S.macroGrid}>
               <MacroBar label="탄수" pct={ratios.carbs} color="#FBBF24" />
@@ -183,7 +186,7 @@ export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSend
             <UserProfilePanel />
           </HealthInfoAccordion>
 
-          {FEATURES.rewards && <CouponWallet coupons={pet.coupons} />}
+          {FEATURES.rewards && <CouponWallet rewards={pet.rewards} />}
         </div>
       )}
 
@@ -206,23 +209,6 @@ export default function PetSpace({ pet, decor, onOpenDecor, onGoToYogiyo, onSend
         </div>
       )}
 
-      <div style={S.fallback}>
-        <input
-          style={S.input}
-          value={textInput}
-          onChange={(e) => setTextInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") sendText();
-          }}
-          placeholder="입력: 오늘 너무 우울해 / 룰렛 돌려줘"
-        />
-        <button style={S.sendBtn} onClick={sendText}>전송</button>
-      </div>
-      <div style={S.chips}>
-        {["오늘 너무 우울해", "스트레스 받았어", "룰렛 돌려줘", "메뉴 추천해줘"].map((text) => (
-          <button key={text} style={S.chip} onClick={() => pet.handleUtterance(text)}>{text}</button>
-        ))}
-      </div>
 
       {FEATURES.roulette && pet.roulettePool && (
         <RouletteModal

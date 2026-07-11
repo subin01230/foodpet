@@ -193,9 +193,12 @@ export function reorderCounts(orders = []) {
   return m;
 }
 
-export function computeStats(orders) {
+export function computeStats(orders, attendanceXp = 0, feedbackXp = 0) {
   const totals = sumNutrition(orders);
-  const totalXp = orders.reduce((a, o) => a + xpForOrder(o), 0);
+  const orderXp = orders.reduce((a, o) => a + xpForOrder(o), 0);
+  const safeAttendanceXp = Number.isFinite(Number(attendanceXp)) ? Math.max(0, Math.floor(Number(attendanceXp))) : 0;
+  const safeFeedbackXp = Number.isFinite(Number(feedbackXp)) ? Math.max(0, Math.floor(Number(feedbackXp))) : 0;
+  const totalXp = orderXp + safeAttendanceXp + safeFeedbackXp;
   const lv = levelFromXp(totalXp);
   const health = analyzeHealth(orders);
   const stage = stageFromLevel(lv.level);
@@ -204,6 +207,9 @@ export function computeStats(orders) {
     totals,
     orderCount: orders.length,
     reorderByName: reorderCounts(orders), // 메뉴명→누적주문수 (familiarity 산출 입력)
+    orderXp,
+    attendanceXp: safeAttendanceXp,
+    feedbackXp: safeFeedbackXp,
     totalXp,
     ...lv,
     stage,
